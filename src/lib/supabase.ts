@@ -1,9 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-const isPlaceholder = supabaseUrl === 'https://placeholder-url.supabase.co';
+// Check if variables are missing OR if it's the specific placeholder
+const isPlaceholder = !supabaseUrl || !supabaseKey || supabaseUrl === 'https://placeholder-url.supabase.co';
 
 export const supabase = isPlaceholder
     ? {
@@ -32,4 +33,4 @@ export const supabase = isPlaceholder
             signOut: () => Promise.resolve({ error: null }),
         },
     } as any
-    : createClient(supabaseUrl, supabaseKey);
+    : createClient(supabaseUrl!, supabaseKey!);
