@@ -1,0 +1,70 @@
+'use client';
+import { ShoppingBag, MessageCircle } from 'lucide-react';
+import { CartProvider, useCart } from '@/components/providers/CartProvider';
+import { useState } from 'react';
+
+function CatalogLayoutContent({ children }: { children: React.ReactNode }) {
+    const { cart, cartTotal } = useCart();
+
+    const sendOrder = () => {
+        if (cart.length === 0) return;
+
+        const itemsList = cart.map(p => `- ${p.name} (R$ ${p.sale_price})`).join('%0A');
+        const text = `Olá! Gostaria de fazer um pedido:%0A%0A${itemsList}%0A%0ATotal: R$ ${cartTotal.toFixed(2)}`;
+
+        // Mock phone number
+        window.open(`https://wa.me/5511999999999?text=${text}`, '_blank');
+    };
+
+    return (
+        <div className="min-h-screen bg-neutral-50 flex flex-col">
+            <header className="bg-white shadow-sm sticky top-0 z-10">
+                <div className="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+                    <h1 className="text-xl font-bold tracking-tight text-neutral-900">Renda Café</h1>
+                    <div className="relative">
+                        <ShoppingBag className="text-neutral-700" />
+                        {cart.length > 0 && (
+                            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                                {cart.length}
+                            </span>
+                        )}
+                    </div>
+                </div>
+            </header>
+
+            <main className="max-w-5xl w-full mx-auto px-4 py-8 flex-1">
+                {children}
+            </main>
+
+            <footer className="bg-white border-t border-neutral-200 mt-auto py-8">
+                <div className="max-w-5xl mx-auto px-4 text-center">
+                    <p className="text-neutral-500 text-sm">© {new Date().getFullYear()} Renda Café. Todos os direitos reservados.</p>
+                    <p className="text-neutral-400 text-xs mt-2">Tecnologia e Moda com Renda.</p>
+                </div>
+            </footer>
+
+            {cart.length > 0 && (
+                <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-96 bg-white p-4 rounded-xl shadow-xl border border-neutral-200 animate-in slide-in-from-bottom z-50">
+                    <div className="flex justify-between items-center mb-4">
+                        <span className="font-bold text-neutral-900">{cart.length} itens no carrinho</span>
+                    </div>
+                    <button
+                        onClick={sendOrder}
+                        className="w-full bg-green-600 text-white font-bold py-3 rounded-lg hover:bg-green-700 flex items-center justify-center gap-2"
+                    >
+                        <MessageCircle size={20} />
+                        Enviar Pedido no WhatsApp
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}
+
+export default function CatalogLayout({ children }: { children: React.ReactNode }) {
+    return (
+        <CartProvider>
+            <CatalogLayoutContent>{children}</CatalogLayoutContent>
+        </CartProvider>
+    );
+}

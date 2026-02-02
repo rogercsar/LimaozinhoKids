@@ -1,0 +1,139 @@
+'use client';
+import { useState, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
+import { useRouter } from 'next/navigation';
+import { Loader2, Save } from 'lucide-react';
+
+interface ProductFormProps {
+    initialData?: any;
+}
+
+export function ProductForm({ initialData }: ProductFormProps) {
+    const router = useRouter();
+    const [loading, setLoading] = useState(false);
+    const [formData, setFormData] = useState({
+        name: '',
+        category: '',
+        size: '',
+        color: '',
+        barcode: '',
+        cost_price: 0,
+        sale_price: 0,
+        stock_quantity: 0,
+        min_stock_alert: 5,
+        description: ''
+    });
+
+    useEffect(() => {
+        if (initialData) {
+            setFormData(initialData);
+        }
+    }, [initialData]);
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+        const value = e.target.type === 'number' ? parseFloat(e.target.value) : e.target.value;
+        setFormData((prev) => ({ ...prev, [e.target.name]: value }));
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setLoading(true);
+
+        try {
+            let error;
+            if (initialData?.id) {
+                // Update
+                const { error: updateError } = await supabase
+                    .from('products')
+                    .update(formData)
+                    .eq('id', initialData.id);
+                error = updateError;
+            } else {
+                // Create
+                const { error: insertError } = await supabase
+                    .from('products')
+                    .insert([formData]);
+                error = insertError;
+            }
+
+            if (error) throw error;
+
+            router.push('/dashboard/inventory');
+            router.refresh();
+        } catch (error) {
+            alert('Erro ao salvar produto!');
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="bg-white p-6 rounded-md shadow-sm border border-neutral-200 space-y-4 max-w-2xl mx-auto">
+            <h2 className="text-lg font-semibold mb-4">{initialData ? 'Editar Produto' : 'Novo Produto'}</h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label className="block text-sm font-medium text-neutral-700">Nome</label>
+                    <input required name="name" value={formData.name} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium text-neutral-700">Categoria</label>
+                    <select name="category" value={formData.category} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange}>
+                        <option value="">Selecione</option>
+                        <option value="Vestido">Vestido</option>
+                        <option value="Blusa">Blusa</option>
+                        <option value="Calça">Calça</option>
+                        <option value="Acessório">Acessório</option>
+                    </select>
+                </div>
+                <div>
+                    <label className="block text-sm font-medium text-neutral-700">Tamanho</label>
+                    <input name="size" value={formData.size} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium text-neutral-700">Cor</label>
+                    <input name="color" value={formData.color} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium text-neutral-700">Código de Barras</label>
+                    <input name="barcode" value={formData.barcode} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium text-neutral-700">Estoque Atual</label>
+                    <input type="number" name="stock_quantity" value={formData.stock_quantity} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium text-neutral-700">Preço Custo</label>
+                    <input type="number" step="0.01" name="cost_price" value={formData.cost_price} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                </div>
+                <div>
+                    <label className="block text-sm font-medium text-neutral-700">Preço Venda</label>
+                    <input type="number" step="0.01" name="sale_price" value={formData.sale_price} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                </div>
+                <div className="md:col-span-2">
+                    <label className="block text-sm font-medium text-neutral-700">Descrição</label>
+                    <textarea
+                        name="description"
+                        value={formData.description}
+                        rows={3}
+                        className="mt-1 block w-full rounded-md border border-neutral-300 p-2"
+                        onChange={handleChange}
+                        placeholder="Detalhes do produto para o catálogo online..."
+                    />
+                </div>
+            </div>
+
+            <div className="pt-4 flex justify-end">
+                <button
+                    type="submit"
+                    disabled={loading}
+                    className="flex items-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md hover:bg-neutral-800 disabled:opacity-50"
+                >
+                    {loading ? <Loader2 className="animate-spin" /> : <Save size={18} />}
+                    Salvar Produto
+                </button>
+            </div>
+        </form>
+    );
+}

@@ -1,0 +1,300 @@
+'use client';
+
+import { useState } from 'react';
+import { Printer, X, Receipt, FileText } from 'lucide-react';
+
+interface ReceiptItem {
+    name: string;
+    quantity: number;
+    price: number;
+}
+
+export interface TransactionReceiptData {
+    id: string;
+    date: string;
+    items: ReceiptItem[];
+    total: number;
+    paymentMethod: string;
+    customerName: string;
+    amountPaid?: number;
+    change?: number;
+}
+
+interface FiscalCouponProps {
+    isOpen: boolean;
+    onClose: () => void;
+    data: TransactionReceiptData;
+}
+
+export function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProps) {
+    const [mode, setMode] = useState<'coupon' | 'invoice'>('coupon');
+
+    if (!isOpen) return null;
+
+    const handlePrint = () => {
+        window.print();
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 print:p-0">
+            {/* Overlay - Hidden on print */}
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm print:hidden" onClick={onClose} />
+
+            {/* Modal Container */}
+            <div className={`relative bg-white rounded-xl shadow-xl w-full ${mode === 'invoice' ? 'max-w-3xl' : 'max-w-sm'} max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 print:shadow-none print:w-full print:max-w-none print:rounded-none print:max-h-none print:overflow-visible transition-all duration-300`}>
+
+                {/* Header Actions (Hidden when printing) */}
+                <div className="flex flex-col border-b border-neutral-100 print:hidden bg-neutral-50/50">
+                    <div className="flex justify-between items-center p-4">
+                        <h3 className="font-bold text-neutral-900">Documento Fiscal</h3>
+                        <button onClick={onClose} className="text-neutral-500 hover:text-neutral-900">
+                            <X size={20} />
+                        </button>
+                    </div>
+                    {/* Tabs */}
+                    <div className="flex px-4 gap-4">
+                        <button
+                            onClick={() => setMode('coupon')}
+                            className={`flex items-center gap-2 pb-3 text-sm font-medium border-b-2 transition-colors ${mode === 'coupon' ? 'border-neutral-900 text-neutral-900' : 'border-transparent text-neutral-500 hover:text-neutral-700'}`}
+                        >
+                            <Receipt size={16} />
+                            Cupom (48mm/80mm)
+                        </button>
+                        <button
+                            onClick={() => setMode('invoice')}
+                            className={`flex items-center gap-2 pb-3 text-sm font-medium border-b-2 transition-colors ${mode === 'invoice' ? 'border-neutral-900 text-neutral-900' : 'border-transparent text-neutral-500 hover:text-neutral-700'}`}
+                        >
+                            <FileText size={16} />
+                            Nota Fiscal (A4)
+                        </button>
+                    </div>
+                </div>
+
+                {/* Printable Content Wrapper */}
+                {/* Printable Content Wrapper */}
+                <div id="printable-content" className={`bg-white text-black flex-1 min-h-0 overflow-y-auto ${mode === 'coupon' ? 'p-6 w-full max-w-[300px] mx-auto print:max-w-none print:mx-0' : 'p-8'} print:p-0 print:overflow-visible`}>
+
+                    {/* === MODE: CUPOM === */}
+                    {mode === 'coupon' && (
+                        <div className="font-mono text-xs leading-tight">
+                            <div className="text-center mb-6">
+                                <h2 className="font-bold text-sm uppercase tracking-wider mb-1">Renda Cafe</h2>
+                                <p className="text-[10px] text-neutral-500">CNPJ: 00.000.000/0001-00</p>
+                                <p className="text-[10px] text-neutral-500">Rua Exemplo, 123 - Centro</p>
+                                <p className="text-[10px] text-neutral-500">Brasília - DF</p>
+                            </div>
+
+                            <div className="border-b border-dashed border-neutral-400 mb-3 pb-2">
+                                <p className="flex justify-between">
+                                    <span>{new Date(data.date).toLocaleDateString()}</span>
+                                    <span>{new Date(data.date).toLocaleTimeString()}</span>
+                                </p>
+                                <p>DOC: {data.id.slice(0, 8)}</p>
+                                <p>CONS: {data.customerName}</p>
+                            </div>
+
+                            <div className="mb-3 border-b border-dashed border-neutral-400 pb-3">
+                                <div className="flex justify-between font-bold mb-1">
+                                    <span>ITEM</span>
+                                    <span>VALOR</span>
+                                </div>
+                                {data.items.map((item, index) => (
+                                    <div key={index} className="flex justify-between mb-1">
+                                        <span className="truncate pr-2">{item.quantity}x {item.name}</span>
+                                        <span className="whitespace-nowrap">{(item.price * item.quantity).toFixed(2)}</span>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="space-y-1 mb-6 text-sm">
+                                <div className="flex justify-between font-bold text-base">
+                                    <span>TOTAL</span>
+                                    <span>R$ {data.total.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between text-xs">
+                                    <span>Pagamento:</span>
+                                    <span className="uppercase">{data.paymentMethod}</span>
+                                </div>
+                            </div>
+
+                            <div className="text-center text-[10px] text-neutral-400 mt-8">
+                                <p>Obrigado pela preferência!</p>
+                                <p>Consulte pela chave de acesso em:</p>
+                                <p>www.fazenda.df.gov.br</p>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* === MODE: INVOICE (A4) === */}
+                    {mode === 'invoice' && (
+                        <div className="font-sans text-sm">
+                            {/* Header */}
+                            <div className="flex justify-between items-start border-b-2 border-neutral-800 pb-6 mb-8">
+                                <div>
+                                    <h1 className="text-3xl font-bold text-neutral-900 uppercase tracking-tight mb-2">Renda Cafe</h1>
+                                    <div className="text-neutral-500 space-y-0.5 text-xs">
+                                        <p>CNPJ: 00.000.000/0001-00</p>
+                                        <p>Inscrição Estadual: 000.000.000-0</p>
+                                        <p>Rua Exemplo, 123, Centro - Brasília/DF</p>
+                                        <p>contato@rendacafe.com | (61) 0000-0000</p>
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <h2 className="text-xl font-bold text-neutral-900 mb-1">NOTA FISCAL</h2>
+                                    <p className="text-neutral-500 font-mono">Nº {data.id.slice(0, 8).toUpperCase()}</p>
+                                    <div className="mt-4 bg-neutral-100 p-3 rounded-lg inline-block text-left min-w-[200px]">
+                                        <p className="text-[10px] uppercase text-neutral-500 font-bold">Data de Emissão</p>
+                                        <p className="font-medium">{new Date(data.date).toLocaleDateString()} às {new Date(data.date).toLocaleTimeString()}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Consumer Info */}
+                            <div className="mb-8">
+                                <h3 className="text-xs font-bold uppercase text-neutral-500 mb-2 border-b border-neutral-200 pb-1">Destinatário</h3>
+                                <div className="grid grid-cols-2 gap-4 bg-neutral-50 p-4 rounded-lg border border-neutral-100">
+                                    <div>
+                                        <p className="text-[10px] uppercase text-neutral-500 font-bold">Nome / Razão Social</p>
+                                        <p className="font-medium text-lg">{data.customerName}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-[10px] uppercase text-neutral-500 font-bold">CPF / CNPJ</p>
+                                        <p className="font-medium text-neutral-600">000.000.000-00 (Não informado)</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Options for Invoice Only */}
+                            <div className="mb-8 print:hidden">
+                                <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg flex items-start gap-3">
+                                    <div className="mt-0.5 text-amber-600"><FileText size={18} /></div>
+                                    <p className="text-xs text-amber-800">
+                                        <strong>Modo de Visualização:</strong> Este layout é formatado para impressão em papel <strong>A4</strong>.
+                                        Para impressoras térmicas pequenas, utilize a aba "Cupom". O documento abaixo não possui valor fiscal real (Ambiente de Teste).
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Items Table */}
+                            <div className="mb-8">
+                                <h3 className="text-xs font-bold uppercase text-neutral-500 mb-2 border-b border-neutral-200 pb-1">Produtos / Serviços</h3>
+                                <table className="w-full text-left">
+                                    <thead>
+                                        <tr className="border-b border-neutral-300 text-xs text-neutral-500">
+                                            <th className="py-2 px-1 w-16">Cód.</th>
+                                            <th className="py-2 px-1">Descrição</th>
+                                            <th className="py-2 px-1 text-center w-20">Qtd.</th>
+                                            <th className="py-2 px-1 text-right w-24">Vl. Unit.</th>
+                                            <th className="py-2 px-1 text-right w-24">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="text-sm">
+                                        {data.items.map((item, index) => (
+                                            <tr key={index} className="border-b border-neutral-100">
+                                                <td className="py-3 px-1 font-mono text-neutral-400">00{index + 1}</td>
+                                                <td className="py-3 px-1 font-medium">{item.name}</td>
+                                                <td className="py-3 px-1 text-center">{item.quantity}</td>
+                                                <td className="py-3 px-1 text-right">R$ {item.price.toFixed(2)}</td>
+                                                <td className="py-3 px-1 text-right font-bold">R$ {(item.price * item.quantity).toFixed(2)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {/* Totals */}
+                            <div className="flex justify-end mb-12">
+                                <div className="w-64 bg-neutral-900 text-white p-6 rounded-xl shadow-lg print:shadow-none print:border print:border-neutral-900 print:text-black print:bg-transparent">
+                                    <div className="space-y-2 text-sm opacity-90">
+                                        <div className="flex justify-between">
+                                            <span>Subtotal</span>
+                                            <span>R$ {data.total.toFixed(2)}</span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span>Descontos</span>
+                                            <span>R$ 0,00</span>
+                                        </div>
+                                        <div className="pt-2 border-t border-white/20 print:border-black/20 flex justify-between text-xl font-bold text-white print:text-black">
+                                            <span>TOTAL</span>
+                                            <span>R$ {data.total.toFixed(2)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer Info */}
+                            <div className="border-t border-neutral-200 pt-6 text-xs text-neutral-500">
+                                <div className="flex justify-between">
+                                    <div>
+                                        <p className="font-bold mb-1">Forma de Pagamento</p>
+                                        <p className="uppercase">{data.paymentMethod}</p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p>Documento emitido por ME ou EPP optante pelo Simples Nacional.</p>
+                                        <p>Não gera direito a crédito fiscal de IPI.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Footer Actions (Hidden when printing) */}
+                <div className="p-4 border-t border-neutral-100 bg-neutral-50 print:hidden flex gap-3 flex-shrink-0">
+                    <button
+                        onClick={onClose}
+                        className="flex-1 py-3 rounded-lg border border-neutral-300 text-neutral-700 font-medium hover:bg-white transition-colors"
+                    >
+                        Fechar
+                    </button>
+                    <button
+                        onClick={handlePrint}
+                        className="flex-1 py-3 rounded-lg bg-neutral-900 text-white font-bold hover:bg-neutral-800 transition-colors flex items-center justify-center gap-2 shadow-lg shadow-neutral-900/10"
+                    >
+                        <Printer size={18} />
+                        Imprimir {mode === 'coupon' ? 'Cupom' : 'Nota'}
+                    </button>
+                </div>
+            </div>
+
+            {/* Robust Print Styles */}
+            <style jsx global>{`
+                @media print {
+                    /* Globally hide everything using visibility to allow overrides */
+                    body * {
+                        visibility: hidden;
+                    }
+
+                    /* Unhide the specific content we want to print */
+                    #printable-content,
+                    #printable-content * {
+                        visibility: visible;
+                    }
+
+                    /* Position the content to fill the page */
+                    #printable-content {
+                        position: fixed;
+                        left: 0;
+                        top: 0;
+                        width: 100%;
+                        height: auto;
+                        margin: 0;
+                        padding: 20px; /* Safe margin for printers */
+                        background: white;
+                        color: black;
+                        z-index: 9999;
+                        overflow: visible !important;
+                    }
+
+                    /* Reset specific styles that might look bad on print */
+                    #printable-content {
+                        box-shadow: none !important;
+                        max-width: none !important;
+                        min-height: 0 !important;
+                        border: none !important;
+                    }
+                }
+            `}</style>
+        </div>
+    );
+}
