@@ -165,7 +165,7 @@ export function TransactionModal({ isOpen, onClose, type, initialData }: Transac
                             <select
                                 className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-900 bg-white"
                                 value={formData.status}
-                                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                onChange={(e) => setFormData({ ...formData, status: e.target.value as 'paid' | 'pending' })}
                             >
                                 <option value="paid">Pago / Recebido</option>
                                 <option value="pending">Pendente / Agendado</option>
@@ -181,7 +181,7 @@ export function TransactionModal({ isOpen, onClose, type, initialData }: Transac
                                 <select
                                     className="w-full pl-9 px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-900 appearance-none bg-white"
                                     value={formData.recurrence}
-                                    onChange={(e) => setFormData({ ...formData, recurrence: e.target.value })}
+                                    onChange={(e) => setFormData({ ...formData, recurrence: e.target.value as 'none' | 'monthly' | 'weekly' })}
                                 >
                                     <option value="none">Uma vez</option>
                                     <option value="monthly">Mensal</option>
