@@ -1,32 +1,57 @@
-'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X, Calendar, DollarSign, Tag, Clock } from 'lucide-react';
-import { useFinance } from '@/components/providers/FinanceProvider';
+import { useFinance, Transaction } from '@/components/providers/FinanceProvider';
 
 interface TransactionModalProps {
     isOpen: boolean;
     onClose: () => void;
     type: 'income' | 'expense';
+    initialData?: Transaction | null;
 }
 
-export function TransactionModal({ isOpen, onClose, type }: TransactionModalProps) {
-    const { addTransaction } = useFinance();
+export function TransactionModal({ isOpen, onClose, type, initialData }: TransactionModalProps) {
+    const { addTransaction, updateTransaction } = useFinance();
     const [formData, setFormData] = useState({
-        description: '',
-        amount: '',
-        category: '',
-        date: new Date().toISOString().split('T')[0],
-        status: 'paid', // default status
-        recurrence: 'none',
-        customerName: ''
+        description: initialData?.description || '',
+        amount: initialData?.amount?.toString() || '',
+        category: initialData?.category || '',
+        date: initialData?.date || new Date().toISOString().split('T')[0],
+        status: initialData?.status || 'paid',
+        recurrence: initialData?.recurrence || 'none',
+        customerName: initialData?.customerName || ''
     });
+
+    // Reset form when initialData changes
+    useEffect(() => {
+        if (initialData) {
+            setFormData({
+                description: initialData.description,
+                amount: initialData.amount.toString(),
+                category: initialData.category,
+                date: initialData.date,
+                status: initialData.status,
+                recurrence: initialData.recurrence || 'none',
+                customerName: initialData.customerName || ''
+            });
+        } else {
+            setFormData({
+                description: '',
+                amount: '',
+                category: '',
+                date: new Date().toISOString().split('T')[0],
+                status: 'paid', // default status
+                recurrence: 'none',
+                customerName: ''
+            });
+        }
+    }, [initialData, isOpen]);
 
     if (!isOpen) return null;
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        addTransaction({
+        const transactionData = {
             description: formData.description,
             amount: Number(formData.amount),
             type,
@@ -35,7 +60,13 @@ export function TransactionModal({ isOpen, onClose, type }: TransactionModalProp
             status: formData.status as 'paid' | 'pending',
             recurrence: formData.recurrence as 'none' | 'monthly' | 'weekly',
             customerName: formData.customerName,
-        });
+        };
+
+        if (initialData) {
+            updateTransaction(initialData.id, transactionData);
+        } else {
+            addTransaction(transactionData);
+        }
 
         onClose();
         // Reset form

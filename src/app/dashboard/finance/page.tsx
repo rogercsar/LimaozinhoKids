@@ -6,8 +6,9 @@ import { useFinance, Transaction } from '@/components/providers/FinanceProvider'
 import { TransactionModal } from './TransactionModal';
 
 export default function FinancePage() {
-    const { transactions, updateTransactionStatus } = useFinance();
+    const { transactions, updateTransactionStatus, deleteTransaction } = useFinance();
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+    const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalType, setModalType] = useState<'income' | 'expense'>('income');
     const [activeTab, setActiveTab] = useState<'history' | 'payable' | 'receivable'>('history');
@@ -35,7 +36,21 @@ export default function FinancePage() {
 
     const handleOpenModal = (type: 'income' | 'expense') => {
         setModalType(type);
+        setEditingTransaction(null);
         setIsModalOpen(true);
+    };
+
+    const handleEditTransaction = (transaction: Transaction) => {
+        setModalType(transaction.type);
+        setEditingTransaction(transaction);
+        setIsModalOpen(true);
+    };
+
+    const handleDeleteTransaction = (id: number) => {
+        if (confirm('Tem certeza que deseja excluir esta transação?')) {
+            deleteTransaction(id);
+            setSelectedTransaction(null);
+        }
     };
 
     const handleMarkAsPaid = (id: number) => {
@@ -55,20 +70,20 @@ export default function FinancePage() {
                 <div className="flex items-center gap-2">
                     <button
                         onClick={() => handleOpenModal('expense')}
-                        className="px-4 py-2 bg-red-100 text-red-700 font-medium rounded-lg hover:bg-red-200 transition-colors flex items-center gap-2"
+                        className="flex-1 md:flex-none justify-center px-4 py-2 bg-red-100 text-red-700 font-medium rounded-lg hover:bg-red-200 transition-colors flex items-center gap-2"
                     >
                         <Plus size={18} /> Despesa
                     </button>
                     <button
                         onClick={() => handleOpenModal('income')}
-                        className="px-4 py-2 bg-green-100 text-green-700 font-medium rounded-lg hover:bg-green-200 transition-colors flex items-center gap-2"
+                        className="flex-1 md:flex-none justify-center px-4 py-2 bg-green-100 text-green-700 font-medium rounded-lg hover:bg-green-200 transition-colors flex items-center gap-2"
                     >
                         <Plus size={18} /> Receita
                     </button>
                 </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 md:gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <StatCard
                     title="Saldo Atual"
                     value={`R$ ${balance.toFixed(2)}`}
@@ -99,31 +114,33 @@ export default function FinancePage() {
                 />
             </div>
 
-            <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden">
-                <div className="border-b border-neutral-200">
-                    <div className="flex overflow-x-auto">
+            {/* Desktop Container */}
+            <div className="bg-white md:rounded-xl border-y md:border border-neutral-200 overflow-hidden -mx-4 md:mx-0">
+                <div className="border-b border-neutral-200 px-4 md:px-0">
+                    <div className="flex overflow-x-auto scrollbar-hide">
                         <button
                             onClick={() => setActiveTab('history')}
-                            className={`px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${activeTab === 'history' ? 'border-neutral-900 text-neutral-900' : 'border-transparent text-neutral-500 hover:text-neutral-700'}`}
+                            className={`px-4 md:px-6 py-4 text-sm font-bold border-b-2 whitespace-nowrap transition-colors ${activeTab === 'history' ? 'border-neutral-900 text-neutral-900' : 'border-transparent text-neutral-500 hover:text-neutral-700'}`}
                         >
-                            Histórico de Movimentações
+                            Histórico
                         </button>
                         <button
                             onClick={() => setActiveTab('payable')}
-                            className={`px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${activeTab === 'payable' ? 'border-red-500 text-red-600' : 'border-transparent text-neutral-500 hover:text-neutral-700'}`}
+                            className={`px-4 md:px-6 py-4 text-sm font-bold border-b-2 whitespace-nowrap transition-colors ${activeTab === 'payable' ? 'border-red-500 text-red-600' : 'border-transparent text-neutral-500 hover:text-neutral-700'}`}
                         >
-                            Contas a Pagar
+                            A Pagar
                         </button>
                         <button
                             onClick={() => setActiveTab('receivable')}
-                            className={`px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${activeTab === 'receivable' ? 'border-green-500 text-green-600' : 'border-transparent text-neutral-500 hover:text-neutral-700'}`}
+                            className={`px-4 md:px-6 py-4 text-sm font-bold border-b-2 whitespace-nowrap transition-colors ${activeTab === 'receivable' ? 'border-green-500 text-green-600' : 'border-transparent text-neutral-500 hover:text-neutral-700'}`}
                         >
-                            Contas a Receber
+                            A Receber
                         </button>
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
                     <table className="min-w-full divide-y divide-neutral-200">
                         <thead className="bg-neutral-50">
                             <tr>
@@ -175,17 +192,40 @@ export default function FinancePage() {
                                             {t.type === 'expense' ? '-' : '+'} R$ {t.amount.toFixed(2)}
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                            {t.status === 'pending' && (
+                                            <div className="flex items-center justify-end gap-2">
+                                                {t.status === 'pending' && (
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleMarkAsPaid(t.id);
+                                                        }}
+                                                        className="flex items-center gap-1.5 text-blue-700 bg-blue-50 hover:bg-blue-100 text-xs font-bold px-3 py-2 rounded-lg transition-colors"
+                                                    >
+                                                        <CheckCircle size={14} />
+                                                        Baixar
+                                                    </button>
+                                                )}
                                                 <button
                                                     onClick={(e) => {
                                                         e.stopPropagation();
-                                                        handleMarkAsPaid(t.id);
+                                                        handleEditTransaction(t);
                                                     }}
-                                                    className="text-blue-600 hover:text-blue-900 text-xs border border-blue-200 px-2 py-1 rounded bg-blue-50"
+                                                    className="p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-lg transition-colors"
+                                                    title="Editar"
                                                 >
-                                                    Dar Baixa
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>
                                                 </button>
-                                            )}
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleDeleteTransaction(t.id);
+                                                    }}
+                                                    className="p-2 text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
+                                                    title="Excluir"
+                                                >
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-trash-2"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))
@@ -193,12 +233,94 @@ export default function FinancePage() {
                         </tbody>
                     </table>
                 </div>
+
+                {/* Mobile List View */}
+                <div className="md:hidden divide-y divide-neutral-100 bg-white">
+                    {filteredTransactions.length === 0 ? (
+                        <div className="p-8 text-center text-neutral-500 text-sm">
+                            <div className="w-12 h-12 bg-neutral-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                                <DollarSign size={20} className="text-neutral-400" />
+                            </div>
+                            <p>Nenhuma transação encontrada.</p>
+                        </div>
+                    ) : (
+                        filteredTransactions.map((t) => (
+                            <div
+                                key={t.id}
+                                className="p-4 active:bg-neutral-50"
+                                onClick={() => setSelectedTransaction(t)}
+                            >
+                                <div className="flex items-center justify-between gap-3 mb-2">
+                                    <div className="flex items-center gap-3 overflow-hidden">
+                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${t.type === 'income' ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'
+                                            }`}>
+                                            {t.type === 'income' ? <TrendingUp size={18} /> : <TrendingDown size={18} />}
+                                        </div>
+                                        <div className="min-w-0">
+                                            <h3 className="font-semibold text-neutral-900 truncate text-sm">{t.description}</h3>
+                                            <div className="flex items-center gap-1.5 text-xs text-neutral-500">
+                                                <span>{new Date(t.date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</span>
+                                                <span className="w-1 h-1 rounded-full bg-neutral-300"></span>
+                                                <span className="truncate">{t.category || 'Geral'}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="text-right flex-shrink-0">
+                                        <p className={`font-bold text-sm ${t.type === 'income' ? 'text-green-600' : 'text-neutral-900'}`}>
+                                            {t.type === 'expense' ? '-' : '+'} R$ {t.amount.toFixed(0)}
+                                        </p>
+                                        <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${t.status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                                            {t.status === 'paid' ? 'Pago' : 'Pendente'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Mobile Actions */}
+                                <div className="grid grid-cols-4 gap-2 mt-3 pt-3 border-t border-neutral-100">
+                                    {t.status === 'pending' && (
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleMarkAsPaid(t.id);
+                                            }}
+                                            className="col-span-2 flex items-center justify-center gap-2 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-lg transition-colors"
+                                        >
+                                            <CheckCircle size={14} />
+                                            Baixar
+                                        </button>
+                                    )}
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleEditTransaction(t);
+                                        }}
+                                        className={`${t.status === 'pending' ? 'col-span-1' : 'col-span-2'} flex items-center justify-center gap-2 text-xs font-bold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-3 py-2 rounded-lg transition-colors`}
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-pencil"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /><path d="m15 5 4 4" /></svg>
+                                        Editar
+                                    </button>
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleDeleteTransaction(t.id);
+                                        }}
+                                        className={`${t.status === 'pending' ? 'col-span-1' : 'col-span-2'} flex items-center justify-center gap-2 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-lg transition-colors`}
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-trash-2"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>
+                                        Excluir
+                                    </button>
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
             </div>
 
             <TransactionModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 type={modalType}
+                initialData={editingTransaction}
             />
 
             {/* Transaction Details Modal */}

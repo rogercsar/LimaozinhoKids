@@ -38,30 +38,53 @@ export default function CustomersPage() {
             </div>
 
             <div className="bg-white rounded-md border border-neutral-200 overflow-hidden">
-                <table className="min-w-full divide-y divide-neutral-200">
-                    <thead className="bg-neutral-50">
-                        <tr>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Nome</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Contato</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Endereço</th>
-                            <th className="px-6 py-3 text-right text-xs font-medium text-neutral-500 uppercase tracking-wider">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-neutral-200">
-                        {customers.map(c => (
-                            <tr key={c.id}>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">{c.name}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500 flex items-center gap-2">
-                                    <Phone size={14} /> {c.phone}
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{c.address}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                    <button className="text-blue-600 hover:text-blue-900">Editar</button>
-                                </td>
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
+                    <table className="min-w-full divide-y divide-neutral-200">
+                        <thead className="bg-neutral-50">
+                            <tr>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Nome</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Contato</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Endereço</th>
+                                <th className="px-6 py-3 text-right text-xs font-medium text-neutral-500 uppercase tracking-wider">Ações</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-neutral-200">
+                            {customers.map(c => (
+                                <tr key={c.id}>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">{c.name}</td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500 flex items-center gap-2">
+                                        <Phone size={14} /> {c.phone}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{c.address}</td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                        <button className="text-blue-600 hover:text-blue-900">Editar</button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+
+                {/* Mobile Cards */}
+                <div className="md:hidden grid grid-cols-1 divide-y divide-neutral-200">
+                    {customers.map(c => (
+                        <div key={c.id} className="p-4 space-y-2">
+                            <div className="flex justify-between items-start">
+                                <div>
+                                    <h3 className="font-bold text-neutral-900">{c.name}</h3>
+                                    <p className="text-sm text-neutral-500 flex items-center gap-1 mt-1">
+                                        <Phone size={14} /> {c.phone}
+                                    </p>
+                                </div>
+                                <button className="text-blue-600 font-medium text-sm">Editar</button>
+                            </div>
+                            <div className="text-sm text-neutral-600 flex items-center gap-1">
+                                <MapPin size={14} /> {c.address}
+                            </div>
+                        </div>
+                    ))}
+                </div>
             </div>
         </div>
     );

@@ -46,7 +46,8 @@ export function ProductList() {
 
     return (
         <div className="bg-white rounded-md border border-neutral-200 overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
                 <table className="min-w-full divide-y divide-neutral-200">
                     <thead className="bg-neutral-50">
                         <tr>
@@ -82,6 +83,35 @@ export function ProductList() {
                         ))}
                     </tbody>
                 </table>
+            </div>
+
+            {/* Mobile Cards */}
+            <div className="md:hidden grid grid-cols-1 divide-y divide-neutral-200">
+                {products.map((product) => (
+                    <div key={product.id} className="p-4 space-y-3">
+                        <div className="flex justify-between items-start">
+                            <div>
+                                <h3 className="font-bold text-neutral-900">{product.name}</h3>
+                                <p className="text-sm text-neutral-500">{product.category} • Tam: {product.size}</p>
+                            </div>
+                            <div className="flex gap-2">
+                                <Link href={`/dashboard/inventory/${product.id}`} className="p-2 bg-blue-50 text-blue-600 rounded-full hover:bg-blue-100"><Edit size={16} /></Link>
+                                <button onClick={() => handleDelete(product.id)} className="p-2 bg-red-50 text-red-600 rounded-full hover:bg-red-100"><Trash2 size={16} /></button>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-between items-center bg-neutral-50 p-3 rounded-lg">
+                            <div>
+                                <p className="text-xs text-neutral-500 uppercase font-bold">Preço</p>
+                                <p className="font-bold text-neutral-900">R$ {product.sale_price}</p>
+                            </div>
+                            <div className="text-right">
+                                <p className="text-xs text-neutral-500 uppercase font-bold">Estoque</p>
+                                <p className="font-bold text-neutral-900">{product.stock_quantity}</p>
+                            </div>
+                        </div>
+                    </div>
+                ))}
             </div>
             {products.length === 0 && <div className="p-6 text-center text-neutral-500">Nenhum produto cadastrado.</div>}
         </div>

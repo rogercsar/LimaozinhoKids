@@ -1,8 +1,9 @@
 'use client';
 import { useState } from 'react';
+import { supabase } from '@/lib/supabase';
 import { Loader2, Save } from 'lucide-react';
 
-export function SupplierForm({ initialData, onSuccess }: { initialData?: any, onSuccess?: () => void }) {
+export function SupplierForm({ initialData, onSuccess }: { initialData?: any, onSuccess?: (supplier?: any) => void }) {
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState(initialData || {
         name: '',
@@ -21,12 +22,28 @@ export function SupplierForm({ initialData, onSuccess }: { initialData?: any, on
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-        // Mock save
-        setTimeout(() => {
+
+        try {
+            // Removing id if it exists, as supabase handles it (unless we are updating, but for now assuming new)
+            // But if initialData has ID, we might be editing. The prompt said "create new", but good to be safe.
+            // For now, let's stick to the brief: "cadastrar um novo fornecedor".
+
+            const { data, error } = await supabase
+                .from('suppliers')
+                .insert([formData])
+                .select()
+                .single();
+
+            if (error) throw error;
+
             alert('Fornecedor salvo com sucesso!');
+            if (onSuccess && data) onSuccess(data); // Passing back the new supplier data
+        } catch (error) {
+            console.error('Error saving supplier:', error);
+            alert('Erro ao salvar fornecedor. Verifique os dados e tente novamente.');
+        } finally {
             setLoading(false);
-            if (onSuccess) onSuccess();
-        }, 1000);
+        }
     };
 
     const inputClassName = "mt-1 block w-full rounded-md border border-neutral-300 p-2 text-neutral-900 focus:ring-neutral-900 focus:border-neutral-900";

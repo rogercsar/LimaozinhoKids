@@ -25,6 +25,8 @@ export interface Transaction {
 interface FinanceContextType {
     transactions: Transaction[];
     addTransaction: (data: Omit<Transaction, 'id'>) => void;
+    updateTransaction: (id: number, data: Partial<Transaction>) => void;
+    deleteTransaction: (id: number) => void;
     updateTransactionStatus: (id: number, status: 'paid' | 'pending') => void;
 }
 
@@ -69,8 +71,16 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         setTransactions(prev => prev.map(t => t.id === id ? { ...t, status } : t));
     };
 
+    const updateTransaction = (id: number, data: Partial<Transaction>) => {
+        setTransactions(prev => prev.map(t => t.id === id ? { ...t, ...data } : t));
+    };
+
+    const deleteTransaction = (id: number) => {
+        setTransactions(prev => prev.filter(t => t.id !== id));
+    };
+
     return (
-        <FinanceContext.Provider value={{ transactions, addTransaction, updateTransactionStatus }}>
+        <FinanceContext.Provider value={{ transactions, addTransaction, updateTransactionStatus, updateTransaction, deleteTransaction }}>
             {children}
         </FinanceContext.Provider>
     );

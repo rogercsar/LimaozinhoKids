@@ -152,15 +152,16 @@ export default function POSPage() {
         })) : undefined;
 
         addTransaction({
-            description: `Venda balcão - ${selectedCustomer}`,
+            description: `Venda ${saleSource === 'loja' ? 'balcão' : malinhaItems.find(i => i.id === saleSource)?.type + ': ' + malinhaItems.find(i => i.id === saleSource)?.title} - ${selectedCustomer}`,
             amount: total,
             type: 'income',
             category: 'Vendas',
-            status: 'paid', // POS transactions are usually assumed paid unless specified otherwise
+            status: paymentMethod === 'nota' ? 'pending' : 'paid',
             date: new Date().toISOString().split('T')[0],
             customerName: selectedCustomer,
             paymentMethod,
-            installments: installmentData
+            installments: installmentData,
+            // source source source...
         });
 
         // Prepare Receipt Data
@@ -186,6 +187,7 @@ export default function POSPage() {
         setDeliveryMethod('retirada');
         setDeliveryDetails(null);
         setDeliveryFee(0);
+        setSaleSource('loja');
     };
 
     const handleCheckout = () => {
@@ -209,10 +211,71 @@ export default function POSPage() {
         }, 500);
     };
 
+    // Malinha Integration
+    const [malinhaItems, setMalinhaItems] = useState([
+        { id: 'event-1', type: 'Evento', title: 'Aniversário Maria', products: [{ id: '1', name: 'Vestido Florido', sale_price: 159.90, quantity: 2 }] },
+        { id: 'quote-1', type: 'Orçamento', title: 'Casamento João', products: [{ id: '2', name: 'Camisa Linho', sale_price: 129.90, quantity: 5 }] }
+    ]);
+    const [saleSource, setSaleSource] = useState('loja'); // 'loja' or malinha item ID
+
+    // ... existing useEffect ...
+
+    // Handle Source Change
+    const handleSourceChange = (sourceId: string) => {
+        setSaleSource(sourceId);
+        if (sourceId === 'loja') {
+            setCart([]);
+            return;
+        }
+
+        const item = malinhaItems.find(i => i.id === sourceId);
+        if (item) {
+            // Populate cart with item products
+            // We map the mock products to the Cart structure.
+            // In real app, we would fetch fresh product data to ensure prices/stock are correct
+            const newCart = item.products.map(p => ({
+                id: p.id,
+                name: p.name,
+                sale_price: p.sale_price,
+                stock_quantity: 100, // mock stock
+                quantity: p.quantity,
+                barcode: '000'
+            }));
+            setCart(newCart);
+            // Optionally set customer if available in Malinha item
+            if (item.title.includes('Maria')) setSelectedCustomer('Maria Silva');
+            if (item.title.includes('João')) setSelectedCustomer('João Souza');
+        }
+    };
+
     return (
         <div className="flex flex-col md:flex-row h-[calc(100vh-6rem)] gap-4">
             {/* Catalog Section */}
             <div className="flex-1 flex flex-col gap-4 bg-white p-4 rounded-xl border border-neutral-200">
+                {/* Source Selector */}
+                <div className="flex gap-2 mb-2 p-1.5 bg-neutral-100 rounded-lg overflow-x-auto">
+                    <button
+                        onClick={() => handleSourceChange('loja')}
+                        className={`flex-1 px-3 py-2 text-sm font-medium rounded-md whitespace-nowrap transition-all ${saleSource === 'loja' ? 'bg-white shadow text-neutral-900 border border-neutral-200' : 'text-neutral-500 hover:text-neutral-900'
+                            }`}
+                    >
+                        Loja (Padrão)
+                    </button>
+                    {malinhaItems.map(item => (
+                        <button
+                            key={item.id}
+                            onClick={() => handleSourceChange(item.id)}
+                            className={`flex-1 px-3 py-2 text-sm font-medium rounded-md whitespace-nowrap transition-all ${saleSource === item.id ? 'bg-white shadow text-neutral-900 border border-neutral-200' : 'text-neutral-500 hover:text-neutral-900'
+                                }`}
+                        >
+                            <span className={`mr-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${item.type === 'Evento' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                                {item.type}
+                            </span>
+                            {item.title}
+                        </button>
+                    ))}
+                </div>
+
                 <div className="relative">
                     <Search className="absolute left-3 top-3 text-neutral-500" size={20} />
                     <input
@@ -298,7 +361,11 @@ export default function POSPage() {
                             <option value="pix">Pix</option>
                             <option value="dinheiro">Dinheiro</option>
                             <option value="credito">C. Crédito</option>
+                            <option value="pix">Pix</option>
+                            <option value="dinheiro">Dinheiro</option>
+                            <option value="credito">C. Crédito</option>
                             <option value="debito">C. Débito</option>
+                            <option value="nota">Nota (A Receber)</option>
                         </select>
                     </div>
                     {paymentMethod === 'credito' && (

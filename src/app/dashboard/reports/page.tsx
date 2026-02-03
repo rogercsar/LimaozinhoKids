@@ -64,54 +64,131 @@ export default function ReportsPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-neutral-900">Relatórios Inteligentes</h1>
-                    <p className="text-neutral-500">Mais de 100 relatórios para facilitar suas decisões.</p>
+            {/* Mobile Header Structure */}
+            <div className="md:hidden space-y-4">
+                <div className="flex items-center justify-between">
+                    <h1 className="text-xl font-bold text-neutral-900">Relatórios</h1>
+                    <div className="flex gap-2">
+                        <button className="p-2 bg-white border border-neutral-200 text-neutral-600 rounded-lg hover:bg-neutral-50">
+                            <Calendar size={20} />
+                        </button>
+                        <button className="p-2 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800">
+                            <Filter size={20} />
+                        </button>
+                    </div>
                 </div>
-                <div className="flex gap-2">
-                    <button className="px-4 py-2 bg-white border border-neutral-200 text-neutral-700 rounded-lg hover:bg-neutral-50 flex items-center gap-2 text-sm font-medium">
-                        <Calendar size={16} /> Este Mês
-                    </button>
-                    <button className="px-4 py-2 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 flex items-center gap-2 text-sm font-medium">
-                        <Filter size={16} /> Filtros Avançados
-                    </button>
+
+                {/* Search (Mobile Position) */}
+                <div className="relative">
+                    <input
+                        type="text"
+                        placeholder="Buscar relatório..."
+                        className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900 pl-11 shadow-sm"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    <FileBarChart className="absolute left-4 top-3.5 text-neutral-400" size={20} />
+                </div>
+
+                {/* Categories (Mobile: Clean Piller Scroll) */}
+                <div className="w-full max-w-[calc(100vw-2rem)]">
+                    <div className="flex overflow-x-auto gap-2 scrollbar-hide pb-1">
+                        {categories.map(cat => (
+                            <button
+                                key={cat.label}
+                                onClick={() => setSelectedCategory(cat.value)}
+                                className={`px-3 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all border ${selectedCategory === cat.value
+                                    ? 'bg-neutral-900 text-white border-neutral-900'
+                                    : 'bg-white text-neutral-600 border-neutral-200'
+                                    }`}
+                            >
+                                {cat.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </div>
 
-            {/* Categories */}
-            <div className="flex overflow-x-auto pb-2 gap-2 scrollbar-hide">
-                {categories.map(cat => (
-                    <button
-                        key={cat.label}
-                        onClick={() => setSelectedCategory(cat.value)}
-                        className={`px-4 py-3 rounded-xl border flex items-center gap-2 whitespace-nowrap transition-all ${selectedCategory === cat.value
+            {/* Desktop Header Structure */}
+            <div className="hidden md:block space-y-6">
+                <div className="flex items-center justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-bold text-neutral-900">Relatórios Inteligentes</h1>
+                        <p className="text-neutral-500">Mais de 100 relatórios para facilitar suas decisões.</p>
+                    </div>
+                    <div className="flex gap-2">
+                        <button className="px-4 py-2 bg-white border border-neutral-200 text-neutral-700 rounded-lg hover:bg-neutral-50 flex items-center gap-2 text-sm font-medium">
+                            <Calendar size={16} /> Este Mês
+                        </button>
+                        <button className="px-4 py-2 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 flex items-center gap-2 text-sm font-medium">
+                            <Filter size={16} /> Filtros Avançados
+                        </button>
+                    </div>
+                </div>
+
+                {/* Categories Desktop */}
+                <div className="flex overflow-x-auto pb-2 gap-2 scrollbar-hide">
+                    {categories.map(cat => (
+                        <button
+                            key={cat.label}
+                            onClick={() => setSelectedCategory(cat.value)}
+                            className={`px-4 py-3 rounded-xl border flex items-center gap-2 whitespace-nowrap transition-all ${selectedCategory === cat.value
                                 ? 'bg-neutral-900 text-white border-neutral-900 shadow-md'
                                 : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
-                            }`}
-                    >
-                        <cat.icon size={18} />
-                        <span className="font-medium text-sm">{cat.label}</span>
-                    </button>
-                ))}
+                                }`}
+                        >
+                            <cat.icon size={18} />
+                            <span className="font-medium text-sm">{cat.label}</span>
+                        </button>
+                    ))}
+                </div>
+
+                {/* Search Desktop */}
+                <div className="relative">
+                    <input
+                        type="text"
+                        placeholder="Buscar relatório..."
+                        className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900 pl-11 shadow-sm"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    <FileBarChart className="absolute left-4 top-3.5 text-neutral-400" size={20} />
+                </div>
             </div>
 
-            {/* Search */}
-            <div className="relative">
-                <input
-                    type="text"
-                    placeholder="Buscar relatório..."
-                    className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900 pl-11"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
-                <FileBarChart className="absolute left-4 top-3.5 text-neutral-400" size={20} />
-            </div>
+            {/* Reports List/Grid */}
+            <div className="md:grid md:gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {/* Mobile: Seamless List Container */}
+                <div className="md:hidden bg-white rounded-xl border border-neutral-200 divide-y divide-neutral-100 overflow-hidden">
+                    {filteredReports.map(report => (
+                        <div
+                            key={report.id}
+                            className="p-4 active:bg-neutral-50 flex items-center justify-between gap-4 cursor-pointer"
+                        >
+                            <div className="flex-1 min-w-0">
+                                <h3 className="font-bold text-neutral-900 text-sm truncate">
+                                    {report.title}
+                                </h3>
+                                <div className="flex items-center gap-2 mt-1">
+                                    <span className="text-[10px] uppercase font-bold text-neutral-500">
+                                        {report.category}
+                                    </span>
+                                    <span className="text-[10px] font-medium text-neutral-400 border border-neutral-200 px-1.5 rounded">
+                                        {report.type}
+                                    </span>
+                                </div>
+                            </div>
+                            <ChevronRight className="text-neutral-300 flex-shrink-0" size={18} />
+                        </div>
+                    ))}
+                </div>
 
-            {/* Reports Grid */}
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {/* Desktop: Cards */}
                 {filteredReports.map(report => (
-                    <div key={report.id} className="bg-white p-5 rounded-xl border border-neutral-200 hover:border-neutral-400 hover:shadow-sm transition-all group cursor-pointer">
+                    <div
+                        key={`desktop-${report.id}`}
+                        className="hidden md:block bg-white p-5 rounded-xl border border-neutral-200 hover:border-neutral-400 hover:shadow-sm transition-all group cursor-pointer"
+                    >
                         <div className="flex justify-between items-start mb-3">
                             <span className={`text-[10px] uppercase font-bold px-2 py-1 rounded bg-neutral-100 text-neutral-600`}>
                                 {report.category}
