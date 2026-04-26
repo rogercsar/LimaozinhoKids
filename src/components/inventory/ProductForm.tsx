@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import { Loader2, Save, Plus } from 'lucide-react';
+import { Loader2, Save, Plus, ImagePlus, X } from 'lucide-react';
 import { SupplierModal } from '@/components/suppliers/SupplierModal';
 
 interface ProductFormProps {
@@ -25,8 +25,20 @@ export function ProductForm({ initialData }: ProductFormProps) {
         stock_quantity: 0,
         min_stock_alert: 5,
         supplier_id: '',
-        description: ''
+        description: '',
+        image_url: ''
     });
+
+    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setFormData((prev) => ({ ...prev, image_url: reader.result as string }));
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
     useEffect(() => {
         if (initialData) {
@@ -90,6 +102,30 @@ export function ProductForm({ initialData }: ProductFormProps) {
         <>
             <form onSubmit={handleSubmit} className="bg-white p-6 rounded-md shadow-sm border border-neutral-200 space-y-4 max-w-2xl mx-auto">
                 <h2 className="text-lg font-semibold mb-4">{initialData ? 'Editar Produto' : 'Novo Produto'}</h2>
+
+                <div className="mb-6 flex flex-col items-center justify-center p-6 border-2 border-dashed border-neutral-300 rounded-lg bg-neutral-50 hover:bg-neutral-100 transition-colors relative">
+                    {formData.image_url ? (
+                        <div className="relative w-32 h-32">
+                            <img src={formData.image_url} alt="Produto" className="w-full h-full object-cover rounded-md border border-neutral-200" />
+                            <button
+                                type="button"
+                                onClick={() => setFormData(prev => ({ ...prev, image_url: '' }))}
+                                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 shadow-sm"
+                            >
+                                <X size={14} />
+                            </button>
+                        </div>
+                    ) : (
+                        <>
+                            <ImagePlus size={40} className="text-neutral-400 mb-2" />
+                            <p className="text-sm text-neutral-500 mb-4">Upload da imagem do produto</p>
+                            <label className="cursor-pointer bg-white px-4 py-2 border border-neutral-300 rounded-md text-sm font-medium text-neutral-700 hover:bg-neutral-50 shadow-sm">
+                                Selecionar Imagem
+                                <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+                            </label>
+                        </>
+                    )}
+                </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="md:col-span-2">

@@ -61,7 +61,7 @@ export default function FinancePage() {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 flex flex-col min-h-[calc(100vh-7rem)]">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-neutral-900">Financeiro</h1>
@@ -115,7 +115,7 @@ export default function FinancePage() {
             </div>
 
             {/* Desktop Container */}
-            <div className="bg-white md:rounded-xl border-y md:border border-neutral-200 overflow-hidden -mx-4 md:mx-0">
+            <div className="bg-white md:rounded-xl border-y md:border border-neutral-200 overflow-hidden -mx-4 md:mx-0 flex-1 flex flex-col mb-4 md:mb-0">
                 <div className="border-b border-neutral-200 px-4 md:px-0">
                     <div className="flex overflow-x-auto scrollbar-hide">
                         <button

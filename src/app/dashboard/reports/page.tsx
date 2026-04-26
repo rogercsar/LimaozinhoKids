@@ -90,22 +90,17 @@ export default function ReportsPage() {
                     <FileBarChart className="absolute left-4 top-3.5 text-neutral-400" size={20} />
                 </div>
 
-                {/* Categories (Mobile: Clean Piller Scroll) */}
-                <div className="w-full max-w-[calc(100vw-2rem)]">
-                    <div className="flex overflow-x-auto gap-2 scrollbar-hide pb-1">
+                {/* Categories (Mobile: Select) */}
+                <div className="w-full">
+                    <select
+                        className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900 shadow-sm text-sm font-medium text-neutral-900"
+                        value={selectedCategory}
+                        onChange={(e) => setSelectedCategory(e.target.value as ReportCategory | 'Todos')}
+                    >
                         {categories.map(cat => (
-                            <button
-                                key={cat.label}
-                                onClick={() => setSelectedCategory(cat.value)}
-                                className={`px-3 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all border ${selectedCategory === cat.value
-                                    ? 'bg-neutral-900 text-white border-neutral-900'
-                                    : 'bg-white text-neutral-600 border-neutral-200'
-                                    }`}
-                            >
-                                {cat.label}
-                            </button>
+                            <option key={cat.value} value={cat.value}>{cat.label}</option>
                         ))}
-                    </div>
+                    </select>
                 </div>
             </div>
 
@@ -127,20 +122,16 @@ export default function ReportsPage() {
                 </div>
 
                 {/* Categories Desktop */}
-                <div className="flex overflow-x-auto pb-2 gap-2 scrollbar-hide">
-                    {categories.map(cat => (
-                        <button
-                            key={cat.label}
-                            onClick={() => setSelectedCategory(cat.value)}
-                            className={`px-4 py-3 rounded-xl border flex items-center gap-2 whitespace-nowrap transition-all ${selectedCategory === cat.value
-                                ? 'bg-neutral-900 text-white border-neutral-900 shadow-md'
-                                : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
-                                }`}
-                        >
-                            <cat.icon size={18} />
-                            <span className="font-medium text-sm">{cat.label}</span>
-                        </button>
-                    ))}
+                <div className="w-64">
+                    <select
+                        className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900 shadow-sm text-sm font-medium text-neutral-900"
+                        value={selectedCategory}
+                        onChange={(e) => setSelectedCategory(e.target.value as ReportCategory | 'Todos')}
+                    >
+                        {categories.map(cat => (
+                            <option key={cat.value} value={cat.value}>{cat.label}</option>
+                        ))}
+                    </select>
                 </div>
 
                 {/* Search Desktop */}

@@ -2,6 +2,7 @@
 
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { MobileHeader } from '@/components/layout/MobileHeader';
@@ -67,9 +68,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                     Bem-vindo(a), <span className="font-bold text-neutral-900">{user.email}</span>
                                 </div>
                                 <NotificationCenter />
-                                <div className="h-8 w-8 bg-neutral-900 rounded-full flex items-center justify-center text-white font-bold text-sm">
+                                <Link href="/dashboard/profile" className="h-8 w-8 bg-neutral-900 rounded-full flex items-center justify-center text-white font-bold text-sm hover:ring-2 hover:ring-neutral-300 hover:ring-offset-2 transition-all cursor-pointer">
                                     {user.email?.[0].toUpperCase()}
-                                </div>
+                                </Link>
                             </div>
 
                             <div className="pt-24 md:pt-8 p-4 md:p-8 overflow-x-hidden">

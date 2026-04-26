@@ -14,7 +14,8 @@ import {
     Truck,
     FileBarChart,
     Briefcase,
-    Settings as SettingsIcon
+    Settings as SettingsIcon,
+    User
 } from 'lucide-react';
 
 const navItems = [
@@ -29,6 +30,7 @@ const navItems = [
     { href: '/dashboard/malinha', label: 'Malinha', icon: Briefcase },
     { href: '/dashboard/reports', label: 'Relatórios', icon: FileBarChart },
     { href: '/dashboard/users', label: 'Equipe', icon: Users },
+    { href: '/dashboard/profile', label: 'Meu Perfil', icon: User },
     { href: '/dashboard/settings', label: 'Configurações', icon: SettingsIcon },
 ];
 

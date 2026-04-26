@@ -249,31 +249,23 @@ export default function POSPage() {
     };
 
     return (
-        <div className="flex flex-col md:flex-row h-[calc(100vh-6rem)] gap-4">
+        <div className="flex flex-col md:flex-row min-h-[calc(100vh-7rem)] md:h-[calc(100vh-6rem)] md:min-h-0 gap-4">
             {/* Catalog Section */}
-            <div className="flex-1 flex flex-col gap-4 bg-white p-4 rounded-xl border border-neutral-200">
+            <div className="flex-1 flex flex-col min-w-0 gap-4 bg-white p-4 rounded-xl border border-neutral-200 min-h-[500px] md:min-h-0">
                 {/* Source Selector */}
-                <div className="flex gap-2 mb-2 p-1.5 bg-neutral-100 rounded-lg overflow-x-auto">
-                    <button
-                        onClick={() => handleSourceChange('loja')}
-                        className={`flex-1 px-3 py-2 text-sm font-medium rounded-md whitespace-nowrap transition-all ${saleSource === 'loja' ? 'bg-white shadow text-neutral-900 border border-neutral-200' : 'text-neutral-500 hover:text-neutral-900'
-                            }`}
+                <div className="mb-2">
+                    <select
+                        className="w-full p-2 border border-neutral-300 rounded-lg text-sm font-medium text-neutral-900 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                        value={saleSource}
+                        onChange={(e) => handleSourceChange(e.target.value)}
                     >
-                        Loja (Padrão)
-                    </button>
-                    {malinhaItems.map(item => (
-                        <button
-                            key={item.id}
-                            onClick={() => handleSourceChange(item.id)}
-                            className={`flex-1 px-3 py-2 text-sm font-medium rounded-md whitespace-nowrap transition-all ${saleSource === item.id ? 'bg-white shadow text-neutral-900 border border-neutral-200' : 'text-neutral-500 hover:text-neutral-900'
-                                }`}
-                        >
-                            <span className={`mr-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${item.type === 'Evento' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
-                                {item.type}
-                            </span>
-                            {item.title}
-                        </button>
-                    ))}
+                        <option value="loja">Loja (Padrão)</option>
+                        {malinhaItems.map(item => (
+                            <option key={item.id} value={item.id}>
+                                {item.type.toUpperCase()} - {item.title}
+                            </option>
+                        ))}
+                    </select>
                 </div>
 
                 <div className="relative">
@@ -287,33 +279,36 @@ export default function POSPage() {
                     />
                 </div>
 
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto">
                     {filteredProducts.map(product => (
                         <button
                             key={product.id}
                             onClick={() => addToCart(product)}
-                            className="flex flex-col items-start p-3 border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors text-left"
+                            className="flex flex-row md:flex-col items-center md:items-start p-3 border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors text-left gap-3 md:gap-0 w-full"
                         >
-                            <div className="h-24 w-full bg-neutral-100 rounded-md mb-2 flex items-center justify-center text-neutral-400 font-bold">
+                            <div className="h-16 w-16 md:h-24 md:w-full bg-neutral-100 rounded-md md:mb-2 flex items-center justify-center text-neutral-400 font-bold shrink-0">
                                 {/* Placeholder Image */}
                                 P
                             </div>
-                            <span className="font-medium text-sm line-clamp-2 text-neutral-900">{product.name}</span>
-                            <span className="font-bold text-neutral-900">R$ {product.sale_price}</span>
+                            <div className="flex flex-col flex-1 min-w-0 w-full">
+                                <span className="font-medium text-sm line-clamp-2 text-neutral-900">{product.name}</span>
+                                <span className="font-bold text-neutral-900 mt-0.5">R$ {product.sale_price}</span>
+                            </div>
                         </button>
                     ))}
                 </div>
             </div>
 
             {/* Cart Section */}
-            <div className="w-full md:w-96 flex flex-col bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+            <div className="w-full md:w-96 md:flex-none flex flex-col bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden md:min-h-0">
                 <div className="p-4 bg-neutral-50 border-b border-neutral-200 flex items-center gap-2">
                     <ShoppingCart size={20} className="text-neutral-900" />
                     <h2 className="font-bold text-neutral-900">Carrinho</h2>
                 </div>
 
-                {/* Configurations */}
-                <div className="p-4 bg-white border-b border-neutral-200 space-y-3">
+                <div className="flex-1 overflow-y-auto">
+                    {/* Configurations */}
+                    <div className="p-4 bg-white border-b border-neutral-200 space-y-3 shrink-0">
                     <div>
                         <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1">Cliente</label>
                         <select
@@ -361,9 +356,6 @@ export default function POSPage() {
                             <option value="pix">Pix</option>
                             <option value="dinheiro">Dinheiro</option>
                             <option value="credito">C. Crédito</option>
-                            <option value="pix">Pix</option>
-                            <option value="dinheiro">Dinheiro</option>
-                            <option value="credito">C. Crédito</option>
                             <option value="debito">C. Débito</option>
                             <option value="nota">Nota (A Receber)</option>
                         </select>
@@ -371,7 +363,7 @@ export default function POSPage() {
                     {paymentMethod === 'credito' && (
                         <div>
                             <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1">Parcelas</label>
-                            <div className="flex gap-2 items-center">
+                            <div className="flex gap-2 items-center flex-wrap">
                                 <input
                                     type="number"
                                     min="1"
@@ -388,11 +380,11 @@ export default function POSPage() {
                     )}
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                <div className="p-4 space-y-4">
                     {cart.map(item => (
                         <div key={item.id} className="flex justify-between items-center">
-                            <div className="flex-1">
-                                <p className="text-sm font-medium text-neutral-900">{item.name}</p>
+                            <div className="flex-1 min-w-0 pr-2">
+                                <p className="text-sm font-medium text-neutral-900 truncate">{item.name}</p>
                                 <p className="text-xs text-neutral-500">R$ {item.sale_price} un.</p>
                             </div>
                             <div className="flex items-center gap-2">
@@ -418,12 +410,13 @@ export default function POSPage() {
                             <span className="text-sm font-bold text-blue-900">R$ {deliveryFee.toFixed(2)}</span>
                         </div>
                     )}
-                    {cart.length === 0 && (
-                        <div className="text-center text-neutral-500 py-10 font-medium">Carrinho vazio</div>
-                    )}
+                        {cart.length === 0 && (
+                            <div className="text-center text-neutral-500 py-10 font-medium">Carrinho vazio</div>
+                        )}
+                    </div>
                 </div>
 
-                <div className="p-4 bg-neutral-50 border-t border-neutral-200 space-y-4">
+                <div className="p-4 bg-neutral-50 border-t border-neutral-200 space-y-4 shrink-0">
                     <div className="flex justify-between items-center text-lg font-bold text-neutral-900">
                         <span>Total ({cart.reduce((acc, item) => acc + item.quantity, 0)} itens)</span>
                         <span>R$ {total.toFixed(2)}</span>
