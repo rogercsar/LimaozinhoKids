@@ -29,9 +29,12 @@ export function ProductForm({ initialData }: ProductFormProps) {
         image_url: ''
     });
 
+    const [imageFile, setImageFile] = useState<File | null>(null);
+
     const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
+            setImageFile(file);
             const reader = new FileReader();
             reader.onloadend = () => {
                 setFormData((prev) => ({ ...prev, image_url: reader.result as string }));
@@ -70,19 +73,42 @@ export function ProductForm({ initialData }: ProductFormProps) {
         setLoading(true);
 
         try {
+            let currentImageUrl = formData.image_url;
+
+            // Se houver um novo arquivo de imagem, faz o upload para o Storage
+            if (imageFile) {
+                const fileExt = imageFile.name.split('.').pop();
+                const fileName = `${Date.now()}.${fileExt}`;
+                const filePath = `${fileName}`;
+
+                const { error: uploadError } = await supabase.storage
+                    .from('products')
+                    .upload(filePath, imageFile);
+
+                if (uploadError) throw uploadError;
+
+                const { data: { publicUrl } } = supabase.storage
+                    .from('products')
+                    .getPublicUrl(filePath);
+
+                currentImageUrl = publicUrl;
+            }
+
             let error;
+            const dataToSave = { ...formData, image_url: currentImageUrl };
+
             if (initialData?.id) {
                 // Update
                 const { error: updateError } = await supabase
                     .from('products')
-                    .update(formData)
+                    .update(dataToSave)
                     .eq('id', initialData.id);
                 error = updateError;
             } else {
                 // Create
                 const { error: insertError } = await supabase
                     .from('products')
-                    .insert([formData]);
+                    .insert([dataToSave]);
                 error = insertError;
             }
 
@@ -97,6 +123,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
             setLoading(false);
         }
     };
+
 
     return (
         <>
