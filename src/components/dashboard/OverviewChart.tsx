@@ -94,8 +94,9 @@ export function OverviewChart() {
                     <Tooltip
                         cursor={{ fill: 'transparent' }}
                         contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB' }}
-                        formatter={(value: number) => [`R$ ${value.toFixed(2)}`, 'Vendas']}
+                        formatter={(value: any) => [`R$ ${Number(value || 0).toFixed(2)}`, 'Vendas']}
                     />
+
                     <Bar dataKey="total" fill="#171717" radius={[4, 4, 0, 0]} barSize={40} />
                 </BarChart>
             </ResponsiveContainer>
