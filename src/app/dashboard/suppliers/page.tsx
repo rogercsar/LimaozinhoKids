@@ -1,13 +1,46 @@
 'use client';
-import { useState } from 'react';
-import { Truck, Plus, Phone, Mail, MessageCircle, Building2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Truck, Plus, Phone, Mail, MessageCircle, Building2, Trash2, Edit } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 
 export default function SuppliersPage() {
-    const [suppliers] = useState([
-        { id: '1', name: 'Confecções ABC', cnpj: '12.345.678/0001-90', contact: 'Roberto', phone: '11977776666', email: 'vendas@abc.com.br' },
-        { id: '2', name: 'Tecidos XYZ', cnpj: '98.765.432/0001-10', contact: 'Ana', phone: '11955554444', email: 'contato@xyz.com.br' },
-    ]);
+    const [suppliers, setSuppliers] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        fetchSuppliers();
+    }, []);
+
+    const fetchSuppliers = async () => {
+        setLoading(true);
+        try {
+            const { data, error } = await supabase
+                .from('suppliers')
+                .select('*')
+                .order('name');
+            if (error) throw error;
+            if (data) setSuppliers(data);
+        } catch (error) {
+            console.error('Error fetching suppliers:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleDelete = async (id: string) => {
+        if (!confirm('Tem certeza que deseja excluir este fornecedor?')) return;
+        try {
+            const { error } = await supabase.from('suppliers').delete().eq('id', id);
+            if (error) throw error;
+            fetchSuppliers();
+        } catch (error) {
+            console.error('Error deleting supplier:', error);
+            alert('Erro ao excluir fornecedor.');
+        }
+    };
+
+
 
     return (
         <div className="space-y-6">
@@ -53,10 +86,14 @@ export default function SuppliersPage() {
                             </a>
                         </div>
                         
-                        <div className="mt-3 flex justify-between items-center">
-                            <button className="text-xs font-bold text-neutral-600 bg-neutral-100 hover:bg-neutral-200 px-3 py-1.5 rounded-md transition-colors">Editar</button>
+                        <div className="mt-4 flex justify-between items-center pt-4 border-t border-neutral-100">
+                            <div className="flex gap-2">
+                                <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={14} /></button>
+                                <button onClick={() => handleDelete(s.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={14} /></button>
+                            </div>
                             <button className="text-xs font-bold text-blue-600 hover:underline">Ver Detalhes</button>
                         </div>
+
                     </div>
                 ))}
             </div>

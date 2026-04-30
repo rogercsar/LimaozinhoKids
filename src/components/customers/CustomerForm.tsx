@@ -1,6 +1,8 @@
 'use client';
 import { useState } from 'react';
+import { supabase } from '@/lib/supabase';
 import { Loader2, Save } from 'lucide-react';
+
 
 export function CustomerForm({ initialData, onSuccess }: { initialData?: any, onSuccess?: () => void }) {
     const [loading, setLoading] = useState(false);
@@ -22,13 +24,26 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-        // Mock save
-        setTimeout(() => {
+
+        try {
+            const { data, error } = await supabase
+                .from('customers')
+                .insert([formData])
+                .select()
+                .single();
+
+            if (error) throw error;
+
             alert('Cliente salvo com sucesso!');
-            setLoading(false);
             if (onSuccess) onSuccess();
-        }, 1000);
+        } catch (error) {
+            console.error('Error saving customer:', error);
+            alert('Erro ao salvar cliente. Verifique se o e-mail ou telefone já existem.');
+        } finally {
+            setLoading(false);
+        }
     };
+
 
     const inputClassName = "mt-1 block w-full rounded-md border border-neutral-300 p-2 text-neutral-900 focus:ring-neutral-900 focus:border-neutral-900";
 

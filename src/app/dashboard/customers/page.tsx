@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Search, UserPlus, Phone, MapPin, Mail, MessageCircle } from 'lucide-react';
+import { Search, UserPlus, Phone, MapPin, Mail, MessageCircle, Trash2, Edit } from 'lucide-react';
 import Link from 'next/link';
 
 export default function CustomersPage() {
@@ -13,13 +13,34 @@ export default function CustomersPage() {
     }, []);
 
     const fetchCustomers = async () => {
-        // Mock fetch for now, replace with Supabase select
-        setCustomers([
-            { id: '1', name: 'Maria Silva', phone: '11999999999', email: 'maria@example.com', whatsapp: true, address: 'Rua A, 123' },
-            { id: '2', name: 'João Souza', phone: '11888888888', email: 'joao@example.com', whatsapp: true, address: 'Av B, 456' },
-        ]);
-        setLoading(false);
+        setLoading(true);
+        try {
+            const { data, error } = await supabase
+                .from('customers')
+                .select('*')
+                .order('name');
+            if (error) throw error;
+            if (data) setCustomers(data);
+        } catch (error) {
+            console.error('Error fetching customers:', error);
+        } finally {
+            setLoading(false);
+        }
     };
+
+    const handleDelete = async (id: string) => {
+        if (!confirm('Tem certeza que deseja excluir este cliente?')) return;
+        try {
+            const { error } = await supabase.from('customers').delete().eq('id', id);
+            if (error) throw error;
+            fetchCustomers();
+        } catch (error) {
+            console.error('Error deleting customer:', error);
+            alert('Erro ao excluir cliente. Verifique se ele possui vendas vinculadas.');
+        }
+    };
+
+
 
     return (
         <div className="space-y-6">
@@ -80,8 +101,12 @@ export default function CustomersPage() {
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{c.address}</td>
                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                        <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 px-3 py-1.5 rounded-lg transition-colors">Editar</button>
+                                        <div className="flex justify-end gap-2">
+                                            <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
+                                            <button onClick={() => handleDelete(c.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
+                                        </div>
                                     </td>
+
                                 </tr>
                             ))}
                         </tbody>
@@ -98,7 +123,11 @@ export default function CustomersPage() {
                                     {c.email && <p className="text-xs text-neutral-500 mt-0.5">{c.email}</p>}
                                     {c.phone && <p className="text-sm font-medium text-neutral-700 mt-1">{c.phone}</p>}
                                 </div>
-                                <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 px-3 py-1.5 rounded-lg font-medium text-xs transition-colors">Editar</button>
+                                <div className="flex gap-2">
+                                    <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
+                                    <button onClick={() => handleDelete(c.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
+                                </div>
+
                             </div>
                             
                             {c.address && (
