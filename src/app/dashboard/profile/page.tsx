@@ -59,14 +59,12 @@ export default function ProfilePage() {
         e.preventDefault();
         setIsLoading(true);
         try {
-            // Tentando atualizar apenas o nome primeiro para evitar erro 400
-            // se phone ou avatar_url não existirem na tabela
             const { error } = await supabase
                 .from('profiles')
                 .update({
                     full_name: profile.name,
-                    // phone: profile.phone, // Comentado até confirmar existência da coluna
-                    // avatar_url: profile.avatar_url // Comentado até confirmar existência da coluna
+                    phone: profile.phone,
+                    avatar_url: profile.avatar_url
                 })
                 .eq('id', user?.id);
 
@@ -78,6 +76,7 @@ export default function ProfilePage() {
             setIsLoading(false);
         }
     };
+
 
     const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
