@@ -6,7 +6,9 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { MobileHeader } from '@/components/layout/MobileHeader';
+import { supabase } from '@/lib/supabase';
 import { X } from 'lucide-react';
+
 
 import { DeliveryProvider } from '@/components/providers/DeliveryProvider';
 import { FinanceProvider } from '@/components/providers/FinanceProvider';
@@ -17,12 +19,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const { user, isLoading } = useAuth();
     const router = useRouter();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [profileName, setProfileName] = useState<string>('');
 
     useEffect(() => {
         if (!isLoading && !user) {
             router.push('/');
         }
+        
+        if (user) {
+            const fetchProfile = async () => {
+                const { data } = await supabase
+                    .from('profiles')
+                    .select('full_name')
+                    .eq('id', user.id)
+                    .single();
+                if (data?.full_name) setProfileName(data.full_name);
+            };
+            fetchProfile();
+        }
     }, [user, isLoading, router]);
+
 
     if (isLoading) {
         return (
@@ -65,8 +81,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                             {/* Desktop Header / Top Bar */}
                             <div className="hidden md:flex h-16 bg-white border-b border-neutral-200 items-center justify-end px-8 sticky top-0 z-10 gap-4">
                                 <div className="text-sm text-neutral-500 mr-auto">
-                                    Bem-vindo(a), <span className="font-bold text-neutral-900">{user.email}</span>
+                                    Bem-vindo(a), <span className="font-bold text-neutral-900">{profileName || user.email}</span>
                                 </div>
+
                                 <NotificationCenter />
                                 <Link href="/dashboard/profile" className="h-8 w-8 bg-neutral-900 rounded-full flex items-center justify-center text-white font-bold text-sm hover:ring-2 hover:ring-neutral-300 hover:ring-offset-2 transition-all cursor-pointer">
                                     {user.email?.[0].toUpperCase()}
