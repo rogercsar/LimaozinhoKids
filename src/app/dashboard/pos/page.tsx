@@ -44,25 +44,43 @@ export default function POSPage() {
     const { addDelivery } = useDelivery();
     const { addTransaction } = useFinance();
 
-    // Mock Customers (should be fetched)
-    const customers = ['Venda Balcão', 'Maria Silva', 'João Souza', 'Ana Clara'];
+    // Malinha Integration
+    const [malinhaItems, setMalinhaItems] = useState<any[]>([]);
+    const [saleSource, setSaleSource] = useState('loja'); // 'loja' or malinha item ID
+    const [dbCustomers, setDbCustomers] = useState<any[]>([]);
 
     useEffect(() => {
-        const fetchProducts = async () => {
+        const fetchData = async () => {
             try {
-                const { data, error } = await supabase.from('products').select('*').gt('stock_quantity', 0);
-                if (error) throw error;
-                if (data) setProducts(data);
+                // Fetch Products
+                const { data: productsData, error: productsError } = await supabase
+                    .from('products')
+                    .select('*')
+                    .gt('stock_quantity', 0);
+                
+                if (productsError) throw productsError;
+                if (productsData) setProducts(productsData);
+
+                // Fetch Customers
+                const { data: customersData } = await supabase
+                    .from('customers')
+                    .select('id, name');
+                
+                if (customersData) setDbCustomers(customersData);
+
+                // Fetch Malinha/Events
+                const { data: malinhaData } = await supabase
+                    .from('events_quotes')
+                    .select('*')
+                    .eq('status', 'active');
+                
+                if (malinhaData) setMalinhaItems(malinhaData);
+
             } catch (error) {
-                console.error('POS: Error fetching products, using mock data', error);
-                setProducts([
-                    { id: '1', name: 'Vestido Florido', sale_price: 159.90, stock_quantity: 10, barcode: '123' },
-                    { id: '2', name: 'Camisa Linho', sale_price: 129.90, stock_quantity: 5, barcode: '456' },
-                    { id: '3', name: 'Calça Jeans', sale_price: 189.90, stock_quantity: 8, barcode: '789' },
-                ]);
+                console.error('POS: Error fetching data:', error);
             }
         };
-        fetchProducts();
+        fetchData();
     }, []);
 
     const addToCart = (product: Product) => {
@@ -100,7 +118,6 @@ export default function POSPage() {
     const handleDeliveryMethodChange = (method: string) => {
         setDeliveryMethod(method);
         if (method === 'delivery') {
-            // Pre-fill modal with current data if possible
             setDeliveryDetails(prev => ({
                 customer: selectedCustomer !== 'Venda Balcão' ? selectedCustomer : '',
                 address: '',
@@ -126,74 +143,117 @@ export default function POSPage() {
             setDeliveryFee(0);
         }
         setShowDeliveryModal(false);
-        // Force delivery method to remain selected
         setDeliveryMethod('delivery');
     };
 
-    const confirmPayment = () => {
-        if (deliveryMethod === 'delivery' && deliveryDetails) {
-            addDelivery({
-                customer: deliveryDetails.customer,
-                address: deliveryDetails.address,
-                items: deliveryDetails.items,
-                driverName: deliveryDetails.driverName,
-                driverPhone: deliveryDetails.driverPhone,
-                driverPlate: deliveryDetails.driverPlate,
-                deliveryFee: deliveryDetails.deliveryFee
+    const confirmPayment = async () => {
+        setLoading(true);
+        try {
+            // 1. Save Sale to Supabase
+            const customerId = dbCustomers.find(c => c.name === selectedCustomer)?.id;
+            
+            const { data: sale, error: saleError } = await supabase
+                .from('sales')
+                .insert([{
+                    customer_id: customerId || null,
+                    total_amount: total,
+                    payment_method: paymentMethod,
+                    installments: installments,
+                    status: paymentMethod === 'nota' ? 'pending' : 'completed'
+                }])
+                .select()
+                .single();
+
+            if (saleError) throw saleError;
+
+            // 2. Save Sale Items
+            const saleItems = cart.map(item => ({
+                sale_id: sale.id,
+                product_id: item.id,
+                quantity: item.quantity,
+                unit_price: item.sale_price,
+                total_price: item.sale_price * item.quantity
+            }));
+
+            const { error: itemsError } = await supabase
+                .from('sale_items')
+                .insert(saleItems);
+
+            if (itemsError) throw itemsError;
+
+            // 3. Register Delivery if needed
+            if (deliveryMethod === 'delivery' && deliveryDetails) {
+                await addDelivery({
+                    customer: deliveryDetails.customer,
+                    address: deliveryDetails.address,
+                    items: deliveryDetails.items,
+                    driverName: deliveryDetails.driverName,
+                    driverPhone: deliveryDetails.driverPhone,
+                    driverPlate: deliveryDetails.driverPlate,
+                    deliveryFee: deliveryDetails.deliveryFee
+                });
+            }
+
+            // 4. Register Financial Transaction
+            const installmentData = paymentMethod === 'credito' ? Array.from({ length: installments }).map((_, i) => ({
+                number: i + 1,
+                value: total / installments,
+                status: 'pending' as const,
+                dueDate: new Date(new Date().setMonth(new Date().getMonth() + i + 1)).toISOString().split('T')[0]
+            })) : undefined;
+
+            await addTransaction({
+                description: `Venda ${saleSource === 'loja' ? 'balcão' : 'origem: ' + saleSource} - ${selectedCustomer}`,
+                amount: total,
+                type: 'income',
+                category: 'Vendas',
+                status: paymentMethod === 'nota' ? 'pending' : 'paid',
+                date: new Date().toISOString().split('T')[0],
+                customerName: selectedCustomer,
+                paymentMethod,
+                installments: installmentData,
             });
+
+            // 5. Prepare Receipt Data
+            setLastTransaction({
+                id: sale.id,
+                date: sale.created_at,
+                items: [
+                    ...cart.map(i => ({ name: i.name, quantity: i.quantity, price: i.sale_price })),
+                    ...(deliveryFee > 0 ? [{ name: 'Taxa de Entrega', quantity: 1, price: deliveryFee }] : [])
+                ],
+                total: total,
+                paymentMethod: paymentMethod,
+                customerName: selectedCustomer
+            });
+
+            // Show Receipt and Clear Cart
+            setShowReceipt(true);
+            setCart([]);
+            setSelectedCustomer('Venda Balcão');
+            setInstallments(1);
+            setShowPixModal(false);
+            setDeliveryMethod('retirada');
+            setDeliveryDetails(null);
+            setDeliveryFee(0);
+            setSaleSource('loja');
+
+            // Refresh products to show updated stock
+            const { data: updatedProducts } = await supabase.from('products').select('*').gt('stock_quantity', 0);
+            if (updatedProducts) setProducts(updatedProducts);
+
+        } catch (error) {
+            console.error('Error processing sale:', error);
+            alert('Erro ao processar venda no banco de dados.');
+        } finally {
+            setLoading(false);
         }
-
-        // Register Transaction
-        const installmentData = paymentMethod === 'credito' ? Array.from({ length: installments }).map((_, i) => ({
-            number: i + 1,
-            value: total / installments,
-            status: 'pending' as const,
-            dueDate: new Date(new Date().setMonth(new Date().getMonth() + i + 1)).toISOString().split('T')[0]
-        })) : undefined;
-
-        addTransaction({
-            description: `Venda ${saleSource === 'loja' ? 'balcão' : malinhaItems.find(i => i.id === saleSource)?.type + ': ' + malinhaItems.find(i => i.id === saleSource)?.title} - ${selectedCustomer}`,
-            amount: total,
-            type: 'income',
-            category: 'Vendas',
-            status: paymentMethod === 'nota' ? 'pending' : 'paid',
-            date: new Date().toISOString().split('T')[0],
-            customerName: selectedCustomer,
-            paymentMethod,
-            installments: installmentData,
-            // source source source...
-        });
-
-        // Prepare Receipt Data
-        setLastTransaction({
-            id: Date.now().toString(),
-            date: new Date().toISOString(),
-            items: [
-                ...cart.map(i => ({ name: i.name, quantity: i.quantity, price: i.sale_price })),
-                ...(deliveryFee > 0 ? [{ name: 'Taxa de Entrega', quantity: 1, price: deliveryFee }] : [])
-            ],
-            total: total,
-            paymentMethod: paymentMethod,
-            customerName: selectedCustomer
-        });
-
-        // Show Receipt and Clear Cart
-        setShowReceipt(true);
-        setCart([]);
-        setSelectedCustomer('Venda Balcão');
-        setInstallments(1);
-        setShowPixModal(false);
-        setLoading(false);
-        setDeliveryMethod('retirada');
-        setDeliveryDetails(null);
-        setDeliveryFee(0);
-        setSaleSource('loja');
     };
+
 
     const handleCheckout = () => {
         if (cart.length === 0) return;
 
-        // If delivery selected but no details, force modal
         if (deliveryMethod === 'delivery' && !deliveryDetails) {
             handleDeliveryMethodChange('delivery');
             return;
@@ -201,24 +261,12 @@ export default function POSPage() {
 
         setLoading(true);
 
-        // Simulate checkout process
-        setTimeout(() => {
-            if (paymentMethod === 'pix') {
-                setShowPixModal(true);
-            } else {
-                confirmPayment();
-            }
-        }, 500);
+        if (paymentMethod === 'pix') {
+            setShowPixModal(true);
+        } else {
+            confirmPayment();
+        }
     };
-
-    // Malinha Integration
-    const [malinhaItems, setMalinhaItems] = useState([
-        { id: 'event-1', type: 'Evento', title: 'Aniversário Maria', products: [{ id: '1', name: 'Vestido Florido', sale_price: 159.90, quantity: 2 }] },
-        { id: 'quote-1', type: 'Orçamento', title: 'Casamento João', products: [{ id: '2', name: 'Camisa Linho', sale_price: 129.90, quantity: 5 }] }
-    ]);
-    const [saleSource, setSaleSource] = useState('loja'); // 'loja' or malinha item ID
-
-    // ... existing useEffect ...
 
     // Handle Source Change
     const handleSourceChange = (sourceId: string) => {
@@ -230,21 +278,17 @@ export default function POSPage() {
 
         const item = malinhaItems.find(i => i.id === sourceId);
         if (item) {
-            // Populate cart with item products
-            // We map the mock products to the Cart structure.
-            // In real app, we would fetch fresh product data to ensure prices/stock are correct
-            const newCart = item.products.map(p => ({
+            // In real app, we would fetch fresh product data
+            // For now mapping what's in the malinha item
+            const newCart = item.products?.map((p: any) => ({
                 id: p.id,
                 name: p.name,
                 sale_price: p.sale_price,
-                stock_quantity: 100, // mock stock
+                stock_quantity: 100,
                 quantity: p.quantity,
                 barcode: '000'
-            }));
+            })) || [];
             setCart(newCart);
-            // Optionally set customer if available in Malinha item
-            if (item.title.includes('Maria')) setSelectedCustomer('Maria Silva');
-            if (item.title.includes('João')) setSelectedCustomer('João Souza');
         }
     };
 
@@ -262,7 +306,7 @@ export default function POSPage() {
                         <option value="loja">Loja (Padrão)</option>
                         {malinhaItems.map(item => (
                             <option key={item.id} value={item.id}>
-                                {item.type.toUpperCase()} - {item.title}
+                                {item.type?.toUpperCase()} - {item.title}
                             </option>
                         ))}
                     </select>
@@ -286,9 +330,12 @@ export default function POSPage() {
                             onClick={() => addToCart(product)}
                             className="flex flex-row md:flex-col items-center md:items-start p-3 border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors text-left gap-3 md:gap-0 w-full"
                         >
-                            <div className="h-16 w-16 md:h-24 md:w-full bg-neutral-100 rounded-md md:mb-2 flex items-center justify-center text-neutral-400 font-bold shrink-0">
-                                {/* Placeholder Image */}
-                                P
+                            <div className="h-16 w-16 md:h-24 md:w-full bg-neutral-100 rounded-md md:mb-2 flex items-center justify-center text-neutral-400 font-bold shrink-0 overflow-hidden">
+                                {product.image_url ? (
+                                    <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
+                                ) : (
+                                    <span className="text-xs opacity-50">SEM FOTO</span>
+                                )}
                             </div>
                             <div className="flex flex-col flex-1 min-w-0 w-full">
                                 <span className="font-medium text-sm line-clamp-2 text-neutral-900">{product.name}</span>
@@ -316,9 +363,11 @@ export default function POSPage() {
                             value={selectedCustomer}
                             onChange={(e) => setSelectedCustomer(e.target.value)}
                         >
-                            {customers.map(c => <option key={c} value={c}>{c}</option>)}
+                            <option value="Venda Balcão">Venda Balcão</option>
+                            {dbCustomers.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
                         </select>
                     </div>
+
                     <div>
                         <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1">Entrega</label>
                         <div className="flex gap-2">

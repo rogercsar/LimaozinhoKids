@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Briefcase, FileText, Calendar, Plus, Archive, ChevronRight, Search } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 
 type Tab = 'events' | 'quotes';
 
@@ -10,18 +11,35 @@ export default function MalinhaPage() {
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<Tab>('events');
     const [searchTerm, setSearchTerm] = useState('');
+    const [list, setList] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
 
-    // Mock data for initial display
-    const events = [
-        { id: 1, title: 'Aniversário Maria McCall', date: '2024-05-20', status: 'active', items: 12 },
-        { id: 2, title: 'Coffee Break Corporativo', date: '2024-05-22', status: 'active', items: 35 },
-    ];
+    useEffect(() => {
 
-    const quotes = [
-        { id: 101, title: 'Orçamento Casamento João', date: '2024-06-15', status: 'active', total: 1500.00 },
-    ];
+        const fetchData = async () => {
+            setLoading(true);
+            try {
+                const { data, error } = await supabase
+                    .from('events_quotes')
+                    .select('*')
+                    .eq('type', activeTab === 'events' ? 'event' : 'quote')
+                    .order('date', { ascending: true });
 
-    const list = activeTab === 'events' ? events : quotes;
+                if (error) throw error;
+                if (data) setList(data);
+            } catch (error) {
+                console.error('Error fetching events/quotes:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchData();
+    }, [activeTab]);
+
+    const filteredList = list.filter(item => 
+        item.title.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
 
     return (
         <div className="space-y-6">
@@ -74,8 +92,9 @@ export default function MalinhaPage() {
 
             {/* List */}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {list.length > 0 ? (
-                    list.map((item: any) => (
+                {filteredList.length > 0 ? (
+                    filteredList.map((item: any) => (
+
                         <div
                             key={item.id}
                             className="bg-white p-5 rounded-xl border border-neutral-200 hover:border-neutral-400 hover:shadow-sm transition-all cursor-pointer group"

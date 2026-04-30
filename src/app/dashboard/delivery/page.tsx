@@ -8,7 +8,8 @@ export default function DeliveryPage() {
     const { deliveries, addDelivery, updateStatus, updateDelivery } = useDelivery();
 
     const [isFormOpen, setIsFormOpen] = useState(false);
-    const [editingId, setEditingId] = useState<number | null>(null);
+    const [editingId, setEditingId] = useState<string | null>(null);
+
     const [initialFormData, setInitialFormData] = useState<Partial<DeliveryFormData>>();
 
     const handleCreateClick = () => {

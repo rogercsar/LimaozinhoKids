@@ -1,8 +1,8 @@
-'use client';
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
 
 export interface DeliveryItem {
-    id: number;
+    id: string;
     customer: string;
     address: string;
     status: 'pending' | 'shipping' | 'delivered';
@@ -17,62 +17,94 @@ export interface DeliveryItem {
 
 interface DeliveryContextType {
     deliveries: DeliveryItem[];
-    addDelivery: (delivery: Omit<DeliveryItem, 'id' | 'time' | 'status' | 'departureTime'>) => void;
-    updateDelivery: (id: number, updates: Partial<DeliveryItem>) => void;
-    updateStatus: (id: number) => void;
+    loading: boolean;
+    addDelivery: (delivery: Omit<DeliveryItem, 'id' | 'time' | 'status' | 'departureTime'>) => Promise<void>;
+    updateDelivery: (id: string, updates: Partial<DeliveryItem>) => Promise<void>;
+    updateStatus: (id: string) => Promise<void>;
 }
 
 const DeliveryContext = createContext<DeliveryContextType | undefined>(undefined);
 
 export function DeliveryProvider({ children }: { children: ReactNode }) {
-    const [deliveries, setDeliveries] = useState<DeliveryItem[]>([
-        { id: 1, customer: 'Maria Silva', address: 'Rua A, 123', status: 'pending', items: '2x Vestido', time: '14:00', deliveryFee: 10.00 },
-        { id: 2, customer: 'João Souza', address: 'Av B, 456', status: 'shipping', items: '1x Camisa', time: '15:30', deliveryFee: 5.00 },
-        { id: 3, customer: 'Ana Clara', address: 'Rua C, 789', status: 'delivered', items: '3x Acessório', time: '10:00' },
-    ]);
+    const [deliveries, setDeliveries] = useState<DeliveryItem[]>([]);
+    const [loading, setLoading] = useState(true);
 
-    const addDelivery = (data: Omit<DeliveryItem, 'id' | 'time' | 'status' | 'departureTime'>) => {
-        const newDelivery: DeliveryItem = {
-            id: Date.now(),
-            time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-            status: 'pending',
-            departureTime: null,
-            ...data
-        };
-        setDeliveries(prev => [newDelivery, ...prev]);
+    const fetchDeliveries = async () => {
+        setLoading(true);
+        try {
+            const { data, error } = await supabase
+                .from('deliveries')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) throw error;
+            if (data) setDeliveries(data);
+        } catch (error) {
+            console.error('Error fetching deliveries:', error);
+        } finally {
+            setLoading(false);
+        }
     };
 
-    const updateDelivery = (id: number, updates: Partial<DeliveryItem>) => {
-        setDeliveries(prev => prev.map(d => d.id === id ? { ...d, ...updates } : d));
+    useEffect(() => {
+        fetchDeliveries();
+    }, []);
+
+    const addDelivery = async (data: Omit<DeliveryItem, 'id' | 'time' | 'status' | 'departureTime'>) => {
+        try {
+            const { data: newDelivery, error } = await supabase
+                .from('deliveries')
+                .insert([{
+                    ...data,
+                    status: 'pending',
+                    time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+                }])
+                .select()
+                .single();
+
+            if (error) throw error;
+            if (newDelivery) setDeliveries(prev => [newDelivery, ...prev]);
+        } catch (error) {
+            console.error('Error adding delivery:', error);
+        }
     };
 
-    const updateStatus = (id: number) => {
-        setDeliveries(prev => prev.map(d => {
-            if (d.id === id) {
-                const nextStatus = d.status === 'pending' ? 'shipping' : 'delivered'; // Cycle: Pending -> Shipping -> Delivered -> Delivered
+    const updateDelivery = async (id: string, updates: Partial<DeliveryItem>) => {
+        try {
+            const { error } = await supabase
+                .from('deliveries')
+                .update(updates)
+                .eq('id', id);
 
-                // Set departure time if moving to shipping
-                let departureTime = d.departureTime;
-                if (d.status === 'pending' && nextStatus === 'shipping') {
-                    departureTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-                }
+            if (error) throw error;
+            setDeliveries(prev => prev.map(d => d.id === id ? { ...d, ...updates } : d));
+        } catch (error) {
+            console.error('Error updating delivery:', error);
+        }
+    };
 
-                return {
-                    ...d,
-                    status: d.status === 'delivered' ? 'delivered' : nextStatus,
-                    departureTime
-                };
-            }
-            return d;
-        }));
+    const updateStatus = async (id: string) => {
+        const d = deliveries.find(item => item.id === id);
+        if (!d) return;
+
+        const nextStatus = d.status === 'pending' ? 'shipping' : 'delivered';
+        if (d.status === 'delivered') return;
+
+        let departureTime = d.departureTime;
+        if (d.status === 'pending' && nextStatus === 'shipping') {
+            departureTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        await updateDelivery(id, { status: nextStatus, departureTime });
     };
 
     return (
-        <DeliveryContext.Provider value={{ deliveries, addDelivery, updateStatus, updateDelivery }}>
+        <DeliveryContext.Provider value={{ deliveries, loading, addDelivery, updateStatus, updateDelivery }}>
             {children}
         </DeliveryContext.Provider>
     );
 }
+
 
 export function useDelivery() {
     const context = useContext(DeliveryContext);

@@ -46,19 +46,20 @@ export default function FinancePage() {
         setIsModalOpen(true);
     };
 
-    const handleDeleteTransaction = (id: number) => {
+    const handleDeleteTransaction = (id: string) => {
         if (confirm('Tem certeza que deseja excluir esta transação?')) {
             deleteTransaction(id);
             setSelectedTransaction(null);
         }
     };
 
-    const handleMarkAsPaid = (id: number) => {
+    const handleMarkAsPaid = (id: string) => {
         if (confirm('Marcar esta transação como paga/recebida?')) {
             updateTransactionStatus(id, 'paid');
             setSelectedTransaction(null);
         }
     };
+
 
     return (
         <div className="space-y-6 flex flex-col min-h-[calc(100vh-7rem)]">

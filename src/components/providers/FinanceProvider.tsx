@@ -1,7 +1,8 @@
-'use client';
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { supabase } from '@/lib/supabase';
 
 export interface Installment {
+    id?: string;
     number: number;
     value: number;
     dueDate: string;
@@ -9,13 +10,13 @@ export interface Installment {
 }
 
 export interface Transaction {
-    id: number;
+    id: string;
     description: string;
     amount: number;
     type: 'income' | 'expense';
     category: string;
     status: 'paid' | 'pending';
-    date: string; // For pending, this is the due date
+    date: string;
     paymentMethod?: string;
     customerName?: string;
     recurrence?: 'none' | 'monthly' | 'weekly';
@@ -24,63 +25,107 @@ export interface Transaction {
 
 interface FinanceContextType {
     transactions: Transaction[];
-    addTransaction: (data: Omit<Transaction, 'id'>) => void;
-    updateTransaction: (id: number, data: Partial<Transaction>) => void;
-    deleteTransaction: (id: number) => void;
-    updateTransactionStatus: (id: number, status: 'paid' | 'pending') => void;
+    loading: boolean;
+    addTransaction: (data: Omit<Transaction, 'id'>) => Promise<void>;
+    updateTransaction: (id: string, data: Partial<Transaction>) => Promise<void>;
+    deleteTransaction: (id: string) => Promise<void>;
+    updateTransactionStatus: (id: string, status: 'paid' | 'pending') => Promise<void>;
 }
 
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
 
 export function FinanceProvider({ children }: { children: ReactNode }) {
-    const [transactions, setTransactions] = useState<Transaction[]>([
-        { id: 1, type: 'income', category: 'Vendas', status: 'paid', description: 'Venda #1234', amount: 150.00, date: '2024-03-20', paymentMethod: 'pix', customerName: 'Maria Silva' },
-        { id: 2, type: 'expense', category: 'Suprimentos', status: 'paid', description: 'Compra de Etiquetas', amount: 45.90, date: '2024-03-19' },
-        {
-            id: 3,
-            type: 'income',
-            category: 'Vendas',
-            status: 'paid',
-            description: 'Venda #1233',
-            amount: 300.00,
-            date: '2024-03-19',
-            paymentMethod: 'credito',
-            customerName: 'João Souza',
-            installments: [
-                { number: 1, value: 100.00, status: 'paid', dueDate: '2024-04-19' },
-                { number: 2, value: 100.00, status: 'pending', dueDate: '2024-05-19' },
-                { number: 3, value: 100.00, status: 'pending', dueDate: '2024-06-19' },
-            ]
-        },
-        { id: 4, type: 'expense', category: 'Utilidades', status: 'paid', description: 'Conta de Luz', amount: 350.00, date: '2024-03-15' },
-        // Scheduled / Pending
-        { id: 5, type: 'expense', category: 'Aluguel', status: 'pending', description: 'Aluguel Loja', amount: 1200.00, date: '2024-04-05', recurrence: 'monthly' },
-        { id: 6, type: 'expense', category: 'Internet', status: 'pending', description: 'Internet Fibra', amount: 99.90, date: '2024-04-10', recurrence: 'monthly' },
-        { id: 7, type: 'income', category: 'Vendas', status: 'pending', description: 'Recebimento Parceiro X', amount: 500.00, date: '2024-04-01' },
-    ]);
+    const [transactions, setTransactions] = useState<Transaction[]>([]);
+    const [loading, setLoading] = useState(true);
 
-    const addTransaction = (data: Omit<Transaction, 'id'>) => {
-        const newTransaction = {
-            id: Date.now(),
-            ...data
-        };
-        setTransactions(prev => [newTransaction, ...prev]);
+    const fetchTransactions = async () => {
+        setLoading(true);
+        try {
+            const { data, error } = await supabase
+                .from('financial_transactions')
+                .select('*')
+                .order('date', { ascending: false });
+
+            if (error) throw error;
+            if (data) setTransactions(data);
+        } catch (error) {
+            console.error('Error fetching transactions:', error);
+        } finally {
+            setLoading(false);
+        }
     };
 
-    const updateTransactionStatus = (id: number, status: 'paid' | 'pending') => {
-        setTransactions(prev => prev.map(t => t.id === id ? { ...t, status } : t));
+    useEffect(() => {
+        fetchTransactions();
+    }, []);
+
+    const addTransaction = async (data: Omit<Transaction, 'id'>) => {
+        try {
+            const { data: newTransaction, error } = await supabase
+                .from('financial_transactions')
+                .insert([data])
+                .select()
+                .single();
+
+            if (error) throw error;
+            if (newTransaction) setTransactions(prev => [newTransaction, ...prev]);
+        } catch (error) {
+            console.error('Error adding transaction:', error);
+            alert('Erro ao salvar transação financeira.');
+        }
     };
 
-    const updateTransaction = (id: number, data: Partial<Transaction>) => {
-        setTransactions(prev => prev.map(t => t.id === id ? { ...t, ...data } : t));
+    const updateTransactionStatus = async (id: string, status: 'paid' | 'pending') => {
+        try {
+            const { error } = await supabase
+                .from('financial_transactions')
+                .update({ status })
+                .eq('id', id);
+
+            if (error) throw error;
+            setTransactions(prev => prev.map(t => t.id === id ? { ...t, status } : t));
+        } catch (error) {
+            console.error('Error updating transaction status:', error);
+        }
     };
 
-    const deleteTransaction = (id: number) => {
-        setTransactions(prev => prev.filter(t => t.id !== id));
+    const updateTransaction = async (id: string, data: Partial<Transaction>) => {
+        try {
+            const { error } = await supabase
+                .from('financial_transactions')
+                .update(data)
+                .eq('id', id);
+
+            if (error) throw error;
+            setTransactions(prev => prev.map(t => t.id === id ? { ...t, ...data } : t));
+        } catch (error) {
+            console.error('Error updating transaction:', error);
+        }
+    };
+
+    const deleteTransaction = async (id: string) => {
+        try {
+            const { error } = await supabase
+                .from('financial_transactions')
+                .delete()
+                .eq('id', id);
+
+            if (error) throw error;
+            setTransactions(prev => prev.filter(t => t.id !== id));
+        } catch (error) {
+            console.error('Error deleting transaction:', error);
+        }
     };
 
     return (
-        <FinanceContext.Provider value={{ transactions, addTransaction, updateTransactionStatus, updateTransaction, deleteTransaction }}>
+        <FinanceContext.Provider value={{ 
+            transactions, 
+            loading,
+            addTransaction, 
+            updateTransactionStatus, 
+            updateTransaction, 
+            deleteTransaction 
+        }}>
             {children}
         </FinanceContext.Provider>
     );
@@ -93,3 +138,4 @@ export function useFinance() {
     }
     return context;
 }
+
