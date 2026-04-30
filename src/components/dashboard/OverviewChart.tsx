@@ -39,8 +39,9 @@ export function OverviewChart() {
                 const ptDaysOfWeek = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'];
 
                 // Initialize empty week starting from 7 days ago until today
-                const weeklyData = [];
+                const weeklyData: any[] = [];
                 for (let i = 6; i >= 0; i--) {
+
                     const date = new Date();
                     date.setDate(date.getDate() - i);
                     weeklyData.push({
