@@ -1,23 +1,42 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
-import { Eye, Search, Filter } from 'lucide-react';
+import { Eye, Search, Filter, Loader2 } from 'lucide-react';
 
 export default function SalesPage() {
     const [searchTerm, setSearchTerm] = useState('');
+    const [sales, setSales] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
 
-    // Mock Data
-    const sales = [
-        { id: '1001', date: '15/05/2026 14:30', customer: 'Maria Silva', items: 3, total: 479.70, status: 'completed', payment: 'Credit Card', source: 'Loja' },
-        { id: '1002', date: '15/05/2026 15:45', customer: 'João Souza', items: 1, total: 129.90, status: 'completed', payment: 'Pix', source: 'Orçamento: Casamento João' },
-        { id: '1003', date: '14/05/2026 10:15', customer: 'Venda Balcão', items: 2, total: 89.90, status: 'completed', payment: 'Cash', source: 'Loja' },
-        { id: '1004', date: '14/05/2026 11:20', customer: 'Ana Clara', items: 5, total: 850.00, status: 'refunded', payment: 'Debit Card', source: 'Evento: Aniversário Maria' },
-    ];
+    useEffect(() => {
+        fetchSales();
+    }, []);
 
-    const filteredSales = sales.filter(s =>
-        s.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        s.id.includes(searchTerm)
-    );
+    const fetchSales = async () => {
+        setLoading(true);
+        try {
+            const { data, error } = await supabase
+                .from('sales')
+                .select('*, customers(name)')
+                .order('created_at', { ascending: false });
+
+            if (error) throw error;
+            if (data) setSales(data);
+        } catch (error) {
+            console.error('Error fetching sales:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const filteredSales = sales.filter(s => {
+        const customerName = s.customers?.name || 'Venda Balcão';
+        return customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+               s.id.toString().includes(searchTerm);
+    });
+
 
     return (
         <div className="space-y-6">
@@ -86,25 +105,21 @@ export default function SalesPage() {
                         <tbody className="bg-white divide-y divide-neutral-200">
                             {filteredSales.map((sale) => (
                                 <tr key={sale.id} className="hover:bg-neutral-50 transition-colors">
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">#{sale.id}</td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{sale.date}</td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900 truncate max-w-[100px]">#{sale.id.slice(0, 8)}</td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{new Date(sale.created_at).toLocaleString('pt-BR')}</td>
                                     <td className="px-6 py-4 text-sm text-neutral-900">
-                                        <div className="font-medium">{sale.customer}</div>
-                                        {sale.source && sale.source !== 'Loja' && (
-                                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-700 mt-0.5">
-                                                {sale.source}
-                                            </span>
-                                        )}
+                                        <div className="font-medium">{sale.customers?.name || 'Venda Balcão'}</div>
                                     </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{sale.payment}</td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500 text-center">{sale.items}</td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900 font-bold text-right">R$ {sale.total.toFixed(2)}</td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500 uppercase">{sale.payment_method}</td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500 text-center">-</td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900 font-bold text-right">R$ {sale.total_amount.toFixed(2)}</td>
                                     <td className="px-6 py-4 whitespace-nowrap text-center">
-                                        <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${sale.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                        <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${sale.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
                                             }`}>
-                                            {sale.status === 'completed' ? 'Concluída' : 'Reembolsada'}
+                                            {sale.status === 'completed' ? 'Concluída' : 'Pendente'}
                                         </span>
                                     </td>
+
                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                         <Link href={`/dashboard/sales/${sale.id}`} className="text-neutral-600 hover:text-neutral-900 inline-flex items-center gap-1">
                                             <Eye size={18} /> Detalhes
@@ -123,25 +138,21 @@ export default function SalesPage() {
                             <div className="flex justify-between items-start">
                                 <div>
                                     <div className="flex items-center gap-2">
-                                        <span className="font-bold text-neutral-900">#{sale.id}</span>
-                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${sale.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                        <span className="font-bold text-neutral-900 text-xs">#{sale.id.slice(0, 8)}</span>
+                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${sale.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
                                             }`}>
-                                            {sale.status === 'completed' ? 'Concluída' : 'Reembolsada'}
+                                            {sale.status === 'completed' ? 'Concluída' : 'Pendente'}
                                         </span>
                                     </div>
-                                    <p className="text-sm text-neutral-500 mt-1">{sale.customer}</p>
-                                    {sale.source && sale.source !== 'Loja' && (
-                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-50 text-blue-700 mt-1">
-                                            {sale.source}
-                                        </span>
-                                    )}
-                                    <p className="text-xs text-neutral-400 mt-1">{sale.date}</p>
+                                    <p className="text-sm font-bold text-neutral-900 mt-1">{sale.customers?.name || 'Venda Balcão'}</p>
+                                    <p className="text-xs text-neutral-400 mt-1">{new Date(sale.created_at).toLocaleString('pt-BR')}</p>
                                 </div>
                                 <div className="text-right">
-                                    <p className="font-bold text-neutral-900">R$ {sale.total.toFixed(2)}</p>
-                                    <p className="text-xs text-neutral-500">{sale.payment}</p>
+                                    <p className="font-bold text-neutral-900">R$ {sale.total_amount.toFixed(2)}</p>
+                                    <p className="text-[10px] uppercase text-neutral-500">{sale.payment_method}</p>
                                 </div>
                             </div>
+
                             <Link
                                 href={`/dashboard/sales/${sale.id}`}
                                 className="block w-full text-center py-2 bg-neutral-50 text-neutral-900 rounded-lg hover:bg-neutral-100 text-sm font-medium"
