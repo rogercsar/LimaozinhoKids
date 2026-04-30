@@ -18,7 +18,14 @@ export default function ProfilePage() {
         avatar_url: ''
     });
 
+    const [passwordData, setPasswordData] = useState({
+        current: '',
+        new: '',
+        confirm: ''
+    });
+
     useEffect(() => {
+
         if (user) {
             fetchProfile();
         }
