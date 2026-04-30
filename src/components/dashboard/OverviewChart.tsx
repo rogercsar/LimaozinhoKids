@@ -52,10 +52,11 @@ export function OverviewChart() {
                 }
 
                 // Sum totals by date
-                salesData?.forEach(sale => {
+                salesData?.forEach((sale: any) => {
                     const saleDateStr = new Date(sale.created_at).toISOString().split('T')[0];
-                    const dayEntry = weeklyData.find(d => d.dateStr === saleDateStr);
+                    const dayEntry = weeklyData.find((d: any) => d.dateStr === saleDateStr);
                     if (dayEntry) {
+
                         dayEntry.total += sale.total_amount;
                     }
                 });
