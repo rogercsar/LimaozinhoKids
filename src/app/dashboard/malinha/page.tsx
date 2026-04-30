@@ -23,7 +23,8 @@ export default function MalinhaPage() {
                     .from('events_quotes')
                     .select('*')
                     .eq('type', activeTab === 'events' ? 'event' : 'quote')
-                    .order('date', { ascending: true });
+                    .order('created_at', { ascending: false });
+
 
                 if (error) throw error;
                 if (data) setList(data);
@@ -110,7 +111,8 @@ export default function MalinhaPage() {
                             </div>
 
                             <h3 className="font-bold text-neutral-900 mb-1 group-hover:text-blue-600 transition-colors">{item.title}</h3>
-                            <p className="text-sm text-neutral-500 mb-4">{new Date(item.date).toLocaleDateString()}</p>
+                            <p className="text-sm text-neutral-500 mb-4">{new Date(item.created_at).toLocaleDateString()}</p>
+
 
                             <div className="flex items-center justify-between pt-4 border-t border-neutral-100">
                                 <span className="text-xs font-medium text-neutral-500">

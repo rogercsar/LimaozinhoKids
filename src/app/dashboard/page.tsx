@@ -22,7 +22,8 @@ export default function DashboardPage() {
                 // 1. Total Sales and Orders
                 const { data: salesData } = await supabase
                     .from('sales')
-                    .select('total_amount, customer_name, created_at');
+                    .select('total_amount, created_at, customers(name)');
+
                 
                 const total = salesData?.reduce((acc: number, s: any) => acc + s.total_amount, 0) || 0;
                 const count = salesData?.length || 0;
@@ -108,9 +109,10 @@ export default function DashboardPage() {
                             metrics.recentSales.map((sale, i) => (
                                 <div key={i} className="flex items-center justify-between border-b border-neutral-100 pb-2">
                                     <div>
-                                        <p className="text-sm font-medium text-neutral-900">{sale.customer_name || 'Venda Balcão'}</p>
+                                        <p className="text-sm font-medium text-neutral-900">{sale.customers?.name || 'Venda Balcão'}</p>
                                         <p className="text-xs text-neutral-500">{new Date(sale.created_at).toLocaleDateString('pt-BR')}</p>
                                     </div>
+
                                     <div className="text-sm font-bold text-neutral-900">R$ {sale.total_amount.toFixed(2)}</div>
                                 </div>
                             ))
