@@ -1,12 +1,14 @@
 'use client';
-import { useAuth } from '@/components/providers/AuthProvider';
+
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
+
 
 export default function Home() {
-  const { signInWithMock } = useAuth();
   const [email, setEmail] = useState('');
+
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
