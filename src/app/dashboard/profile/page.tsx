@@ -8,6 +8,7 @@ import { User, Mail, Phone, Shield, Camera, Lock, Loader2 } from 'lucide-react';
 export default function ProfilePage() {
     const { user } = useAuth();
     const [isLoading, setIsLoading] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     
     const [profile, setProfile] = useState({
@@ -17,6 +18,8 @@ export default function ProfilePage() {
         document: '',
         avatar_url: ''
     });
+
+    const [initialProfile, setInitialProfile] = useState<any>(null);
 
     const [passwordData, setPasswordData] = useState({
         current: '',
@@ -41,18 +44,26 @@ export default function ProfilePage() {
 
             if (error) throw error;
             if (data) {
-                setProfile({
+                const fetchedProfile = {
                     name: data.full_name || '',
                     email: data.email || user?.email || '',
                     phone: data.phone || '',
                     document: data.cpf || '',
                     avatar_url: data.avatar_url || ''
-
-                });
+                };
+                setProfile(fetchedProfile);
+                setInitialProfile(fetchedProfile);
             }
         } catch (error) {
             console.error('Error fetching profile:', error);
         }
+    };
+
+    const hasChanges = initialProfile && JSON.stringify(profile) !== JSON.stringify(initialProfile);
+
+    const handleCancel = () => {
+        setProfile(initialProfile);
+        setIsEditing(false);
     };
 
     const handleSaveProfile = async (e: React.FormEvent) => {
@@ -69,7 +80,10 @@ export default function ProfilePage() {
                 .eq('id', user?.id);
 
             if (error) throw error;
+            setInitialProfile({ ...profile });
+            setIsEditing(false);
             alert('Perfil atualizado com sucesso!');
+
         } catch (error: any) {
             alert('Erro ao atualizar perfil: ' + error.message);
         } finally {
@@ -170,8 +184,18 @@ export default function ProfilePage() {
                 <div className="md:col-span-2 space-y-6">
                     {/* Personal Info Form */}
                     <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
-                        <div className="p-4 bg-neutral-50 border-b border-neutral-200 font-bold text-neutral-900 flex items-center gap-2">
-                            <User size={18} /> Informações Pessoais
+                        <div className="p-4 bg-neutral-50 border-b border-neutral-200 font-bold text-neutral-900 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <User size={18} /> Informações Pessoais
+                            </div>
+                            {!isEditing && (
+                                <button 
+                                    onClick={() => setIsEditing(true)}
+                                    className="text-xs bg-neutral-900 text-white px-3 py-1.5 rounded-lg hover:bg-neutral-800 transition-all"
+                                >
+                                    Editar Perfil
+                                </button>
+                            )}
                         </div>
                         <form onSubmit={handleSaveProfile} className="p-6 space-y-4">
                             <div className="grid md:grid-cols-2 gap-4">
@@ -179,9 +203,10 @@ export default function ProfilePage() {
                                     <label className="text-sm font-medium text-neutral-700">Nome Completo</label>
                                     <input 
                                         type="text" 
+                                        disabled={!isEditing}
                                         value={profile.name}
                                         onChange={(e) => setProfile({...profile, name: e.target.value})}
-                                        className="w-full px-4 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 focus:outline-none" 
+                                        className="w-full px-4 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 focus:outline-none disabled:bg-neutral-50 disabled:text-neutral-500" 
                                         required
                                     />
                                 </div>
@@ -190,8 +215,7 @@ export default function ProfilePage() {
                                     <input 
                                         type="text" 
                                         value={profile.document}
-                                        onChange={(e) => setProfile({...profile, document: e.target.value})}
-                                        className="w-full px-4 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 focus:outline-none bg-neutral-50" 
+                                        className="w-full px-4 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 focus:outline-none bg-neutral-50 text-neutral-500" 
                                         disabled
                                     />
                                     <p className="text-[10px] text-neutral-500 mt-0.5">O CPF não pode ser alterado.</p>
@@ -202,9 +226,10 @@ export default function ProfilePage() {
                                         <Mail className="absolute left-3 top-2.5 text-neutral-400" size={16} />
                                         <input 
                                             type="email" 
+                                            disabled={!isEditing}
                                             value={profile.email}
                                             onChange={(e) => setProfile({...profile, email: e.target.value})}
-                                            className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 focus:outline-none" 
+                                            className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 focus:outline-none disabled:bg-neutral-50 disabled:text-neutral-500" 
                                             required
                                         />
                                     </div>
@@ -215,24 +240,38 @@ export default function ProfilePage() {
                                         <Phone className="absolute left-3 top-2.5 text-neutral-400" size={16} />
                                         <input 
                                             type="tel" 
+                                            disabled={!isEditing}
                                             value={profile.phone}
                                             onChange={(e) => setProfile({...profile, phone: e.target.value})}
-                                            className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 focus:outline-none" 
+                                            className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 focus:outline-none disabled:bg-neutral-50 disabled:text-neutral-500" 
                                         />
                                     </div>
                                 </div>
                             </div>
-                            <div className="pt-4 flex justify-end">
-                                <button 
-                                    type="submit" 
-                                    disabled={isLoading}
-                                    className="px-6 py-2 bg-neutral-900 text-white font-medium rounded-lg hover:bg-neutral-800 disabled:opacity-70 transition-colors"
-                                >
-                                    {isLoading ? 'Salvando...' : 'Salvar Alterações'}
-                                </button>
-                            </div>
+                            
+                            {isEditing && (
+                                <div className="pt-4 flex justify-end gap-3 border-t border-neutral-100">
+                                    <button 
+                                        type="button"
+                                        onClick={handleCancel}
+                                        className="px-6 py-2 text-neutral-600 hover:bg-neutral-50 font-medium rounded-lg transition-colors"
+                                    >
+                                        Cancelar
+                                    </button>
+                                    {hasChanges && (
+                                        <button 
+                                            type="submit" 
+                                            disabled={isLoading}
+                                            className="px-6 py-2 bg-neutral-900 text-white font-medium rounded-lg hover:bg-neutral-800 disabled:opacity-70 transition-all animate-in fade-in slide-in-from-right-2"
+                                        >
+                                            {isLoading ? 'Salvando...' : 'Salvar Alterações'}
+                                        </button>
+                                    )}
+                                </div>
+                            )}
                         </form>
                     </div>
+
 
                     {/* Password Form */}
                     <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
