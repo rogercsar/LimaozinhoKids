@@ -44,8 +44,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                 t.status === 'pending'
             );
 
-            pendingExpenses.forEach(expense => {
+            pendingExpenses.forEach((expense: any) => {
                 const dueDate = new Date(expense.date);
+
                 const today = new Date();
                 const diffTime = dueDate.getTime() - today.getTime();
                 const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -71,7 +72,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                     .lte('stock_quantity', 5);
 
                 if (lowStock) {
-                    lowStock.forEach(p => {
+                    lowStock.forEach((p: any) => {
+
                         newNotifications.push({
                             id: `stock-${p.name}`,
                             title: 'Estoque Crítico',
