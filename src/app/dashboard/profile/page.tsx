@@ -80,14 +80,15 @@ export default function ProfilePage() {
             const filePath = `avatars/${fileName}`;
 
             const { error: uploadError } = await supabase.storage
-                .from('products') // Using existing bucket
+                .from('avatars')
                 .upload(filePath, file);
 
             if (uploadError) throw uploadError;
 
             const { data: { publicUrl } } = supabase.storage
-                .from('products')
+                .from('avatars')
                 .getPublicUrl(filePath);
+
 
             setProfile(prev => ({ ...prev, avatar_url: publicUrl }));
             
