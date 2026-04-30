@@ -95,13 +95,14 @@ export default function DashboardPage() {
                 />
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                <div className="col-span-4 bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
+            <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-7">
+                <div className="lg:col-span-4 bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
                     <h3 className="text-lg font-bold mb-4">Vendas da Semana</h3>
                     <OverviewChart />
                 </div>
-                <div className="col-span-3 bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
+                <div className="lg:col-span-3 bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
                     <h3 className="text-lg font-bold mb-4">Últimas Vendas</h3>
+
                     <div className="space-y-4">
                         {metrics.recentSales.length > 0 ? (
                             metrics.recentSales.map((sale, i) => (
