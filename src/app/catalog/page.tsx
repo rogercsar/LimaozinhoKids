@@ -33,13 +33,22 @@ export default function CatalogPage() {
             {products.map(product => (
                 <div key={product.id} className="bg-white rounded-lg shadow-sm overflow-hidden border border-neutral-100 group flex flex-col">
                     <Link href={`/catalog/${product.id}`} className="block relative">
-                        <div className="h-48 bg-neutral-100 flex items-center justify-center text-neutral-300 relative">
-                            Foto
-                            <div className="absolute bottom-2 right-2 opacity-50 group-hover:opacity-100 transition-opacity bg-white p-1 rounded-md shadow-sm">
-                                <QRCode value={`/catalog?product=${product.id}`} size={48} />
+                        <div className="h-48 bg-neutral-50 flex items-center justify-center text-neutral-300 relative group-hover:opacity-90 transition-opacity overflow-hidden">
+                            {product.image_url ? (
+                                <img 
+                                    src={product.image_url} 
+                                    alt={product.name} 
+                                    className="w-full h-full object-cover"
+                                />
+                            ) : (
+                                <span className="text-xs uppercase tracking-widest font-bold opacity-30">Sem Foto</span>
+                            )}
+                            <div className="absolute bottom-2 right-2 opacity-30 group-hover:opacity-100 transition-opacity bg-white/80 backdrop-blur-sm p-1 rounded-md shadow-sm">
+                                <QRCode value={`/catalog?product=${product.id}`} size={40} />
                             </div>
                         </div>
                     </Link>
+
                     <div className="p-4 flex flex-col flex-1">
                         <Link href={`/catalog/${product.id}`} className="block">
                             <h3 className="font-medium text-neutral-900 line-clamp-1 hover:underline">{product.name}</h3>
