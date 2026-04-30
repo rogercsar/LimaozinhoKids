@@ -24,9 +24,10 @@ export default function DashboardPage() {
                     .from('sales')
                     .select('total_amount, customer_name, created_at');
                 
-                const total = salesData?.reduce((acc, s) => acc + s.total_amount, 0) || 0;
+                const total = salesData?.reduce((acc: number, s: any) => acc + s.total_amount, 0) || 0;
                 const count = salesData?.length || 0;
-                const recent = salesData?.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 5) || [];
+                const recent = salesData?.sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 5) || [];
+
 
                 // 2. Low Stock
                 const { count: lowStock } = await supabase
