@@ -13,7 +13,9 @@ interface Product {
     sale_price: number;
     stock_quantity: number;
     barcode: string;
+    image_url?: string;
 }
+
 
 interface CartItem extends Product {
     quantity: number;
