@@ -1,9 +1,61 @@
 'use client';
+import { useEffect, useState } from 'react';
+
+import { supabase } from '@/lib/supabase';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { OverviewChart } from '@/components/dashboard/OverviewChart';
 import { DollarSign, ShoppingBag, Package, Users } from 'lucide-react';
 
 export default function DashboardPage() {
+    const [metrics, setMetrics] = useState({
+        totalSales: 0,
+        orderCount: 0,
+        lowStockCount: 0,
+        newCustomersCount: 0,
+        recentSales: [] as any[]
+    });
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchMetrics = async () => {
+            try {
+                // 1. Total Sales and Orders
+                const { data: salesData } = await supabase
+                    .from('sales')
+                    .select('total_amount, customer_name, created_at');
+                
+                const total = salesData?.reduce((acc, s) => acc + s.total_amount, 0) || 0;
+                const count = salesData?.length || 0;
+                const recent = salesData?.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 5) || [];
+
+                // 2. Low Stock
+                const { count: lowStock } = await supabase
+                    .from('products')
+                    .select('*', { count: 'exact', head: true })
+                    .lte('stock_quantity', 5);
+
+                // 3. Customers
+                const { count: customersCount } = await supabase
+                    .from('customers')
+                    .select('*', { count: 'exact', head: true });
+
+                setMetrics({
+                    totalSales: total,
+                    orderCount: count,
+                    lowStockCount: lowStock || 0,
+                    newCustomersCount: customersCount || 0,
+                    recentSales: recent
+                });
+            } catch (error) {
+                console.error('Error fetching dashboard metrics:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchMetrics();
+    }, []);
+
     return (
         <div className="space-y-8">
             <div>
@@ -14,30 +66,30 @@ export default function DashboardPage() {
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <StatCard
                     title="Vendas Totais"
-                    value="R$ 12.450"
+                    value={`R$ ${metrics.totalSales.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
                     icon={DollarSign}
-                    trend="+12%"
+                    trend="Real"
                     trendUp={true}
                 />
                 <StatCard
                     title="Pedidos"
-                    value="45"
+                    value={metrics.orderCount.toString()}
                     icon={ShoppingBag}
-                    trend="+5%"
+                    trend="Total"
                     trendUp={true}
                 />
                 <StatCard
-                    title="Produtos (Baixo Estoque)"
-                    value="12"
+                    title="Baixo Estoque"
+                    value={metrics.lowStockCount.toString()}
                     icon={Package}
                     trend="Atenção"
                     trendUp={false}
                 />
                 <StatCard
-                    title="Novos Clientes"
-                    value="8"
+                    title="Clientes"
+                    value={metrics.newCustomersCount.toString()}
                     icon={Users}
-                    trend="+2"
+                    trend="Base"
                     trendUp={true}
                 />
             </div>
@@ -50,30 +102,23 @@ export default function DashboardPage() {
                 <div className="col-span-3 bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
                     <h3 className="text-lg font-bold mb-4">Últimas Vendas</h3>
                     <div className="space-y-4">
-                        <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
-                            <div>
-                                <p className="text-sm font-medium">Maria Silva</p>
-                                <p className="text-xs text-neutral-500">vestido-verao-m</p>
-                            </div>
-                            <div className="text-sm font-bold">R$ 149,90</div>
-                        </div>
-                        <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
-                            <div>
-                                <p className="text-sm font-medium">João Pedro</p>
-                                <p className="text-xs text-neutral-500">camisa-polo-g</p>
-                            </div>
-                            <div className="text-sm font-bold">R$ 89,90</div>
-                        </div>
-                        <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
-                            <div>
-                                <p className="text-sm font-medium">Ana Clara</p>
-                                <p className="text-xs text-neutral-500">saia-midi-p</p>
-                            </div>
-                            <div className="text-sm font-bold">R$ 129,90</div>
-                        </div>
+                        {metrics.recentSales.length > 0 ? (
+                            metrics.recentSales.map((sale, i) => (
+                                <div key={i} className="flex items-center justify-between border-b border-neutral-100 pb-2">
+                                    <div>
+                                        <p className="text-sm font-medium text-neutral-900">{sale.customer_name || 'Venda Balcão'}</p>
+                                        <p className="text-xs text-neutral-500">{new Date(sale.created_at).toLocaleDateString('pt-BR')}</p>
+                                    </div>
+                                    <div className="text-sm font-bold text-neutral-900">R$ {sale.total_amount.toFixed(2)}</div>
+                                </div>
+                            ))
+                        ) : (
+                            <p className="text-sm text-neutral-500 text-center py-4">Nenhuma venda registrada.</p>
+                        )}
                     </div>
                 </div>
             </div>
         </div>
     );
 }
+

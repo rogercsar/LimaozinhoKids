@@ -14,16 +14,21 @@ export default function UsersPage() {
     }, []);
 
     async function fetchUsers() {
+        setLoading(true);
         try {
-            // Mock fetch combined with Supabase for demo
-            setUsers([
-                { id: '1', full_name: 'Admin Demo', email: 'admin@rendacafe.com', role: 'admin', cpf: '000.000.000-00', admission_date: '2023-01-01' },
-                { id: '2', full_name: 'Maria Vendedora', email: 'maria@rendacafe.com', role: 'employee', cpf: '111.111.111-11', admission_date: '2023-06-15' },
-            ]);
+            const { data, error } = await supabase
+                .from('profiles')
+                .select('*')
+                .order('full_name');
+            if (error) throw error;
+            if (data) setUsers(data);
+        } catch (error) {
+            console.error('Error fetching users:', error);
         } finally {
             setLoading(false);
         }
     }
+
 
     return (
         <div className="space-y-6">
