@@ -14,17 +14,18 @@ export default function FinancePage() {
     const [activeTab, setActiveTab] = useState<'history' | 'payable' | 'receivable'>('history');
 
     // Calculations
-    const income = transactions.filter(t => t.type === 'income' && t.status === 'paid').reduce((acc, t) => acc + t.amount, 0);
-    const expenses = transactions.filter(t => t.type === 'expense' && t.status === 'paid').reduce((acc, t) => acc + t.amount, 0);
+    const income = transactions.filter(t => t.type === 'income' && t.status === 'paid').reduce((acc: number, t: any) => acc + t.amount, 0);
+    const expenses = transactions.filter(t => t.type === 'expense' && t.status === 'paid').reduce((acc: number, t: any) => acc + t.amount, 0);
     const balance = income - expenses;
 
     const pendingPayable = transactions
         .filter(t => t.type === 'expense' && t.status === 'pending')
-        .reduce((acc, t) => acc + t.amount, 0);
+        .reduce((acc: number, t: any) => acc + t.amount, 0);
 
     const pendingReceivable = transactions
         .filter(t => t.type === 'income' && t.status === 'pending')
-        .reduce((acc, t) => acc + t.amount, 0);
+        .reduce((acc: number, t: any) => acc + t.amount, 0);
+
 
     // Filters
     const filteredTransactions = transactions.filter(t => {

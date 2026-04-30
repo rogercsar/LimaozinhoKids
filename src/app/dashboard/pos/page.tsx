@@ -107,7 +107,8 @@ export default function POSPage() {
         setCart(prev => prev.filter(item => item.id !== id));
     };
 
-    const itemsTotal = cart.reduce((acc, item) => acc + (item.sale_price * item.quantity), 0);
+    const itemsTotal = cart.reduce((acc: number, item: any) => acc + (item.sale_price * item.quantity), 0);
+
     const total = itemsTotal + deliveryFee;
 
     const filteredProducts = products.filter(p =>
@@ -467,9 +468,10 @@ export default function POSPage() {
 
                 <div className="p-4 bg-neutral-50 border-t border-neutral-200 space-y-4 shrink-0">
                     <div className="flex justify-between items-center text-lg font-bold text-neutral-900">
-                        <span>Total ({cart.reduce((acc, item) => acc + item.quantity, 0)} itens)</span>
+                        <span>Total ({cart.reduce((acc: number, item: any) => acc + item.quantity, 0)} itens)</span>
                         <span>R$ {total.toFixed(2)}</span>
                     </div>
+
                     <button
                         onClick={handleCheckout}
                         disabled={cart.length === 0 || loading}
