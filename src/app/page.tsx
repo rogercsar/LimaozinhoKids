@@ -11,19 +11,26 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
-    // Simulating login delay
-    setTimeout(() => {
-      if (email === 'admin@rendacafe.com' && password === 'admin') {
-        signInWithMock();
-      } else {
-        alert('Caso de uso Demo: Use admin@rendacafe.com / admin');
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        alert('Erro ao entrar: ' + error.message);
         setLoading(false);
+      } else {
+        router.push('/dashboard');
       }
-    }, 1000);
+    } catch (err: any) {
+      alert('Erro inesperado: ' + err.message);
+      setLoading(false);
+    }
   };
 
   return (
@@ -41,7 +48,7 @@ export default function Home() {
               type="email"
               required
               className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 text-neutral-900"
-              placeholder="admin@rendacafe.com"
+              placeholder="seu@email.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -52,7 +59,7 @@ export default function Home() {
               type="password"
               required
               className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 text-neutral-900"
-              placeholder="admin"
+              placeholder="******"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -67,11 +74,8 @@ export default function Home() {
             Entrar
           </button>
         </form>
-
-        <div className="mt-6 p-3 bg-blue-50 text-blue-800 text-xs rounded-md">
-          <strong>Modo Demo:</strong> Use <u>admin@rendacafe.com</u> e senha <u>admin</u> para acessar.
-        </div>
       </div>
     </main>
   );
+
 }
