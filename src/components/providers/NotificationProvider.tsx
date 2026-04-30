@@ -1,7 +1,9 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { supabase } from '@/lib/supabase';
 import { useFinance } from '@/components/providers/FinanceProvider';
+
 import { Bell, AlertTriangle, Calendar, Info, CheckCircle } from 'lucide-react';
 
 export type NotificationType = 'warning' | 'info' | 'success' | 'alert';
@@ -31,64 +33,70 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const { transactions } = useFinance();
     const [notifications, setNotifications] = useState<Notification[]>([]);
 
-    // Load initial mock notifications and check finance
+    // Load notifications from multiple sources
     useEffect(() => {
-        const newNotifications: Notification[] = [];
+        const checkNotifications = async () => {
+            const newNotifications: Notification[] = [];
 
-        // 1. Check Accounts Payable (Bills due in 3 days)
-        const pendingExpenses = transactions.filter(t =>
-            t.type === 'expense' &&
-            t.status === 'pending'
-        );
+            // 1. Check Accounts Payable (FinanceProvider already has real data)
+            const pendingExpenses = transactions.filter(t =>
+                t.type === 'expense' &&
+                t.status === 'pending'
+            );
 
-        pendingExpenses.forEach(expense => {
-            const dueDate = new Date(expense.date);
-            const today = new Date();
-            const diffTime = dueDate.getTime() - today.getTime();
-            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            pendingExpenses.forEach(expense => {
+                const dueDate = new Date(expense.date);
+                const today = new Date();
+                const diffTime = dueDate.getTime() - today.getTime();
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-            if (diffDays >= 0 && diffDays <= 3) {
-                newNotifications.push({
-                    id: `bill-${expense.id}`,
-                    title: 'Conta Vencendo',
-                    message: `A conta "${expense.description}" no valor de R$ ${expense.amount} vence ${diffDays === 0 ? 'hoje' : `em ${diffDays} dias`}.`,
-                    type: 'warning',
-                    date: new Date().toISOString(),
-                    read: false,
-                    actionUrl: '/dashboard/finance'
-                });
+                if (diffDays >= 0 && diffDays <= 3) {
+                    newNotifications.push({
+                        id: `bill-${expense.id}`,
+                        title: 'Conta Vencendo',
+                        message: `A conta "${expense.description}" no valor de R$ ${expense.amount} vence ${diffDays === 0 ? 'hoje' : `em ${diffDays} dias`}.`,
+                        type: 'warning',
+                        date: new Date().toISOString(),
+                        read: false,
+                        actionUrl: '/dashboard/finance'
+                    });
+                }
+            });
+
+            // 2. Check Low Stock from Database
+            try {
+                const { data: lowStock } = await supabase
+                    .from('products')
+                    .select('name, stock_quantity')
+                    .lte('stock_quantity', 5);
+
+                if (lowStock) {
+                    lowStock.forEach(p => {
+                        newNotifications.push({
+                            id: `stock-${p.name}`,
+                            title: 'Estoque Crítico',
+                            message: `O produto "${p.name}" está com apenas ${p.stock_quantity} unidades em estoque.`,
+                            type: 'alert',
+                            date: new Date().toISOString(),
+                            read: false,
+                            actionUrl: '/dashboard/inventory'
+                        });
+                    });
+                }
+            } catch (err) {
+                console.error('Error checking stock notifications:', err);
             }
-        });
 
-        // 2. Mock Birthdays
-        newNotifications.push({
-            id: 'bday-1',
-            title: 'Aniversariante do Dia',
-            message: 'Hoje é aniversário do cliente João Silva! 🎉',
-            type: 'success',
-            date: new Date().toISOString(),
-            read: false,
-            actionUrl: '/dashboard/customers'
-        });
+            setNotifications(prev => {
+                const existingIds = prev.map(n => n.id);
+                const uniqueNew = newNotifications.filter(n => !existingIds.includes(n.id));
+                return [...uniqueNew, ...prev];
+            });
+        };
 
-        // 3. System Info
-        newNotifications.push({
-            id: 'sys-1',
-            title: 'Atualização do Sistema',
-            message: 'Novas funcionalidades de relatórios foram adicionadas.',
-            type: 'info',
-            date: new Date().toISOString(),
-            read: false // Already read logic could be improved with local storage
-        });
+        checkNotifications();
+    }, [transactions]); 
 
-        setNotifications(prev => {
-            // Merge enabling to avoid duplicates if ID exists
-            const existingIds = prev.map(n => n.id);
-            const uniqueNew = newNotifications.filter(n => !existingIds.includes(n.id));
-            return [...uniqueNew, ...prev];
-        });
-
-    }, [transactions]); // Re-run when transactions change
 
     const unreadCount = notifications.filter(n => !n.read).length;
 
