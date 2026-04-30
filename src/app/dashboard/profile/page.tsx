@@ -75,9 +75,11 @@ export default function ProfilePage() {
                 .update({
                     full_name: profile.name,
                     phone: profile.phone,
+                    cpf: profile.document,
                     avatar_url: profile.avatar_url
                 })
                 .eq('id', user?.id);
+
 
             if (error) throw error;
             setInitialProfile({ ...profile });
@@ -214,12 +216,13 @@ export default function ProfilePage() {
                                     <label className="text-sm font-medium text-neutral-700">CPF</label>
                                     <input 
                                         type="text" 
+                                        disabled={!isEditing}
                                         value={profile.document}
-                                        className="w-full px-4 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 focus:outline-none bg-neutral-50 text-neutral-500" 
-                                        disabled
+                                        onChange={(e) => setProfile({...profile, document: e.target.value})}
+                                        className="w-full px-4 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 focus:outline-none disabled:bg-neutral-50 disabled:text-neutral-500" 
                                     />
-                                    <p className="text-[10px] text-neutral-500 mt-0.5">O CPF não pode ser alterado.</p>
                                 </div>
+
                                 <div className="space-y-1">
                                     <label className="text-sm font-medium text-neutral-700">E-mail</label>
                                     <div className="relative">
