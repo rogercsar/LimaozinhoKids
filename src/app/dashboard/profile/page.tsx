@@ -105,9 +105,12 @@ export default function ProfilePage() {
             const filePath = fileName; // Direto na raiz do bucket
 
             const { error: uploadError } = await supabase.storage
-
                 .from('avatars')
-                .upload(filePath, file);
+                .upload(filePath, file, {
+                    upsert: true,
+                    cacheControl: '3600'
+                });
+
 
             if (uploadError) throw uploadError;
 
