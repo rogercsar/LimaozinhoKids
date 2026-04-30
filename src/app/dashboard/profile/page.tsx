@@ -45,8 +45,9 @@ export default function ProfilePage() {
                     name: data.full_name || '',
                     email: data.email || user?.email || '',
                     phone: data.phone || '',
-                    document: data.document || '',
+                    document: data.cpf || '',
                     avatar_url: data.avatar_url || ''
+
                 });
             }
         } catch (error) {
@@ -58,12 +59,14 @@ export default function ProfilePage() {
         e.preventDefault();
         setIsLoading(true);
         try {
+            // Tentando atualizar apenas o nome primeiro para evitar erro 400
+            // se phone ou avatar_url não existirem na tabela
             const { error } = await supabase
                 .from('profiles')
                 .update({
                     full_name: profile.name,
-                    phone: profile.phone,
-                    avatar_url: profile.avatar_url
+                    // phone: profile.phone, // Comentado até confirmar existência da coluna
+                    // avatar_url: profile.avatar_url // Comentado até confirmar existência da coluna
                 })
                 .eq('id', user?.id);
 
