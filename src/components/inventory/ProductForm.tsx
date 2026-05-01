@@ -217,12 +217,19 @@ export function ProductForm({ initialData }: ProductFormProps) {
 
                     <div>
                         <label className="block text-sm font-medium text-neutral-700">Preço Custo</label>
-                        <input type="number" step="0.01" name="cost_price" value={formData.cost_price} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                        <div className="relative mt-1">
+                            <span className="absolute left-3 top-2.5 text-neutral-500 text-sm">R$</span>
+                            <input type="number" step="0.01" name="cost_price" value={formData.cost_price} className="block w-full rounded-md border border-neutral-300 pl-10 p-2 focus:ring-2 focus:ring-neutral-900 outline-none" onChange={handleChange} />
+                        </div>
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-neutral-700">Preço Venda</label>
-                        <input type="number" step="0.01" name="sale_price" value={formData.sale_price} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                        <div className="relative mt-1">
+                            <span className="absolute left-3 top-2.5 text-neutral-500 text-sm">R$</span>
+                            <input type="number" step="0.01" name="sale_price" value={formData.sale_price} className="block w-full rounded-md border border-neutral-300 pl-10 p-2 focus:ring-2 focus:ring-neutral-900 outline-none" onChange={handleChange} />
+                        </div>
                     </div>
+
                     <div className="md:col-span-2">
                         <label className="block text-sm font-medium text-neutral-700">Descrição</label>
                         <textarea
