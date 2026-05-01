@@ -244,7 +244,7 @@ export default function POSPage() {
             })) : undefined;
 
             await addTransaction({
-                description: `Venda ${saleSource === 'loja' ? 'balcão' : 'origem: ' + saleSource} - ${selectedCustomer}`,
+                description: `Venda ${saleSource === 'loja' ? 'balcão' : 'origem: ' + saleSource} - ${selectedCustomer}${paymentMethod === 'credito' ? ` (${installments}x)` : ''}`,
                 amount: total,
                 type: 'income',
                 category: 'Vendas',
@@ -264,9 +264,10 @@ export default function POSPage() {
                     ...(deliveryFee > 0 ? [{ name: 'Taxa de Entrega', quantity: 1, price: deliveryFee }] : [])
                 ],
                 total: total,
-                paymentMethod: paymentMethod,
+                paymentMethod: paymentMethod === 'credito' ? `Crédito (${installments}x)` : paymentMethod,
                 customerName: selectedCustomer
             });
+
 
             // Show Receipt and Clear Cart
             setShowReceipt(true);
