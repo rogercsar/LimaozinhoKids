@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
-import { Eye, Search, Filter, Loader2 } from 'lucide-react';
+import { Eye, Search, Filter, Loader2, Trash2 } from 'lucide-react';
 
 export default function SalesPage() {
     const [searchTerm, setSearchTerm] = useState('');
@@ -31,12 +31,31 @@ export default function SalesPage() {
         }
     };
 
+    const handleDeleteSale = async (id: string) => {
+        if (!confirm('Tem certeza que deseja excluir esta venda? Esta ação não pode ser desfeita.')) return;
+
+        try {
+            const { error } = await supabase
+                .from('sales')
+                .delete()
+                .eq('id', id);
+
+            if (error) throw error;
+            
+            // Update local state
+            setSales(sales.filter(s => s.id !== id));
+            alert('Venda excluída com sucesso.');
+        } catch (error) {
+            console.error('Error deleting sale:', error);
+            alert('Erro ao excluir venda.');
+        }
+    };
+
     const filteredSales = sales.filter(s => {
         const customerName = s.customers?.name || 'Venda Balcão';
         return customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                s.id.toString().includes(searchTerm);
     });
-
 
     return (
         <div className="space-y-6">
@@ -121,9 +140,22 @@ export default function SalesPage() {
                                     </td>
 
                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                        <Link href={`/dashboard/sales/${sale.id}`} className="text-neutral-600 hover:text-neutral-900 inline-flex items-center gap-1">
-                                            <Eye size={18} /> Detalhes
-                                        </Link>
+                                        <div className="flex justify-end gap-2">
+                                            <Link 
+                                                href={`/dashboard/sales/${sale.id}`} 
+                                                title="Ver Detalhes"
+                                                className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+                                            >
+                                                <Eye size={18} />
+                                            </Link>
+                                            <button
+                                                onClick={() => handleDeleteSale(sale.id)}
+                                                title="Excluir Venda"
+                                                className="p-2 text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
+                                            >
+                                                <Trash2 size={18} />
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             ))}
@@ -147,18 +179,24 @@ export default function SalesPage() {
                                     <p className="text-sm font-bold text-neutral-900 mt-1">{sale.customers?.name || 'Venda Balcão'}</p>
                                     <p className="text-xs text-neutral-400 mt-1">{new Date(sale.created_at).toLocaleString('pt-BR')}</p>
                                 </div>
-                                <div className="text-right">
+                                <div className="text-right flex flex-col items-end gap-2">
                                     <p className="font-bold text-neutral-900">R$ {sale.total_amount.toFixed(2)}</p>
-                                    <p className="text-[10px] uppercase text-neutral-500">{sale.payment_method}</p>
+                                    <div className="flex gap-2">
+                                        <Link 
+                                            href={`/dashboard/sales/${sale.id}`} 
+                                            className="p-2 bg-blue-50 text-blue-600 rounded-lg"
+                                        >
+                                            <Eye size={18} />
+                                        </Link>
+                                        <button 
+                                            onClick={() => handleDeleteSale(sale.id)}
+                                            className="p-2 bg-red-50 text-red-600 rounded-lg"
+                                        >
+                                            <Trash2 size={18} />
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-
-                            <Link
-                                href={`/dashboard/sales/${sale.id}`}
-                                className="block w-full text-center py-2 bg-neutral-50 text-neutral-900 rounded-lg hover:bg-neutral-100 text-sm font-medium"
-                            >
-                                Ver Detalhes
-                            </Link>
                         </div>
                     ))}
                 </div>
