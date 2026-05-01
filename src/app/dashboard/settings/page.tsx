@@ -10,6 +10,25 @@ import {
 export default function SettingsPage() {
     const [activeTab, setActiveTab] = useState('printer');
     const [expandedTutorial, setExpandedTutorial] = useState<number | null>(null);
+    const [isEditing, setIsEditing] = useState(false);
+    const [hasChanges, setHasChanges] = useState(false);
+
+    // Mock settings state
+    const [settings, setSettings] = useState({
+        printerName: 'Usar Diálogo do Sistema (Recomendado)',
+        paperWidth: 80,
+        paperSpacing: 2,
+        labelType: 'PDF (A4)',
+        labelWidth: 50,
+        labelHeight: 30,
+        qrContent: 'Link para Catálogo Público (Recomendado)',
+        qrCorrection: 'M'
+    });
+
+    const handleInputChange = (field: string, value: any) => {
+        setSettings(prev => ({ ...prev, [field]: value }));
+        setHasChanges(true);
+    };
 
     const handlePrintTest = () => {
         const printWindow = window.open('', '_blank', 'width=600,height=600');
@@ -142,9 +161,26 @@ export default function SettingsPage() {
 
     return (
         <div className="space-y-6 pb-20">
-            <div>
-                <h1 className="text-2xl font-bold text-neutral-900">Configurações</h1>
-                <p className="text-neutral-500">Ajuste o sistema e acesse a central de ajuda.</p>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold text-neutral-900">Configurações</h1>
+                    <p className="text-neutral-500">Ajuste o sistema e acesse a central de ajuda.</p>
+                </div>
+                {activeTab !== 'help' && (
+                    <button 
+                        onClick={() => {
+                            if (isEditing) {
+                                setIsEditing(false);
+                                setHasChanges(false);
+                            } else {
+                                setIsEditing(true);
+                            }
+                        }}
+                        className={`px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${isEditing ? 'bg-red-50 text-red-600 hover:bg-red-100' : 'bg-neutral-900 text-white hover:bg-neutral-800'}`}
+                    >
+                        {isEditing ? 'Cancelar Edição' : 'Editar Configurações'}
+                    </button>
+                )}
             </div>
 
             <div className="flex flex-col gap-6">
@@ -202,7 +238,12 @@ export default function SettingsPage() {
 
                                     <div className="space-y-2">
                                         <label className="block text-sm font-bold text-neutral-700">Dispositivo de Impressão</label>
-                                        <select className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 focus:ring-2 focus:ring-neutral-900 outline-none">
+                                        <select 
+                                            disabled={!isEditing}
+                                            value={settings.printerName}
+                                            onChange={(e) => handleInputChange('printerName', e.target.value)}
+                                            className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 focus:ring-2 focus:ring-neutral-900 outline-none disabled:opacity-60"
+                                        >
                                             <option>Usar Diálogo do Sistema (Recomendado)</option>
                                             <option>Zebra ZD220 (Simulada)</option>
                                             <option>Epson TM-T20 (Simulada)</option>
@@ -212,12 +253,108 @@ export default function SettingsPage() {
                                     <div className="grid md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
                                             <label className="block text-sm font-bold text-neutral-700">Largura do Papel (mm)</label>
-                                            <input type="number" defaultValue={80} className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg" />
+                                            <input 
+                                                type="number" 
+                                                disabled={!isEditing}
+                                                value={settings.paperWidth} 
+                                                onChange={(e) => handleInputChange('paperWidth', e.target.value)}
+                                                className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg disabled:opacity-60" 
+                                            />
                                         </div>
                                         <div className="space-y-2">
                                             <label className="block text-sm font-bold text-neutral-700">Espaçamento (mm)</label>
-                                            <input type="number" defaultValue={2} className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg" />
+                                            <input 
+                                                type="number" 
+                                                disabled={!isEditing}
+                                                value={settings.paperSpacing} 
+                                                onChange={(e) => handleInputChange('paperSpacing', e.target.value)}
+                                                className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg disabled:opacity-60" 
+                                            />
                                         </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'label' && (
+                            <div className="space-y-6">
+                                <div className="flex items-center gap-3 pb-4 border-b border-neutral-100">
+                                    <div className="p-2 bg-neutral-100 rounded-lg"><FileText className="text-neutral-900" /></div>
+                                    <h2 className="text-lg font-bold">Formato de Etiquetas</h2>
+                                </div>
+                                <div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <label className="block text-sm font-bold text-neutral-700">Tipo de Saída</label>
+                                        <select 
+                                            disabled={!isEditing}
+                                            value={settings.labelType}
+                                            onChange={(e) => handleInputChange('labelType', e.target.value)}
+                                            className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 focus:ring-2 focus:ring-neutral-900 outline-none disabled:opacity-60"
+                                        >
+                                            <option>PDF (A4)</option>
+                                            <option>ZPL (Térmica Zebra)</option>
+                                            <option>PNG (Imagem)</option>
+                                        </select>
+                                    </div>
+                                    <div className="grid md:grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                            <label className="block text-sm font-bold text-neutral-700">Largura (mm)</label>
+                                            <input 
+                                                type="number" 
+                                                disabled={!isEditing}
+                                                value={settings.labelWidth} 
+                                                onChange={(e) => handleInputChange('labelWidth', e.target.value)}
+                                                className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg disabled:opacity-60" 
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label className="block text-sm font-bold text-neutral-700">Altura (mm)</label>
+                                            <input 
+                                                type="number" 
+                                                disabled={!isEditing}
+                                                value={settings.labelHeight} 
+                                                onChange={(e) => handleInputChange('labelHeight', e.target.value)}
+                                                className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg disabled:opacity-60" 
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'qrcode' && (
+                            <div className="space-y-6">
+                                <div className="flex items-center gap-3 pb-4 border-b border-neutral-100">
+                                    <div className="p-2 bg-neutral-100 rounded-lg"><QrCode className="text-neutral-900" /></div>
+                                    <h2 className="text-lg font-bold">Configuração de QR Code</h2>
+                                </div>
+                                <div className="space-y-4">
+                                    <div className="space-y-2">
+                                        <label className="block text-sm font-bold text-neutral-700">Conteúdo Base</label>
+                                        <select 
+                                            disabled={!isEditing}
+                                            value={settings.qrContent}
+                                            onChange={(e) => handleInputChange('qrContent', e.target.value)}
+                                            className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 focus:ring-2 focus:ring-neutral-900 outline-none disabled:opacity-60"
+                                        >
+                                            <option>Link para Catálogo Público (Recomendado)</option>
+                                            <option>Código SKU do Produto</option>
+                                            <option>ID Interno (UUID)</option>
+                                        </select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="block text-sm font-bold text-neutral-700">Correção de Erro</label>
+                                        <select 
+                                            disabled={!isEditing}
+                                            value={settings.qrCorrection}
+                                            onChange={(e) => handleInputChange('qrCorrection', e.target.value)}
+                                            className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 focus:ring-2 focus:ring-neutral-900 outline-none disabled:opacity-60"
+                                        >
+                                            <option value="L">Baixo (7%)</option>
+                                            <option value="M">Médio (15%)</option>
+                                            <option value="Q">Quartil (25%)</option>
+                                            <option value="H">Alto (30%)</option>
+                                        </select>
                                     </div>
                                 </div>
                             </div>
@@ -317,19 +454,30 @@ export default function SettingsPage() {
                             </div>
                         )}
 
-                        {activeTab !== 'help' && (
-                            <div className="mt-8 pt-6 border-t border-neutral-100 flex justify-end">
-                                <button className="flex items-center gap-2 bg-neutral-900 text-white px-6 py-2.5 rounded-lg hover:bg-neutral-800 shadow-lg transition-all active:scale-95 font-bold">
+                        {activeTab !== 'help' && isEditing && hasChanges && (
+                            <div className="mt-8 pt-6 border-t border-neutral-100 flex justify-end animate-in fade-in slide-in-from-bottom-4 duration-300">
+                                <button 
+                                    onClick={() => {
+                                        setIsEditing(false);
+                                        setHasChanges(false);
+                                        alert('Configurações salvas com sucesso!');
+                                    }}
+                                    className="flex items-center gap-2 bg-neutral-900 text-white px-6 py-2.5 rounded-lg hover:bg-neutral-800 shadow-lg transition-all active:scale-95 font-bold"
+                                >
                                     <Save size={18} />
                                     Salvar Alterações
                                 </button>
                             </div>
                         )}
-                    </div>
                 </div>
             </div>
-        );
-    }
+        </div>
+    );
+}
+
+
+
+
 
 
 
