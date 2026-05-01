@@ -199,8 +199,10 @@ export default function POSPage() {
                     customer_id: customerId || null,
                     total_amount: total,
                     payment_method: paymentMethod,
+                    installments: installments,
                     status: paymentMethod === 'nota' ? 'pending' : 'completed'
                 }])
+
 
                 .select()
                 .single();
