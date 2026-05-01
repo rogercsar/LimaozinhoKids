@@ -54,14 +54,22 @@ export default function CatalogPage() {
                             <h3 className="font-medium text-neutral-900 line-clamp-1 hover:underline">{product.name}</h3>
                         </Link>
                         <p className="text-sm text-neutral-500 mb-2">{product.category}</p>
-                        <div className="mt-auto flex justify-between items-center">
+                        <div className="mt-auto flex flex-col gap-3">
                             <span className="font-bold text-lg text-neutral-900">R$ {product.sale_price}</span>
-                            <button
-                                onClick={() => addToCart(product)}
-                                className="bg-neutral-900 text-white text-xs px-3 py-2 rounded-md hover:bg-neutral-800"
-                            >
-                                Adicionar
-                            </button>
+                            <div className="grid grid-cols-2 gap-2">
+                                <Link 
+                                    href={`/catalog/${product.id}`}
+                                    className="text-center bg-neutral-100 text-neutral-900 text-xs px-3 py-2 rounded-md hover:bg-neutral-200 transition-colors font-medium"
+                                >
+                                    Ver Detalhes
+                                </Link>
+                                <button
+                                    onClick={() => addToCart(product)}
+                                    className="bg-neutral-900 text-white text-xs px-3 py-2 rounded-md hover:bg-neutral-800 transition-colors font-medium"
+                                >
+                                    Adicionar
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
