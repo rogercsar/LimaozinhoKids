@@ -77,11 +77,13 @@ export default function ProfilePage() {
             const { error } = await supabase
                 .from('profiles')
                 .update({
+                    full_name: profile.name,
                     phone: profile.phone,
                     cpf: profile.document,
                     avatar_url: profile.avatar_url,
                     admission_date: profile.admission_date
                 })
+
 
                 .eq('id', user?.id);
 
