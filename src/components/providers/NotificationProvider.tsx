@@ -148,7 +148,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
                     if (inactiveCount > 0) {
                         newNotifications.push({
-                            id: `inactive-customers-${today.toISOString().split('T')[0]}`,
+                            id: `inactive-customers-${new Date().toISOString().split('T')[0]}`,
                             title: 'Saudade dos Clientes! 💬',
                             message: `Você tem ${inactiveCount} cliente(s) que não compram há mais de 90 dias. Que tal mandar um WhatsApp?`,
                             type: 'warning',
