@@ -33,11 +33,23 @@ export default function DeliveryPage() {
     };
 
     const handleSubmit = (data: DeliveryFormData, addToTotal: boolean) => {
-        // addToTotal doesn't apply here as we are just editing/adding record, unless we want to track it, but for now we just save the fee
+        const mappedData: any = {
+            address: data.address,
+            notes: data.items,
+            driver_name: data.driverName,
+            driver_phone: data.driverPhone,
+            driver_plate: data.driverPlate,
+            delivery_fee: data.deliveryFee,
+        };
+
         if (editingId) {
-            updateDelivery(editingId, data);
+            updateDelivery(editingId, mappedData);
         } else {
-            addDelivery(data);
+            // Se for criar avulso, não temos o customer_id fácil aqui, então o nome vai pro notes temporariamente
+            if (data.customer && !mappedData.notes?.includes(data.customer)) {
+                 mappedData.notes = `Cliente: ${data.customer} | ` + mappedData.notes;
+            }
+            addDelivery(mappedData);
         }
         setIsFormOpen(false);
     };
@@ -143,6 +155,12 @@ export default function DeliveryPage() {
                                     <div className="flex items-center gap-1.5 text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
                                         <Truck size={14} />
                                         <span>Saiu às: <strong>{new Date(d.departure_time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</strong></span>
+                                    </div>
+                                )}
+                                {d.delivered_at && (
+                                    <div className="flex items-center gap-1.5 text-green-600 bg-green-50 px-2 py-0.5 rounded">
+                                        <CheckCircle size={14} />
+                                        <span>Entregue às: <strong>{new Date(d.delivered_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</strong></span>
                                     </div>
                                 )}
                             </div>

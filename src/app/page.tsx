@@ -38,9 +38,9 @@ export default function Home() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-6 bg-neutral-50">
       <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-lg border border-neutral-100">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-neutral-900 tracking-tight">Renda Café</h1>
-          <p className="text-neutral-500 text-sm">Plataforma de Gestão Integrada</p>
+        <div className="text-center mb-8 flex flex-col items-center">
+          <img src="/logo.png" alt="Renda Café Logo" className="w-64 h-auto object-contain mb-4" />
+          <p className="text-neutral-500 text-sm font-medium tracking-wide">Plataforma de Gestão Integrada</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">

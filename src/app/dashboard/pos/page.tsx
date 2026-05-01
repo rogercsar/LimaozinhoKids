@@ -19,7 +19,9 @@ interface Product {
 
 
 interface CartItem extends Product {
+    cart_id: string;
     quantity: number;
+    isMimo?: boolean;
 }
 
 export default function POSPage() {
@@ -31,6 +33,7 @@ export default function POSPage() {
     const [selectedCustomer, setSelectedCustomer] = useState('Venda Balcão');
     const [deliveryMethod, setDeliveryMethod] = useState('retirada');
     const [paymentMethod, setPaymentMethod] = useState('pix');
+    const [selectedMachine, setSelectedMachine] = useState('');
     const [installments, setInstallments] = useState(1);
     const [showPixModal, setShowPixModal] = useState(false);
 
@@ -88,18 +91,15 @@ export default function POSPage() {
     }, []);
 
     const addToCart = (product: Product) => {
-        setCart(prev => {
-            const existing = prev.find(item => item.id === product.id);
-            if (existing) {
-                return prev.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item);
-            }
-            return [...prev, { ...product, quantity: 1 }];
-        });
+        setCart(prev => [
+            ...prev,
+            { ...product, quantity: 1, cart_id: Date.now().toString() + Math.random().toString(), isMimo: false }
+        ]);
     };
 
-    const updateQuantity = (id: string, delta: number) => {
+    const updateQuantity = (cart_id: string, delta: number) => {
         setCart(prev => prev.map(item => {
-            if (item.id === id) {
+            if (item.cart_id === cart_id) {
                 const newQty = item.quantity + delta;
                 return newQty > 0 ? { ...item, quantity: newQty } : item;
             }
@@ -107,11 +107,15 @@ export default function POSPage() {
         }));
     };
 
-    const removeFromCart = (id: string) => {
-        setCart(prev => prev.filter(item => item.id !== id));
+    const removeFromCart = (cart_id: string) => {
+        setCart(prev => prev.filter(item => item.cart_id !== cart_id));
     };
 
-    const itemsTotal = cart.reduce((acc: number, item: any) => acc + (item.sale_price * item.quantity), 0);
+    const toggleMimo = (cart_id: string) => {
+        setCart(prev => prev.map(item => item.cart_id === cart_id ? { ...item, isMimo: !item.isMimo } : item));
+    };
+
+    const itemsTotal = cart.reduce((acc: number, item: any) => acc + (item.isMimo ? 0 : item.sale_price * item.quantity), 0);
 
     const total = itemsTotal + deliveryFee;
 
@@ -214,7 +218,7 @@ export default function POSPage() {
                 sale_id: sale.id,
                 product_id: item.id,
                 quantity: item.quantity,
-                unit_price: item.sale_price
+                unit_price: item.isMimo ? 0 : item.sale_price
             }));
 
 
@@ -277,6 +281,10 @@ export default function POSPage() {
                 dueDate: new Date(new Date().setMonth(new Date().getMonth() + i + 1)).toISOString().split('T')[0]
             })) : undefined;
 
+            const fullPaymentMethod = ['credito', 'debito', 'pix'].includes(paymentMethod) && selectedMachine 
+                ? `${paymentMethod} - ${selectedMachine}` 
+                : paymentMethod;
+
             await addTransaction({
                 description: `Venda ${saleSource === 'loja' ? 'balcão' : 'origem: ' + saleSource}`,
                 amount: total,
@@ -285,19 +293,34 @@ export default function POSPage() {
                 status: paymentMethod === 'nota' ? 'pending' : 'paid',
                 date: new Date().toISOString().split('T')[0],
                 customerName: selectedCustomer,
-                paymentMethod,
+                paymentMethod: fullPaymentMethod,
             });
+
+            // Se a entrega foi grátis pro cliente (deliveryFee state === 0) 
+            // mas o custo real da corrida existe (deliveryDetails.deliveryFee > 0), lançamos a despesa.
+            if (deliveryMethod === 'delivery' && deliveryDetails && deliveryFee === 0 && deliveryDetails.deliveryFee > 0) {
+                await addTransaction({
+                    description: `Custo de Entrega - Venda #${sale.id.slice(0, 6)} (${deliveryDetails.driverName || 'Motorista'})`,
+                    amount: deliveryDetails.deliveryFee,
+                    type: 'expense',
+                    category: 'Despesas Operacionais',
+                    status: 'paid',
+                    date: new Date().toISOString().split('T')[0],
+                    customerName: deliveryDetails.driverName || 'Entregador Parceiro',
+                    paymentMethod: 'pix',
+                });
+            }
 
             // 5. Prepare Receipt Data
             setLastTransaction({
                 id: sale.id,
                 date: sale.created_at,
                 items: [
-                    ...cart.map(i => ({ name: i.name, quantity: i.quantity, price: i.sale_price })),
+                    ...cart.map(i => ({ name: `${i.name} ${i.isMimo ? '(MIMO)' : ''}`, quantity: i.quantity, price: i.isMimo ? 0 : i.sale_price })),
                     ...(deliveryFee > 0 ? [{ name: 'Taxa de Entrega', quantity: 1, price: deliveryFee }] : [])
                 ],
                 total: total,
-                paymentMethod: paymentMethod === 'credito' ? `Crédito (${installments}x)` : paymentMethod,
+                paymentMethod: paymentMethod === 'credito' ? `Crédito (${installments}x)` : fullPaymentMethod,
                 customerName: selectedCustomer
             });
 
@@ -307,6 +330,7 @@ export default function POSPage() {
             setCart([]);
             setSelectedCustomer('Venda Balcão');
             setInstallments(1);
+            setSelectedMachine('');
             setShowPixModal(false);
             setDeliveryMethod('retirada');
             setDeliveryDetails(null);
@@ -468,7 +492,7 @@ export default function POSPage() {
                                     <button onClick={() => setShowDeliveryModal(true)} className="text-blue-600 hover:underline">Editar</button>
                                 </div>
                                 <p className="truncate">End: {deliveryDetails.address}</p>
-                                <p>Taxa: R$ {deliveryDetails.deliveryFee.toFixed(2)} ({deliveryFee > 0 ? 'Incluída no total' : 'Cliente paga'})</p>
+                                <p>Taxa: R$ {deliveryDetails.deliveryFee.toFixed(2)} ({deliveryFee > 0 ? 'Incluída no total' : 'Loja paga / Grátis'})</p>
                             </div>
                         )}
                     </div>
@@ -486,20 +510,37 @@ export default function POSPage() {
                             <option value="nota">Nota (A Receber)</option>
                         </select>
                     </div>
+
+                    {['credito', 'debito', 'pix'].includes(paymentMethod) && (
+                        <div>
+                            <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1">Máquina / Conta</label>
+                            <select
+                                className="w-full p-2 border border-neutral-300 rounded-md text-sm text-neutral-900"
+                                value={selectedMachine}
+                                onChange={(e) => setSelectedMachine(e.target.value)}
+                            >
+                                <option value="">Não Identificada</option>
+                                <option value="Infinity Pay">Infinity Pay</option>
+                                <option value="Pagseguro">Pagseguro</option>
+                            </select>
+                        </div>
+                    )}
+
                     {paymentMethod === 'credito' && (
                         <div>
                             <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1">Parcelas</label>
                             <div className="flex gap-2 items-center flex-wrap">
-                                <input
-                                    type="number"
-                                    min="1"
-                                    max="12"
+                                <select
                                     value={installments}
                                     onChange={(e) => setInstallments(parseInt(e.target.value))}
                                     className="w-20 p-2 border border-neutral-300 rounded-md text-sm text-neutral-900"
-                                />
+                                >
+                                    {[1, 2, 3, 4].map(num => (
+                                        <option key={num} value={num}>{num}x</option>
+                                    ))}
+                                </select>
                                 <span className="text-xs text-neutral-500 font-medium">
-                                    {installments}x de R$ {(total / installments).toFixed(2)}
+                                    R$ {(total / installments).toFixed(2)} / parcela
                                 </span>
                             </div>
                         </div>
@@ -508,22 +549,32 @@ export default function POSPage() {
 
                 <div className="p-4 space-y-4">
                     {cart.map(item => (
-                        <div key={item.id} className="flex justify-between items-center">
-                            <div className="flex-1 min-w-0 pr-2">
-                                <p className="text-sm font-medium text-neutral-900 truncate">{item.name}</p>
-                                <p className="text-xs text-neutral-500">R$ {item.sale_price} un.</p>
+                        <div key={item.cart_id} className="flex flex-col gap-2 bg-white border border-neutral-100 p-2 rounded shadow-sm">
+                            <div className="flex justify-between items-start">
+                                <div className="flex-1 min-w-0 pr-2">
+                                    <p className="text-sm font-medium text-neutral-900 line-clamp-2">{item.name}</p>
+                                    <p className={`text-xs ${item.isMimo ? 'text-green-600 font-bold' : 'text-neutral-500'}`}>
+                                        {item.isMimo ? 'R$ 0.00 (Mimo)' : `R$ ${item.sale_price} un.`}
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                    <button onClick={() => updateQuantity(item.cart_id, -1)} className="p-1 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-900">
+                                        <Minus size={14} />
+                                    </button>
+                                    <span className="text-sm font-bold w-6 text-center text-neutral-900">{item.quantity}</span>
+                                    <button onClick={() => updateQuantity(item.cart_id, 1)} className="p-1 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-900">
+                                        <Plus size={14} />
+                                    </button>
+                                    <button onClick={() => removeFromCart(item.cart_id)} className="p-1 text-red-500 hover:bg-red-50 rounded ml-1">
+                                        <Trash2 size={16} />
+                                    </button>
+                                </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <button onClick={() => updateQuantity(item.id, -1)} className="p-1 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-900">
-                                    <Minus size={14} />
-                                </button>
-                                <span className="text-sm font-bold w-4 text-center text-neutral-900">{item.quantity}</span>
-                                <button onClick={() => updateQuantity(item.id, 1)} className="p-1 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-900">
-                                    <Plus size={14} />
-                                </button>
-                                <button onClick={() => removeFromCart(item.id)} className="p-1 text-red-500 hover:bg-red-50 rounded ml-1">
-                                    <Trash2 size={16} />
-                                </button>
+                            <div className="flex items-center gap-2 mt-1 border-t border-neutral-100 pt-2">
+                                <label className="flex items-center gap-2 cursor-pointer bg-neutral-50 px-2 py-1 rounded hover:bg-neutral-100 transition-colors">
+                                    <input type="checkbox" checked={item.isMimo} onChange={() => toggleMimo(item.cart_id)} className="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 w-3.5 h-3.5" />
+                                    <span className="text-xs font-bold text-neutral-600">Peça de Mimo (Brinde)</span>
+                                </label>
                             </div>
                         </div>
                     ))}

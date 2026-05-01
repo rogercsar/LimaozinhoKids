@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { cn } from '@/lib/utils';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
 import {
     LayoutDashboard,
     Package,
@@ -20,25 +22,82 @@ import {
 } from 'lucide-react';
 
 const navItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/dashboard/inventory', label: 'Estoque', icon: Package },
-    { href: '/dashboard/catalogs', label: 'Catálogos', icon: Store },
-    { href: '/dashboard/pos', label: 'PDV', icon: ShoppingCart },
-    { href: '/dashboard/sales', label: 'Vendas', icon: DollarSign },
-    { href: '/dashboard/finance', label: 'Financeiro', icon: FileBarChart },
-    { href: '/dashboard/customers', label: 'Clientes', icon: Contact2 },
-    { href: '/dashboard/suppliers', label: 'Fornecedores', icon: Truck },
-    { href: '/dashboard/delivery', label: 'Delivery', icon: Truck },
-    { href: '/dashboard/malinha', label: 'Malinha', icon: Briefcase },
-    { href: '/dashboard/reports', label: 'Relatórios', icon: FileBarChart },
-    { href: '/dashboard/users', label: 'Equipe', icon: Users },
-    { href: '/dashboard/profile', label: 'Meu Perfil', icon: User },
-    { href: '/dashboard/settings', label: 'Configurações', icon: SettingsIcon },
+    { id: 'dashboard', href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'inventory', href: '/dashboard/inventory', label: 'Estoque', icon: Package },
+    { id: 'catalogs', href: '/dashboard/catalogs', label: 'Catálogos', icon: Store },
+    { id: 'pos', href: '/dashboard/pos', label: 'PDV', icon: ShoppingCart },
+    { id: 'sales', href: '/dashboard/sales', label: 'Vendas', icon: DollarSign },
+    { id: 'finance', href: '/dashboard/finance', label: 'Financeiro', icon: FileBarChart },
+    { id: 'customers', href: '/dashboard/customers', label: 'Clientes', icon: Contact2 },
+    { id: 'suppliers', href: '/dashboard/suppliers', label: 'Fornecedores', icon: Truck },
+    { id: 'delivery', href: '/dashboard/delivery', label: 'Delivery', icon: Truck },
+    { id: 'malinha', href: '/dashboard/malinha', label: 'Malinha', icon: Briefcase },
+    { id: 'reports', href: '/dashboard/reports', label: 'Relatórios', icon: FileBarChart },
+    { id: 'team', href: '/dashboard/users', label: 'Equipe', icon: Users },
+    { id: 'profile', href: '/dashboard/profile', label: 'Meu Perfil', icon: User },
+    { id: 'settings', href: '/dashboard/settings', label: 'Configurações', icon: SettingsIcon },
 ];
 
 export function Sidebar({ className }: { className?: string }) {
     const pathname = usePathname();
-    const { signOut } = useAuth();
+    const { user, signOut } = useAuth();
+    const [permissions, setPermissions] = useState<string[]>(['profile', 'dashboard']); // Mínimo garantido
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        if (user) {
+            fetchPermissions();
+        }
+    }, [user]);
+
+    async function fetchPermissions() {
+        setLoading(true);
+        try {
+            // 1. Pegar o cargo do usuário
+            const { data: profile, error: profileErr } = await supabase
+                .from('profiles')
+                .select('role')
+                .eq('id', user?.id)
+                .single();
+            
+            if (profileErr) throw profileErr;
+            
+            const role = profile?.role?.toLowerCase().trim() || 'employee';
+
+            // Se for admin, libera tudo
+            if (role === 'admin' || role === 'administrador') {
+                setPermissions(navItems.map(item => item.id));
+                setLoading(false);
+                return;
+            }
+
+            // 2. Pegar permissões do banco para esse cargo
+            // Usamos .select('*') para evitar problemas de 406 com colunas específicas
+            const { data: perms, error: permsErr } = await supabase
+                .from('access_permissions')
+                .select('*')
+                .eq('role', role);
+            
+            if (permsErr) throw permsErr;
+            
+            if (perms && perms.length > 0) {
+                const modules = perms[0].modules || [];
+                setPermissions([...modules, 'profile', 'dashboard', 'catalogs']);
+            } else {
+                // Fallback se não encontrar registro no banco
+                const defaultModules = role === 'manager' 
+                    ? ['pos', 'inventory', 'reports', 'customers', 'suppliers', 'finance']
+                    : ['pos', 'customers'];
+                setPermissions([...defaultModules, 'profile', 'dashboard', 'catalogs']);
+            }
+        } catch (error) {
+            console.error('Erro ao carregar permissões, usando padrão:', error);
+            // Fallback total em caso de erro de rede
+            setPermissions(['profile', 'dashboard', 'pos', 'customers', 'catalogs']);
+        } finally {
+            setLoading(false);
+        }
+    }
 
     return (
         <aside className={cn("flex flex-col bg-white border-r border-neutral-200 h-full", className)}>
@@ -47,7 +106,7 @@ export function Sidebar({ className }: { className?: string }) {
             </div>
 
             <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
-                {navItems.map((item) => {
+                {!loading && navItems.filter(item => permissions.includes(item.id)).map((item) => {
                     const Icon = item.icon;
                     const isActive = pathname === item.href;
                     return (
@@ -66,6 +125,7 @@ export function Sidebar({ className }: { className?: string }) {
                         </Link>
                     );
                 })}
+                {loading && <div className="p-4 text-xs text-neutral-400">Carregando menu...</div>}
             </nav>
 
             <div className="p-4 border-t border-neutral-200">

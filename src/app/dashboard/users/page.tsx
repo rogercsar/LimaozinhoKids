@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { UserPlus, Trash2, Shield } from 'lucide-react';
+import { UserPlus, Trash2, Shield, Edit } from 'lucide-react';
+import { deleteEmployee } from '@/app/actions/users';
 import Link from 'next/link';
 
 export default function UsersPage() {
@@ -26,6 +27,19 @@ export default function UsersPage() {
             console.error('Error fetching users:', error);
         } finally {
             setLoading(false);
+        }
+    }
+
+    async function handleDelete(id: string, name: string) {
+        if (!confirm(`Tem certeza que deseja excluir ${name}? Esta ação não pode ser desfeita e removerá o acesso de login.`)) return;
+        
+        try {
+            const { success, error } = await deleteEmployee(id);
+            if (!success) throw new Error(error);
+            alert('Usuário excluído com sucesso!');
+            fetchUsers();
+        } catch (error: any) {
+            alert('Erro ao excluir: ' + error.message);
         }
     }
 
@@ -67,20 +81,34 @@ export default function UsersPage() {
                                         <div className="text-xs text-neutral-400">{user.cpf}</div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm">
-                                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${user.role === 'admin'
+                                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                            (user.role?.toLowerCase() === 'admin' || user.role?.toLowerCase() === 'administrador' || user.email === 'admin@rendacafe.com')
                                             ? 'bg-purple-100 text-purple-800'
                                             : 'bg-green-100 text-green-800'
                                             }`}>
                                             <Shield size={12} />
-                                            {user.role === 'admin' ? 'Administrador' : 'Funcionário'}
+                                            {(user.role?.toLowerCase() === 'admin' || user.role?.toLowerCase() === 'administrador' || user.email === 'admin@rendacafe.com') 
+                                                ? 'Administrador' 
+                                                : 'Funcionário'}
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">
                                         {user.admission_date ? new Date(user.admission_date).toLocaleDateString('pt-BR') : 'Não informada'}
                                     </td>
 
-                                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                        <button className="text-red-600 hover:text-red-900"><Trash2 size={18} /></button>
+                                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium flex justify-end gap-2">
+                                        <Link 
+                                            href={`/dashboard/users/${user.id}`}
+                                            className="text-blue-600 hover:text-blue-900"
+                                        >
+                                            <Edit size={18} />
+                                        </Link>
+                                        <button 
+                                            onClick={() => handleDelete(user.id, user.full_name)}
+                                            className="text-red-600 hover:text-red-900"
+                                        >
+                                            <Trash2 size={18} />
+                                        </button>
                                     </td>
                                 </tr>
                             ))}
@@ -97,20 +125,33 @@ export default function UsersPage() {
                                     <h3 className="font-bold text-neutral-900">{user.full_name}</h3>
                                     <p className="text-xs text-neutral-500">{user.email}</p>
                                 </div>
-                                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${user.role === 'admin'
+                                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                    (user.role?.toLowerCase() === 'admin' || user.role?.toLowerCase() === 'administrador' || user.email === 'admin@rendacafe.com')
                                     ? 'bg-purple-100 text-purple-800'
                                     : 'bg-green-100 text-green-800'
                                     }`}>
                                     <Shield size={12} />
-                                    {user.role === 'admin' ? 'Amb' : 'Func'}
+                                    {(user.role?.toLowerCase() === 'admin' || user.role?.toLowerCase() === 'administrador' || user.email === 'admin@rendacafe.com') 
+                                        ? 'Admin' 
+                                        : 'Func'}
                                 </span>
                             </div>
-                            <div className="flex justify-between items-center text-sm text-neutral-500">
+                             <div className="flex justify-between items-center text-sm text-neutral-500">
                                 <span>Admissão: {user.admission_date ? new Date(user.admission_date).toLocaleDateString('pt-BR') : 'Não informada'}</span>
-                                <button className="text-red-600 hover:text-red-900 flex items-center gap-1">
-
-                                    <Trash2 size={16} /> Excluir
-                                </button>
+                                <div className="flex gap-4">
+                                    <Link 
+                                        href={`/dashboard/users/${user.id}`}
+                                        className="text-blue-600 hover:text-blue-900 flex items-center gap-1"
+                                    >
+                                        <Edit size={16} /> Editar
+                                    </Link>
+                                    <button 
+                                        onClick={() => handleDelete(user.id, user.full_name)}
+                                        className="text-red-600 hover:text-red-900 flex items-center gap-1"
+                                    >
+                                        <Trash2 size={16} /> Excluir
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     ))}

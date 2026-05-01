@@ -46,7 +46,8 @@ export default function NewMalinhaPage() {
                 p.id === product.id ? { ...p, quantity: p.quantity + 1 } : p
             ));
         } else {
-            setSelectedProducts(prev => [...prev, { ...product, quantity: 1 }]);
+            // Normalise price: the DB column is sale_price, map it to price
+            setSelectedProducts(prev => [...prev, { ...product, price: product.price ?? product.sale_price ?? 0, quantity: 1 }]);
         }
         setIsProductModalOpen(false);
     };
@@ -295,7 +296,7 @@ export default function NewMalinhaPage() {
                                     </div>
 
                                     <div className="text-sm font-bold text-neutral-900 group-hover:text-blue-600">
-                                        R$ {product.price.toFixed(2)}
+                                        R$ {Number(product.price ?? product.sale_price ?? 0).toFixed(2)}
                                     </div>
                                 </button>
                             ))}

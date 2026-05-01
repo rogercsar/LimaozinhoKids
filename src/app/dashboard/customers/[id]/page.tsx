@@ -39,7 +39,7 @@ export default function CustomerDetailsPage() {
             // 2. Fetch Sales History
             const { data: salesData, error: salesError } = await supabase
                 .from('sales')
-                .select('*')
+                .select('*, sale_items(products(name))')
                 .eq('customer_id', params.id)
                 .order('created_at', { ascending: false });
 
@@ -157,33 +157,50 @@ export default function CustomerDetailsPage() {
                                 <table className="min-w-full divide-y divide-neutral-100">
                                     <thead className="bg-neutral-50/50">
                                         <tr>
-                                            <th className="px-6 py-3 text-left text-xs font-bold text-neutral-500 uppercase">Data</th>
-                                            <th className="px-6 py-3 text-left text-xs font-bold text-neutral-500 uppercase">Pagamento</th>
-                                            <th className="px-6 py-3 text-right text-xs font-bold text-neutral-500 uppercase">Total</th>
+                                            <th className="px-4 py-3 text-left text-xs font-bold text-neutral-500 uppercase">Data</th>
+                                            <th className="px-4 py-3 text-left text-xs font-bold text-neutral-500 uppercase">Produtos</th>
+                                            <th className="px-4 py-3 text-left text-xs font-bold text-neutral-500 uppercase">Pagamento</th>
+                                            <th className="px-4 py-3 text-left text-xs font-bold text-neutral-500 uppercase">Status</th>
+                                            <th className="px-4 py-3 text-right text-xs font-bold text-neutral-500 uppercase">Total</th>
                                             <th className="px-4 py-3"></th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-neutral-100">
-                                        {sales.map(sale => (
-                                            <tr key={sale.id} className="hover:bg-neutral-50 transition-colors">
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900 font-medium">
-                                                    {new Date(sale.created_at).toLocaleDateString('pt-BR')}
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <span className="text-xs font-bold px-2 py-1 bg-neutral-100 text-neutral-600 rounded-md uppercase">
-                                                        {sale.payment_method}
-                                                    </span>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-bold text-neutral-900">
-                                                    R$ {sale.total_amount.toFixed(2)}
-                                                </td>
-                                                <td className="px-4 py-4 text-right">
-                                                    <button className="text-neutral-400 hover:text-neutral-900">
-                                                        <ArrowRight size={16} />
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
+                                        {sales.map(sale => {
+                                            const productNames = sale.sale_items?.map((item: any) => item.products?.name).filter(Boolean).join(', ') || 'Produtos não encontrados';
+                                            return (
+                                                <tr key={sale.id} className="hover:bg-neutral-50 transition-colors">
+                                                    <td className="px-4 py-3 whitespace-nowrap text-sm text-neutral-900 font-medium">
+                                                        {new Date(sale.created_at).toLocaleDateString('pt-BR')}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-sm text-neutral-600 max-w-[150px] truncate" title={productNames}>
+                                                        {productNames}
+                                                    </td>
+                                                    <td className="px-4 py-3 whitespace-nowrap">
+                                                        <span className="text-xs font-bold px-2 py-1 bg-neutral-100 text-neutral-600 rounded-md uppercase">
+                                                            {sale.payment_method}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-4 py-3 whitespace-nowrap">
+                                                        <span className={`text-xs font-bold px-2 py-1 rounded-md uppercase ${
+                                                            sale.status === 'completed' ? 'bg-green-100 text-green-700' :
+                                                            sale.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                                                            'bg-neutral-100 text-neutral-600'
+                                                        }`}>
+                                                            {sale.status === 'completed' ? 'Concluída' : sale.status === 'pending' ? 'Pendente' : sale.status}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-4 py-3 whitespace-nowrap text-right text-sm font-bold text-neutral-900">
+                                                        R$ {sale.total_amount.toFixed(2)}
+                                                    </td>
+                                                    <td className="px-4 py-4 text-right">
+                                                        <button className="text-neutral-400 hover:text-neutral-900">
+                                                            <ArrowRight size={16} />
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
                                     </tbody>
                                 </table>
                             )}

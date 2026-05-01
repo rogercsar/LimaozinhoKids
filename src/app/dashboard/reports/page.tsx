@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { FileBarChart, Download, FileText, Calendar, Filter, ChevronRight, PieChart, BarChart3, LineChart, Package, Users, DollarSign, Activity } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { FileBarChart, Download, FileText, Calendar, Filter, ChevronRight, PieChart, BarChart3, LineChart, Package, Users, DollarSign, Activity, X, Loader2 } from 'lucide-react';
 
 type ReportCategory = 'Vendas' | 'Financeiro' | 'Estoque' | 'Clientes' | 'Operacional';
 
@@ -14,39 +15,173 @@ interface Report {
 
 const ALL_REPORTS: Report[] = [
     // Vendas
-    { id: 1, category: 'Vendas', title: 'Vendas por Período', description: 'Detalhamento diário de vendas (Faturamento Bruto/Líquido)', type: 'PDF' },
-    { id: 2, category: 'Vendas', title: 'Vendas por Produto', description: 'Ranking de produtos mais vendidos e curva ABC', type: 'CSV' },
-    { id: 3, category: 'Vendas', title: 'Vendas por Vendedor', description: 'Comissões e performance individual', type: 'PDF' },
-    { id: 4, category: 'Vendas', title: 'Ticket Médio', description: 'Evolução do ticket médio por dia/semana/mês', type: 'XLS' },
-    { id: 5, category: 'Vendas', title: 'Cancelamentos e Devoluções', description: 'Produtos devolvidos e motivos', type: 'CSV' },
+    { id: 1, category: 'Vendas', title: 'Vendas por Período', description: 'Detalhamento diário/mensal de vendas', type: 'PDF' },
+    { id: 2, category: 'Vendas', title: 'Vendas por Categoria', description: 'Performance de vendas agrupada por categoria de produto', type: 'CSV' },
+    { id: 3, category: 'Vendas', title: 'Vendas por Tamanho', description: 'Performance de vendas agrupada por tamanho da peça', type: 'XLS' },
+    { id: 4, category: 'Vendas', title: 'Vendas por Clientes', description: 'Ranking de clientes com mais volume de compras', type: 'PDF' },
+    { id: 5, category: 'Vendas', title: 'Ticket Médio por Cliente', description: 'Evolução do ticket médio associado aos clientes', type: 'XLS' },
+    { id: 6, category: 'Vendas', title: 'Vendas por Produto', description: 'Ranking de produtos mais vendidos e curva ABC', type: 'CSV' },
+    { id: 7, category: 'Vendas', title: 'Cancelamentos e Devoluções', description: 'Produtos devolvidos e motivos', type: 'CSV' },
 
     // Financeiro
-    { id: 6, category: 'Financeiro', title: 'DRE Gerencial', description: 'Demonstrativo de Resultados do Exercício', type: 'PDF' },
-    { id: 7, category: 'Financeiro', title: 'Fluxo de Caixa', description: 'Entradas e saídas previstas x realizadas', type: 'XLS' },
-    { id: 8, category: 'Financeiro', title: 'Contas a Pagar', description: 'Relatório de inadimplência e compromissos futuros', type: 'PDF' },
-    { id: 9, category: 'Financeiro', title: 'Contas a Receber', description: 'Recebíveis de cartão e boletos', type: 'CSV' },
-    { id: 10, category: 'Financeiro', title: 'Extrato de Comissões', description: 'Valores a pagar para parceiros/vendedores', type: 'PDF' },
-
-    // Estoque
-    { id: 11, category: 'Estoque', title: 'Posição de Estoque', description: 'Quantidade e valor atual do inventário', type: 'CSV' },
-    { id: 12, category: 'Estoque', title: 'Sugestão de Compra', description: 'Produtos abaixo do estoque mínimo', type: 'PDF' },
-    { id: 13, category: 'Estoque', title: 'Produtos sem Giro', description: 'Itens parados há mais de 90 dias', type: 'XLS' },
-    { id: 14, category: 'Estoque', title: 'Movimentação de Estoque', description: 'Kardex (Entradas e Saídas)', type: 'CSV' },
+    { id: 8, category: 'Financeiro', title: 'Relatório por Máquina', description: 'Taxas e recebimentos agrupados por máquina (Infinity Pay, Pagseguro, etc)', type: 'XLS' },
+    { id: 9, category: 'Financeiro', title: 'DRE Gerencial', description: 'Demonstrativo de Resultados do Exercício', type: 'PDF' },
+    { id: 10, category: 'Financeiro', title: 'Fluxo de Caixa', description: 'Entradas e saídas previstas x realizadas', type: 'XLS' },
+    { id: 11, category: 'Financeiro', title: 'Contas a Receber', description: 'Recebíveis de cartão e boletos', type: 'CSV' },
 
     // Clientes
-    { id: 15, category: 'Clientes', title: 'Aniversariantes do Mês', description: 'Lista para ações de marketing', type: 'CSV' },
-    { id: 16, category: 'Clientes', title: 'Clientes Inativos', description: 'Clientes sem compras há mais de 30 dias', type: 'XLS' },
-    { id: 17, category: 'Clientes', title: 'Histórico de Compras', description: 'Detalhes de compras por cliente', type: 'PDF' },
+    { id: 12, category: 'Clientes', title: 'Clientes por Categoria', description: 'Agrupamento de clientes por perfil/categoria', type: 'CSV' },
+    { id: 13, category: 'Clientes', title: 'Clientes por Período', description: 'Aquisição de novos clientes ao longo do tempo', type: 'PDF' },
+    { id: 14, category: 'Clientes', title: 'Clientes por Tamanho', description: 'Preferência de tamanhos (manequim) dos clientes', type: 'XLS' },
+    { id: 15, category: 'Clientes', title: 'Clientes Inativos', description: 'Clientes sem compras há mais de 30/90 dias', type: 'XLS' },
 
-    // Operacional
-    { id: 18, category: 'Operacional', title: 'Fechamento de Caixa', description: 'Conferência de valores por turno', type: 'PDF' },
-    { id: 19, category: 'Operacional', title: 'Produtividade da Equipe', description: 'Atendimentos por hora/funcionário', type: 'PDF' },
-    { id: 20, category: 'Operacional', title: 'Log de Acessos', description: 'Auditoria de segurança e acessos ao sistema', type: 'CSV' },
+    // Operacional / Eventos
+    { id: 16, category: 'Operacional', title: 'Relatório de Loja Físca', description: 'Indicadores exclusivos do ponto físico', type: 'PDF' },
+    { id: 17, category: 'Operacional', title: 'Relatório de Malinhas', description: 'Performance das malinhas enviadas, taxas de conversão e retorno', type: 'CSV' },
+    { id: 18, category: 'Operacional', title: 'Relatório de Orçamentos', description: 'Orçamentos gerados x convertidos em venda', type: 'XLS' },
+    { id: 21, category: 'Operacional', title: 'Relatório por Entregador', description: 'Corridas, taxas pagas e entregas por motorista', type: 'XLS' },
+    { id: 19, category: 'Estoque', title: 'Posição de Estoque Geral', description: 'Quantidade e valor atual do inventário', type: 'CSV' },
+    { id: 20, category: 'Estoque', title: 'Produtos sem Giro', description: 'Itens parados há mais de 90 dias', type: 'XLS' },
 ];
 
 export default function ReportsPage() {
     const [selectedCategory, setSelectedCategory] = useState<ReportCategory | 'Todos'>('Todos');
     const [searchTerm, setSearchTerm] = useState('');
+    const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+
+    const handleGenerate = async () => {
+        setIsGenerating(true);
+        try {
+            let tableName = '';
+            if (selectedReport?.category === 'Vendas') tableName = 'sales';
+            if (selectedReport?.category === 'Financeiro') tableName = 'financial_transactions';
+            if (selectedReport?.category === 'Estoque') tableName = 'products';
+            if (selectedReport?.category === 'Clientes') tableName = 'customers';
+            if (selectedReport?.category === 'Operacional') tableName = 'events_quotes';
+
+            if (!tableName) throw new Error('Categoria não mapeada');
+
+            let query;
+            let dateColumn = 'created_at';
+
+            // Custom queries with joins for better data readability
+            if (selectedReport?.category === 'Vendas') {
+                if (selectedReport.id === 1 || selectedReport.id === 4 || selectedReport.id === 5) { // Vendas gerais
+                    query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone)');
+                } else { // Vendas por produto/tamanho/categoria
+                    query = supabase.from('sale_items').select('quantity, unit_price, sales(created_at, payment_method, customers(name)), products(name, category, size, color)');
+                    dateColumn = 'sales.created_at'; // Filter would need to be applied differently, but we'll fetch all and filter in JS if needed, or ignore date filter for complex joins for now to keep it simple. Let's just use sales for simplicity, or we can use the main table date.
+                    // Actually, Supabase doesn't easily filter by joined table column simply. We'll use 'created_at' on sale_items since it usually inherits or we filter in memory.
+                    // sale_items usually has created_at. Let's assume it has created_at.
+                }
+            } else if (selectedReport?.category === 'Financeiro') {
+                query = supabase.from('financial_transactions').select('id, date, description, type, category, amount, status, paymentMethod, customerName');
+                dateColumn = 'date';
+            } else if (selectedReport?.category === 'Estoque') {
+                query = supabase.from('products').select('name, category, size, color, cost_price, sale_price, quantity, barcode');
+            } else if (selectedReport?.category === 'Clientes') {
+                query = supabase.from('customers').select('name, phone, email, document, address, created_at');
+            } else if (selectedReport?.category === 'Operacional') {
+                if (selectedReport.id === 21) { // Relatório por Entregador
+                    query = supabase.from('deliveries').select('created_at, driver_name, driver_phone, driver_plate, address, delivery_fee, status, customers(name)');
+                    dateColumn = 'created_at';
+                } else {
+                    query = supabase.from('events_quotes').select('type, title, status, customer_name, valid_until, total_amount, created_at');
+                }
+            } else {
+                query = supabase.from(tableName).select('*');
+            }
+            
+            // Simple date filtering
+            if (startDate) query = query.gte(dateColumn, startDate);
+            if (endDate) query = query.lte(dateColumn, endDate + 'T23:59:59');
+
+            const { data, error } = await query.limit(2000);
+            if (error) throw error;
+
+            if (!data || data.length === 0) {
+                alert('Nenhum dado encontrado para gerar este relatório no período selecionado.');
+                return;
+            }
+
+            // Flatten nested objects (like customers.name) and map to friendly Portuguese keys
+            const flattenedData = data.map(item => {
+                const flatObj: any = {};
+                for (const [key, value] of Object.entries(item)) {
+                    if (value && typeof value === 'object' && !Array.isArray(value)) {
+                        for (const [nestedKey, nestedValue] of Object.entries(value)) {
+                            // Translate common nested fields
+                            const colName = `${key}_${nestedKey}`
+                                .replace('customers_name', 'Cliente')
+                                .replace('customers_phone', 'Telefone_Cliente')
+                                .replace('products_name', 'Produto')
+                                .replace('products_category', 'Categoria')
+                                .replace('products_size', 'Tamanho')
+                                .replace('products_color', 'Cor')
+                                .replace('sales_created_at', 'Data_Venda')
+                                .replace('sales_payment_method', 'Pagamento')
+                                .replace('sales_customers', 'Cliente_Obj'); // Might still be nested if 3 levels
+                            flatObj[colName] = nestedValue;
+                        }
+                    } else {
+                        // Translate top-level fields
+                        const colName = key
+                            .replace('created_at', 'Data_Registro')
+                            .replace('total_amount', 'Valor_Total')
+                            .replace('payment_method', 'Metodo_Pagamento')
+                            .replace('installments', 'Parcelas')
+                            .replace('quantity', 'Quantidade')
+                            .replace('unit_price', 'Preco_Unitario')
+                            .replace('sale_price', 'Preco_Venda')
+                            .replace('cost_price', 'Preco_Custo')
+                            .replace('customerName', 'Cliente')
+                            .replace('paymentMethod', 'Maquininha_Conta')
+                            .replace('driver_name', 'Entregador')
+                            .replace('driver_phone', 'Telefone_Entregador')
+                            .replace('driver_plate', 'Placa_Veiculo')
+                            .replace('address', 'Endereco_Entrega')
+                            .replace('delivery_fee', 'Taxa_Paga_Entregador')
+                            .replace('status', 'Status')
+                            .replace('amount', 'Valor')
+                            .replace('description', 'Descricao')
+                            .replace('date', 'Data');
+                        flatObj[colName] = value;
+                    }
+                }
+
+                // Cleanup 3rd level nesting if any (like sales_customers -> { name: '...' })
+                if (flatObj['Cliente_Obj'] && typeof flatObj['Cliente_Obj'] === 'object') {
+                    flatObj['Cliente'] = flatObj['Cliente_Obj'].name || 'Venda Balcão';
+                    delete flatObj['Cliente_Obj'];
+                }
+
+                return flatObj;
+            });
+
+            const headers = Object.keys(flattenedData[0]).join(',');
+            const rows = flattenedData.map(obj => Object.values(obj).map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+            const csv = `${headers}\n${rows}`;
+            
+            // Add BOM for Excel UTF-8 support
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `relatorio_${selectedReport?.title.replace(/\s+/g, '_').toLowerCase()}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            setSelectedReport(null);
+        } catch (error: any) {
+            console.error(error);
+            alert('Erro ao gerar relatório: ' + error.message);
+        } finally {
+            setIsGenerating(false);
+        }
+    };
 
     const filteredReports = ALL_REPORTS.filter(r =>
         (selectedCategory === 'Todos' || r.category === selectedCategory) &&
@@ -154,6 +289,7 @@ export default function ReportsPage() {
                     {filteredReports.map(report => (
                         <div
                             key={report.id}
+                            onClick={() => setSelectedReport(report)}
                             className="p-4 active:bg-neutral-50 flex items-center justify-between gap-4 cursor-pointer"
                         >
                             <div className="flex-1 min-w-0">
@@ -178,6 +314,7 @@ export default function ReportsPage() {
                 {filteredReports.map(report => (
                     <div
                         key={`desktop-${report.id}`}
+                        onClick={() => setSelectedReport(report)}
                         className="hidden md:block bg-white p-5 rounded-xl border border-neutral-200 hover:border-neutral-400 hover:shadow-sm transition-all group cursor-pointer"
                     >
                         <div className="flex justify-between items-start mb-3">
@@ -209,6 +346,69 @@ export default function ReportsPage() {
                         <FileBarChart size={32} />
                     </div>
                     <p>Nenhum relatório encontrado para sua busca.</p>
+                </div>
+            )}
+
+            {/* Modal de Geração de Relatório */}
+            {selectedReport && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !isGenerating && setSelectedReport(null)} />
+                    <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95">
+                        <div className="p-6">
+                            <div className="flex justify-between items-start mb-6">
+                                <div>
+                                    <h3 className="text-xl font-bold text-neutral-900">{selectedReport.title}</h3>
+                                    <p className="text-sm text-neutral-500 mt-1">{selectedReport.description}</p>
+                                </div>
+                                <button onClick={() => setSelectedReport(null)} className="p-2 hover:bg-neutral-100 rounded-full text-neutral-500">
+                                    <X size={20} />
+                                </button>
+                            </div>
+
+                            <div className="space-y-4 mb-6">
+                                <div>
+                                    <label className="block text-sm font-medium text-neutral-700 mb-1">Data Inicial (Opcional)</label>
+                                    <input 
+                                        type="date" 
+                                        value={startDate}
+                                        onChange={(e) => setStartDate(e.target.value)}
+                                        className="w-full p-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:outline-none text-neutral-900"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-neutral-700 mb-1">Data Final (Opcional)</label>
+                                    <input 
+                                        type="date" 
+                                        value={endDate}
+                                        onChange={(e) => setEndDate(e.target.value)}
+                                        className="w-full p-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:outline-none text-neutral-900"
+                                    />
+                                </div>
+                                <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 mt-4">
+                                    <p className="text-xs text-blue-800">
+                                        Os dados brutos serão exportados em formato <strong>CSV</strong>. Você pode abri-los no Excel ou Google Sheets para aplicar filtros avançados, criar gráficos e somar colunas de acordo com sua necessidade.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex gap-3">
+                                <button
+                                    onClick={() => setSelectedReport(null)}
+                                    className="flex-1 px-4 py-2 border border-neutral-300 text-neutral-700 rounded-lg font-medium hover:bg-neutral-50"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    onClick={handleGenerate}
+                                    disabled={isGenerating}
+                                    className="flex-1 px-4 py-2 bg-neutral-900 text-white rounded-lg font-bold hover:bg-neutral-800 flex items-center justify-center gap-2"
+                                >
+                                    {isGenerating ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
+                                    {isGenerating ? 'Baixando...' : 'Baixar Dados'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

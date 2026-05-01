@@ -30,14 +30,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             const fetchProfile = async () => {
                 const { data } = await supabase
                     .from('profiles')
-                    .select('full_name, avatar_url')
+                    .select('full_name, avatar_url, must_change_password')
                     .eq('id', user.id)
                     .single();
+                
                 if (data) {
                     setProfile({
                         name: data.full_name || '',
                         avatar: data.avatar_url || ''
                     });
+
+                    // Force password change check
+                    if (data.must_change_password && window.location.pathname !== '/dashboard/force-password-change') {
+                        router.push('/dashboard/force-password-change');
+                    }
                 }
             };
             fetchProfile();

@@ -130,11 +130,23 @@ export default function SaleDetailsPage({ params: paramsPromise }: { params: Pro
                         </div>
                         <div className="p-4 bg-neutral-50 border-t border-neutral-200 space-y-2">
                             <div className="flex justify-between text-sm text-neutral-600">
-                                <span>Subtotal</span>
-                                <span>R$ {Number(sale.total_amount).toFixed(2)}</span>
+                                <span>Subtotal Produtos</span>
+                                <span>R$ {Number(sale.total_amount - (sale.delivery?.delivery_fee || 0)).toFixed(2)}</span>
                             </div>
+                            {sale.delivery?.delivery_fee > 0 && (
+                                <div className="flex justify-between text-sm text-neutral-600">
+                                    <span>Taxa de Entrega</span>
+                                    <span>R$ {Number(sale.delivery.delivery_fee).toFixed(2)}</span>
+                                </div>
+                            )}
+                            {sale.delivery?.delivery_fee === 0 && (
+                                <div className="flex justify-between text-sm text-neutral-600">
+                                    <span>Taxa de Entrega</span>
+                                    <span className="text-green-600 font-bold">Grátis</span>
+                                </div>
+                            )}
                             <div className="flex justify-between text-lg font-bold text-neutral-900 border-t border-neutral-200 pt-2 mt-2">
-                                <span>Total</span>
+                                <span>Total Pago</span>
                                 <span>R$ {Number(sale.total_amount).toFixed(2)}</span>
                             </div>
                         </div>
@@ -169,10 +181,21 @@ export default function SaleDetailsPage({ params: paramsPromise }: { params: Pro
                             {sale.delivery && (
                                 <>
                                     <p className="text-sm text-neutral-600 mt-2">{sale.delivery.address}</p>
-                                    <div className={`mt-2 inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
-                                        sale.delivery.status === 'delivered' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-blue-50 text-blue-700 border-blue-200'
-                                    }`}>
-                                        {sale.delivery.status}
+                                    <div className="flex items-center gap-2 mt-2">
+                                        <div className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                                            sale.delivery.status === 'delivered' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-blue-50 text-blue-700 border-blue-200'
+                                        }`}>
+                                            {sale.delivery.status}
+                                        </div>
+                                        {sale.delivery.delivery_fee === 0 ? (
+                                            <div className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase border bg-green-50 text-green-700 border-green-200">
+                                                Taxa 0
+                                            </div>
+                                        ) : sale.delivery.delivery_fee > 0 ? (
+                                            <div className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase border bg-neutral-50 text-neutral-700 border-neutral-200">
+                                                Taxa: R$ {sale.delivery.delivery_fee.toFixed(2)}
+                                            </div>
+                                        ) : null}
                                     </div>
                                 </>
                             )}

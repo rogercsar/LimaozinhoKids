@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
 import { 
     Printer, FileText, QrCode, HelpCircle, Save, 
     MessageCircle, Mail, PhoneCall, BookOpen, 
@@ -7,11 +8,25 @@ import {
     ChevronRight, ExternalLink, ShieldCheck
 } from 'lucide-react';
 
+const APP_MODULES = [
+    { id: 'pos', name: 'Frente de Caixa (PDV)', icon: <ShoppingBag size={14} /> },
+    { id: 'inventory', name: 'Gestão de Estoque', icon: <Truck size={14} /> },
+    { id: 'reports', name: 'Relatórios de Vaturamento', icon: <BarChart3 size={14} /> },
+    { id: 'customers', name: 'Gestão de Clientes', icon: <Users size={14} /> },
+    { id: 'suppliers', name: 'Gestão de Fornecedores', icon: <Truck size={14} /> },
+    { id: 'team', name: 'Gestão de Equipe', icon: <Users size={14} /> },
+    { id: 'finance', name: 'Financeiro / Fluxo de Caixa', icon: <BarChart3 size={14} /> }
+];
+
 export default function SettingsPage() {
     const [activeTab, setActiveTab] = useState('printer');
     const [expandedTutorial, setExpandedTutorial] = useState<number | null>(null);
     const [isEditing, setIsEditing] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);
+    
+    // Access Permissions State
+    const [managerPerms, setManagerPerms] = useState<string[]>([]);
+    const [employeePerms, setEmployeePerms] = useState<string[]>([]);
 
     // Mock settings state
     const [settings, setSettings] = useState({
@@ -24,6 +39,55 @@ export default function SettingsPage() {
         qrContent: 'Link para Catálogo Público (Recomendado)',
         qrCorrection: 'M'
     });
+
+    useEffect(() => {
+        fetchPermissions();
+    }, []);
+
+    async function fetchPermissions() {
+        try {
+            const { data, error } = await supabase.from('access_permissions').select('*');
+            if (error) throw error;
+
+            const manager = data.find(p => p.role === 'manager')?.modules || [];
+            const employee = data.find(p => p.role === 'employee')?.modules || [];
+            
+            setManagerPerms(manager);
+            setEmployeePerms(employee);
+        } catch (error) {
+            console.error('Erro ao buscar permissões:', error);
+        }
+    }
+
+    const togglePermission = (role: 'manager' | 'employee', moduleId: string) => {
+        if (!isEditing) return;
+        
+        if (role === 'manager') {
+            setManagerPerms(prev => prev.includes(moduleId) ? prev.filter(id => id !== moduleId) : [...prev, moduleId]);
+        } else {
+            setEmployeePerms(prev => prev.includes(moduleId) ? prev.filter(id => id !== moduleId) : [...prev, moduleId]);
+        }
+        setHasChanges(true);
+    };
+
+    const handleSaveAll = async () => {
+        try {
+            // Save Permissions
+            const { error: err1 } = await supabase.from('access_permissions').upsert([
+                { role: 'manager', modules: managerPerms },
+                { role: 'employee', modules: employeePerms }
+            ]);
+
+            if (err1) throw err1;
+
+            setIsEditing(false);
+            setHasChanges(false);
+            alert('Configurações salvas com sucesso!');
+            window.location.reload(); // Recarregar para atualizar a sidebar
+        } catch (error: any) {
+            alert('Erro ao salvar: ' + error.message);
+        }
+    };
 
     const handleInputChange = (field: string, value: any) => {
         setSettings(prev => ({ ...prev, [field]: value }));
@@ -172,6 +236,7 @@ export default function SettingsPage() {
                             if (isEditing) {
                                 setIsEditing(false);
                                 setHasChanges(false);
+                                fetchPermissions(); // Reset states
                             } else {
                                 setIsEditing(true);
                             }
@@ -203,6 +268,12 @@ export default function SettingsPage() {
                         className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-all duration-200 ${activeTab === 'qrcode' ? 'bg-white text-neutral-900 shadow-md scale-[1.02] border border-neutral-100' : 'text-neutral-500 hover:text-neutral-900 hover:bg-white/50'}`}
                     >
                         <QrCode size={18} /> QR Code
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('access')}
+                        className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-all duration-200 ${activeTab === 'access' ? 'bg-white text-neutral-900 shadow-md scale-[1.02] border border-neutral-100' : 'text-neutral-500 hover:text-neutral-900 hover:bg-white/50'}`}
+                    >
+                        <ShieldCheck size={18} /> Acessos
                     </button>
                     <button
                         onClick={() => setActiveTab('help')}
@@ -317,6 +388,69 @@ export default function SettingsPage() {
                                                 className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg disabled:opacity-60" 
                                             />
                                         </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'access' && (
+                            <div className="space-y-6">
+                                <div className="flex items-center gap-3 pb-4 border-b border-neutral-100">
+                                    <div className="p-2 bg-neutral-100 rounded-lg"><ShieldCheck className="text-neutral-900" /></div>
+                                    <div>
+                                        <h2 className="text-lg font-bold">Gerenciador de Acessos</h2>
+                                        <p className="text-xs text-neutral-500">Defina o que cada cargo pode visualizar no sistema.</p>
+                                    </div>
+                                </div>
+
+                                <div className="overflow-x-auto">
+                                    <table className="min-w-full divide-y divide-neutral-200 border border-neutral-100 rounded-xl overflow-hidden">
+                                        <thead className="bg-neutral-50">
+                                            <tr>
+                                                <th className="px-6 py-4 text-left text-xs font-bold text-neutral-500 uppercase tracking-wider">Módulo / Funcionalidade</th>
+                                                <th className="px-6 py-4 text-center text-xs font-bold text-neutral-500 uppercase tracking-wider">Gerente</th>
+                                                <th className="px-6 py-4 text-center text-xs font-bold text-neutral-500 uppercase tracking-wider">Funcionário</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="bg-white divide-y divide-neutral-100">
+                                            {APP_MODULES.map((module) => (
+                                                <tr key={module.id} className="hover:bg-neutral-50 transition-colors">
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="p-1.5 bg-neutral-100 rounded text-neutral-500">{module.icon}</div>
+                                                            <span className="text-sm font-medium text-neutral-900">{module.name}</span>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 text-center">
+                                                        <input 
+                                                            type="checkbox" 
+                                                            disabled={!isEditing}
+                                                            checked={managerPerms.includes(module.id)}
+                                                            onChange={() => togglePermission('manager', module.id)}
+                                                            className="w-5 h-5 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 disabled:opacity-50 cursor-pointer" 
+                                                        />
+                                                    </td>
+                                                    <td className="px-6 py-4 text-center">
+                                                        <input 
+                                                            type="checkbox" 
+                                                            disabled={!isEditing}
+                                                            checked={employeePerms.includes(module.id)}
+                                                            onChange={() => togglePermission('employee', module.id)}
+                                                            className="w-5 h-5 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 disabled:opacity-50 cursor-pointer" 
+                                                        />
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl">
+                                    <div className="flex gap-3">
+                                        <ShieldCheck className="text-amber-600 flex-shrink-0" size={20} />
+                                        <p className="text-xs text-amber-800 leading-relaxed">
+                                            <strong>Nota de Segurança:</strong> O cargo de <strong>Administrador</strong> possui acesso total e irrestrito a todos os módulos, não sendo possível desativar suas permissões por este painel.
+                                        </p>
                                     </div>
                                 </div>
                             </div>
@@ -445,7 +579,7 @@ export default function SettingsPage() {
                                     <div className="flex items-center gap-3">
                                         <ShieldCheck className="text-blue-400" />
                                         <div>
-                                            <p className="text-sm font-bold">Desenvolvido por Roger Csar</p>
+                                            <p className="text-sm font-bold">Renda Café</p>
                                             <p className="text-xs text-neutral-400">© 2024 Renda Café - Todos os direitos reservados.</p>
                                         </div>
                                     </div>
@@ -457,11 +591,7 @@ export default function SettingsPage() {
                         {activeTab !== 'help' && isEditing && hasChanges && (
                             <div className="mt-8 pt-6 border-t border-neutral-100 flex justify-end animate-in fade-in slide-in-from-bottom-4 duration-300">
                                 <button 
-                                    onClick={() => {
-                                        setIsEditing(false);
-                                        setHasChanges(false);
-                                        alert('Configurações salvas com sucesso!');
-                                    }}
+                                    onClick={handleSaveAll}
                                     className="flex items-center gap-2 bg-neutral-900 text-white px-6 py-2.5 rounded-lg hover:bg-neutral-800 shadow-lg transition-all active:scale-95 font-bold"
                                 >
                                     <Save size={18} />
@@ -474,10 +604,3 @@ export default function SettingsPage() {
         </div>
     );
 }
-
-
-
-
-
-
-

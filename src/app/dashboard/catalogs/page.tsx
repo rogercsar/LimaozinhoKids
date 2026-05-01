@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Plus, Edit, Trash2, ExternalLink, Image as ImageIcon } from 'lucide-react';
+import { Plus, Edit, Trash2, ExternalLink, Image as ImageIcon, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 
 export default function CatalogsPage() {
@@ -52,6 +52,15 @@ export default function CatalogsPage() {
                     <h1 className="text-2xl font-bold text-neutral-900">Catálogos Personalizados</h1>
                     <p className="text-neutral-500">Crie vitrines exclusivas para compartilhar com seus clientes.</p>
                 </div>
+            <div className="flex items-center gap-2">
+                <Link
+                    href="/catalog"
+                    target="_blank"
+                    className="flex items-center gap-2 bg-white border border-neutral-300 text-neutral-700 px-4 py-2 rounded-md hover:bg-neutral-50 transition-colors"
+                >
+                    <ShoppingBag size={18} />
+                    Catálogo Geral
+                </Link>
                 <Link
                     href="/dashboard/catalogs/new"
                     className="flex items-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md hover:bg-neutral-800 transition-colors"
@@ -59,6 +68,7 @@ export default function CatalogsPage() {
                     <Plus size={20} />
                     Novo Catálogo
                 </Link>
+            </div>
             </div>
 
             {loading ? (
