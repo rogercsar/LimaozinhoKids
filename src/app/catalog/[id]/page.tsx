@@ -8,6 +8,7 @@ import Link from 'next/link';
 export default function ProductDetailsPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = React.use(params);
     const [product, setProduct] = useState<any>(null);
+    const [mainImage, setMainImage] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [added, setAdded] = useState(false);
     const { addToCart } = useCart();
@@ -21,9 +22,9 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                     .select('*')
                     .eq('id', id)
                     .single();
-                
                 if (error) throw error;
                 setProduct(data);
+                setMainImage(data.image_url || null);
             } catch (error) {
                 console.error('Error fetching product details:', error);
                 // Fallback to mock for testing UI if needed
@@ -73,9 +74,9 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                         {/* Image Section */}
                         <div className="flex flex-col bg-neutral-100 p-4 gap-2">
                             <div className="relative aspect-square md:aspect-auto bg-white rounded-2xl flex items-center justify-center group overflow-hidden shadow-sm flex-1">
-                                {product.image_url ? (
+                                {mainImage ? (
                                     <img 
-                                        src={product.image_url} 
+                                        src={mainImage} 
                                         alt={product.name} 
                                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                                     />
@@ -93,18 +94,20 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                             </div>
                             
                             {/* Extra Images Gallery */}
-                            {(product.image_url_2 || product.image_url_3) && (
+                            {([product.image_url, product.image_url_2, product.image_url_3].filter(Boolean).length > 1) && (
                                 <div className="grid grid-cols-2 gap-2 h-32 md:h-40 shrink-0">
-                                    {product.image_url_2 && (
-                                        <div className="bg-white rounded-xl overflow-hidden shadow-sm">
-                                            <img src={product.image_url_2} alt={`${product.name} 2`} className="w-full h-full object-cover hover:scale-110 transition-transform duration-300" />
-                                        </div>
-                                    )}
-                                    {product.image_url_3 && (
-                                        <div className="bg-white rounded-xl overflow-hidden shadow-sm">
-                                            <img src={product.image_url_3} alt={`${product.name} 3`} className="w-full h-full object-cover hover:scale-110 transition-transform duration-300" />
-                                        </div>
-                                    )}
+                                    {[product.image_url, product.image_url_2, product.image_url_3]
+                                        .filter(Boolean)
+                                        .filter(img => img !== mainImage)
+                                        .map((imgUrl, idx) => (
+                                            <button 
+                                                key={idx}
+                                                onClick={() => setMainImage(imgUrl)}
+                                                className="bg-white rounded-xl overflow-hidden shadow-sm hover:ring-2 hover:ring-neutral-900 transition-all group"
+                                            >
+                                                <img src={imgUrl} alt={`${product.name} variação`} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
+                                            </button>
+                                        ))}
                                 </div>
                             )}
                         </div>

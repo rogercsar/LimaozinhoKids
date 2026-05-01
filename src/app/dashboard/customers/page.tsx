@@ -41,7 +41,7 @@ export default function CustomersPage() {
             const ninetyDaysAgo = new Date();
             ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
 
-            const enrichedCustomers = customersData?.map(c => {
+            const enrichedCustomers = customersData?.map((c: any) => {
                 const lastSaleDate = latestSales.get(c.id);
                 // Consideramos inativo se não comprou nos últimos 90 dias
                 const isInactive = !lastSaleDate || lastSaleDate < ninetyDaysAgo;
