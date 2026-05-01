@@ -60,9 +60,13 @@ export function ProductForm({ initialData }: ProductFormProps) {
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-        const value = e.target.type === 'number' ? parseFloat(e.target.value) : e.target.value;
+        let value: any = e.target.value;
+        if (e.target.type === 'number') {
+            value = value === '' ? 0 : parseFloat(value);
+        }
         setFormData((prev) => ({ ...prev, [e.target.name]: value }));
     };
+
 
     const handleSupplierCreated = (newSupplier: any) => {
         setSuppliers((prev) => [...prev, newSupplier]);
@@ -96,7 +100,12 @@ export function ProductForm({ initialData }: ProductFormProps) {
             }
 
             let error;
-            const dataToSave = { ...formData, image_url: currentImageUrl };
+            const dataToSave = { 
+                ...formData, 
+                image_url: currentImageUrl,
+                supplier_id: formData.supplier_id || null 
+            };
+
 
             if (initialData?.id) {
                 // Update
