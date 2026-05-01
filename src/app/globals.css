@@ -41,12 +41,13 @@ h2, h3 {
 }
 
 
-/* Textos dos selects mais visíveis */
-select {
-  color: #171717 !important;
+/* Textos dos selects e campos de input mais visíveis */
+select, input, textarea {
+  color: #171717 !important; /* neutral-900 */
 }
 
 select option {
   color: #171717;
 }
+
 
