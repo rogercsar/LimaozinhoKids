@@ -68,7 +68,7 @@ export default function POSPage() {
                 // Fetch Customers
                 const { data: customersData } = await supabase
                     .from('customers')
-                    .select('id, name');
+                    .select('id, name, address');
                 
                 if (customersData) setDbCustomers(customersData);
 
@@ -123,15 +123,17 @@ export default function POSPage() {
     const handleDeliveryMethodChange = (method: string) => {
         setDeliveryMethod(method);
         if (method === 'delivery') {
+            const cartSummary = cart.map(i => `${i.quantity}x ${i.name}`).join(', ');
+            const customerObj = dbCustomers.find(c => c.name === selectedCustomer);
+            
             setDeliveryDetails(prev => ({
-                customer: selectedCustomer !== 'Venda Balcão' ? selectedCustomer : '',
-                address: '',
-                items: cart.map(i => `${i.quantity}x ${i.name}`).join(', '),
-                driverName: '',
-                driverPhone: '',
-                driverPlate: '',
-                deliveryFee: 0,
-                ...prev
+                customer: selectedCustomer !== 'Venda Balcão' ? selectedCustomer : (prev?.customer || ''),
+                address: customerObj?.address || prev?.address || '',
+                items: cartSummary,
+                driverName: prev?.driverName || '',
+                driverPhone: prev?.driverPhone || '',
+                driverPlate: prev?.driverPlate || '',
+                deliveryFee: prev?.deliveryFee || 0,
             }));
             setShowDeliveryModal(true);
         } else {
@@ -139,6 +141,40 @@ export default function POSPage() {
             setDeliveryFee(0);
         }
     };
+
+    // Auto-update delivery details when customer changes
+    useEffect(() => {
+        if (selectedCustomer !== 'Venda Balcão') {
+            const customerObj = dbCustomers.find(c => c.name === selectedCustomer);
+            
+            console.log('POS: Customer Changed', { 
+                name: selectedCustomer, 
+                address: customerObj?.address 
+            });
+
+            if (customerObj?.address) {
+                setDeliveryDetails(prev => {
+                    // Only update if current address is empty or we are specifically in delivery mode
+                    if (!prev?.address || prev.address === '') {
+                        return {
+                            ...prev,
+                            customer: selectedCustomer,
+                            address: customerObj.address,
+                            items: prev?.items || cart.map(i => `${i.quantity}x ${i.name}`).join(', '),
+                            driverName: prev?.driverName || '',
+                            driverPhone: prev?.driverPhone || '',
+                            driverPlate: prev?.driverPlate || '',
+                            deliveryFee: prev?.deliveryFee || 0,
+                        };
+                    }
+                    return prev;
+                });
+            }
+        }
+    }, [selectedCustomer, dbCustomers]);
+
+
+
 
     const handleDeliverySubmit = (data: DeliveryFormData, addToTotal: boolean) => {
         setDeliveryDetails(data);
@@ -537,14 +573,21 @@ export default function POSPage() {
                 isOpen={showDeliveryModal}
                 onClose={() => {
                     setShowDeliveryModal(false);
-                    if (!deliveryDetails) setDeliveryMethod('retirada'); // Revert if cancelled and no data
+                    if (!deliveryDetails) setDeliveryMethod('retirada'); 
                 }}
                 onSubmit={handleDeliverySubmit}
                 initialData={deliveryDetails || {
                     customer: selectedCustomer !== 'Venda Balcão' ? selectedCustomer : '',
                     items: cart.map(i => `${i.quantity}x ${i.name}`).join(', '),
+                    address: dbCustomers.find(c => c.name === selectedCustomer)?.address || '',
+                    driverName: '',
+                    driverPhone: '',
+                    driverPlate: '',
+                    deliveryFee: 0
                 }}
+
             />
+
 
             {/* Fiscal Coupon Modal */}
             {lastTransaction && (
