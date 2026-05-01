@@ -137,12 +137,12 @@ export default function DeliveryPage() {
                             <div className="flex gap-6 text-xs text-neutral-500">
                                 <div className="flex items-center gap-1.5">
                                     <Clock size={14} className="text-neutral-400" />
-                                    <span>Criado: <strong>{d.time}</strong></span>
+                                    <span>Criado: <strong>{new Date(d.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</strong></span>
                                 </div>
-                                {d.departureTime && (
+                                {d.departure_time && (
                                     <div className="flex items-center gap-1.5 text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
                                         <Truck size={14} />
-                                        <span>Saiu às: <strong>{d.departureTime}</strong></span>
+                                        <span>Saiu às: <strong>{new Date(d.departure_time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</strong></span>
                                     </div>
                                 )}
                             </div>
