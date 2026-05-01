@@ -1,34 +1,75 @@
 'use client';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Printer, Share2, Calendar, User, CreditCard, ShoppingBag, Truck } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { ArrowLeft, Printer, Share2, Calendar, User, CreditCard, ShoppingBag, Truck, Loader2 } from 'lucide-react';
 
-export default function SaleDetailsPage({ params }: { params: { id: string } }) {
-    // Mock Data based on ID (In real app, fetch from Supabase)
-    const sale = {
-        id: params.id,
-        date: '15/05/2026 14:30',
-        customer: {
-            name: 'Maria Silva',
-            email: 'maria@example.com',
-            phone: '(11) 98765-4321'
-        },
-        delivery: {
-            method: 'Delivery',
-            address: 'Rua das Flores, 123 - Centro'
-        },
-        payment: {
-            method: 'Credit Card',
-            status: 'Approved'
-        },
-        items: [
-            { id: 1, name: 'Vestido Florido', quantity: 2, price: 159.90 },
-            { id: 2, name: 'Cinto de Couro', quantity: 1, price: 59.90 },
-            { id: 3, name: 'Brinco Argola', quantity: 1, price: 99.90 },
-        ],
-        subtotal: 479.60,
-        discount: 0,
-        total: 479.60
-    };
+export default function SaleDetailsPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+    const params = React.use(paramsPromise);
+    const [sale, setSale] = useState<any>(null);
+    const [loading, setLoading] = useState(true);
+
+
+    useEffect(() => {
+        const fetchSaleDetails = async () => {
+            try {
+                // Fetch Sale with Customer and Items
+                const { data, error } = await supabase
+                    .from('sales')
+                    .select(`
+                        *,
+                        customers (name, email, phone),
+                        sale_items (
+                            quantity,
+                            unit_price,
+                            products (name)
+                        )
+                    `)
+                    .eq('id', params.id)
+                    .single();
+
+                if (error) throw error;
+
+                // Fetch Delivery if exists
+                const { data: deliveryData } = await supabase
+                    .from('deliveries')
+                    .select('*')
+                    .eq('sale_id', params.id)
+                    .single();
+
+                setSale({
+                    ...data,
+                    delivery: deliveryData
+                });
+            } catch (error) {
+                console.error('Error fetching sale details:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchSaleDetails();
+    }, [params.id]);
+
+    if (loading) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
+                <Loader2 className="animate-spin text-neutral-400" size={40} />
+                <p className="text-neutral-500 font-medium">Carregando detalhes da venda...</p>
+            </div>
+        );
+    }
+
+    if (!sale) {
+        return (
+            <div className="text-center py-20">
+                <h2 className="text-xl font-bold text-neutral-900">Venda não encontrada</h2>
+                <Link href="/dashboard/sales" className="text-blue-600 hover:underline mt-2 inline-block">
+                    Voltar para lista de vendas
+                </Link>
+            </div>
+        );
+    }
 
     return (
         <div className="max-w-4xl mx-auto space-y-6">
@@ -40,18 +81,22 @@ export default function SaleDetailsPage({ params }: { params: { id: string } }) 
                     </Link>
                     <div>
                         <div className="flex items-center gap-3">
-                            <h1 className="text-xl md:text-2xl font-bold text-neutral-900">Venda #{sale.id}</h1>
-                            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700 border border-green-200">
-                                Concluída
+                            <h1 className="text-xl md:text-2xl font-bold text-neutral-900 truncate max-w-[200px] md:max-w-md">Venda #{sale.id.slice(0, 8)}</h1>
+                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                                sale.status === 'completed' 
+                                ? 'bg-green-100 text-green-700 border-green-200' 
+                                : 'bg-yellow-100 text-yellow-700 border-yellow-200'
+                            }`}>
+                                {sale.status === 'completed' ? 'Concluída' : 'Pendente'}
                             </span>
                         </div>
                         <div className="text-neutral-500 flex items-center gap-2 text-sm mt-1">
-                            <Calendar size={14} className="text-neutral-400" /> {sale.date}
+                            <Calendar size={14} className="text-neutral-400" /> {new Date(sale.created_at).toLocaleString('pt-BR')}
                         </div>
                     </div>
                 </div>
                 <div className="flex gap-2 w-full md:w-auto">
-                    <button className="flex-1 md:flex-none justify-center flex items-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 rounded-lg hover:bg-neutral-50 text-neutral-700 font-medium shadow-sm transition-all">
+                    <button onClick={() => window.print()} className="flex-1 md:flex-none justify-center flex items-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 rounded-lg hover:bg-neutral-50 text-neutral-700 font-medium shadow-sm transition-all">
                         <Printer size={18} /> <span className="hidden sm:inline">Imprimir</span>
                     </button>
                     <button className="flex-1 md:flex-none justify-center flex items-center gap-2 px-4 py-2.5 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 font-medium shadow-sm transition-all">
@@ -68,39 +113,34 @@ export default function SaleDetailsPage({ params }: { params: { id: string } }) 
                             <ShoppingBag size={18} /> Itens do Pedido
                         </div>
                         <div className="divide-y divide-neutral-100">
-                            {sale.items.map((item, idx) => (
+                            {sale.sale_items?.map((item: any, idx: number) => (
                                 <div key={idx} className="p-4 flex justify-between items-center group hover:bg-neutral-50">
                                     <div className="flex items-center gap-4">
                                         <div className="w-10 h-10 bg-neutral-100 rounded-md flex items-center justify-center text-neutral-400 font-bold">
                                             {item.quantity}x
                                         </div>
                                         <div>
-                                            <p className="font-medium text-neutral-900 text-sm">{item.name}</p>
-                                            <p className="text-xs text-neutral-500">Unit: R$ {item.price.toFixed(2)}</p>
+                                            <p className="font-medium text-neutral-900 text-sm">{item.products?.name || 'Produto'}</p>
+                                            <p className="text-xs text-neutral-500">Unit: R$ {Number(item.unit_price).toFixed(2)}</p>
                                         </div>
                                     </div>
-                                    <p className="font-bold text-neutral-900">R$ {(item.quantity * item.price).toFixed(2)}</p>
+                                    <p className="font-bold text-neutral-900">R$ {(item.quantity * item.unit_price).toFixed(2)}</p>
                                 </div>
                             ))}
                         </div>
                         <div className="p-4 bg-neutral-50 border-t border-neutral-200 space-y-2">
                             <div className="flex justify-between text-sm text-neutral-600">
                                 <span>Subtotal</span>
-                                <span>R$ {sale.subtotal.toFixed(2)}</span>
-                            </div>
-                            <div className="flex justify-between text-sm text-neutral-600">
-                                <span>Desconto</span>
-                                <span>- R$ {sale.discount.toFixed(2)}</span>
+                                <span>R$ {Number(sale.total_amount).toFixed(2)}</span>
                             </div>
                             <div className="flex justify-between text-lg font-bold text-neutral-900 border-t border-neutral-200 pt-2 mt-2">
                                 <span>Total</span>
-                                <span>R$ {sale.total.toFixed(2)}</span>
+                                <span>R$ {Number(sale.total_amount).toFixed(2)}</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {/* Sidebar: Info */}
                 {/* Sidebar: Info */}
                 <div className="space-y-4">
                     {/* Customer */}
@@ -108,14 +148,15 @@ export default function SaleDetailsPage({ params }: { params: { id: string } }) 
                         <h3 className="text-xs font-bold text-neutral-500 uppercase tracking-wider mb-4 flex items-center gap-2 pb-3 border-b border-neutral-100">
                             <User size={16} className="text-neutral-400" /> Cliente
                         </h3>
-                        <div className="space-y-1">
-                            <p className="font-bold text-neutral-900">{sale.customer.name}</p>
-                            <p className="text-sm text-neutral-500">{sale.customer.email}</p>
-                            <p className="text-sm font-medium text-neutral-700 mt-2">{sale.customer.phone}</p>
-                        </div>
-                        <button className="mt-4 w-full py-2 bg-neutral-50 hover:bg-neutral-100 text-neutral-700 text-sm font-medium rounded-lg transition-colors border border-neutral-200">
-                            Ver Perfil
-                        </button>
+                        {sale.customers ? (
+                            <div className="space-y-1">
+                                <p className="font-bold text-neutral-900">{sale.customers.name}</p>
+                                <p className="text-sm text-neutral-500">{sale.customers.email || 'Sem email'}</p>
+                                <p className="text-sm font-medium text-neutral-700 mt-2">{sale.customers.phone || 'Sem telefone'}</p>
+                            </div>
+                        ) : (
+                            <p className="text-sm text-neutral-500">Consumidor Final</p>
+                        )}
                     </div>
 
                     {/* Delivery */}
@@ -124,8 +165,17 @@ export default function SaleDetailsPage({ params }: { params: { id: string } }) 
                             <Truck size={16} className="text-neutral-400" /> Entrega
                         </h3>
                         <div className="space-y-1">
-                            <p className="font-bold text-neutral-900">{sale.delivery.method}</p>
-                            <p className="text-sm text-neutral-600 mt-2">{sale.delivery.address}</p>
+                            <p className="font-bold text-neutral-900">{sale.delivery ? 'Delivery' : 'Retirada na Loja'}</p>
+                            {sale.delivery && (
+                                <>
+                                    <p className="text-sm text-neutral-600 mt-2">{sale.delivery.address}</p>
+                                    <div className={`mt-2 inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                                        sale.delivery.status === 'delivered' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-blue-50 text-blue-700 border-blue-200'
+                                    }`}>
+                                        {sale.delivery.status}
+                                    </div>
+                                </>
+                            )}
                         </div>
                     </div>
 
@@ -136,11 +186,15 @@ export default function SaleDetailsPage({ params }: { params: { id: string } }) 
                         </h3>
                         <div className="flex justify-between items-center">
                             <div>
-                                <p className="font-bold text-neutral-900">{sale.payment.method}</p>
-                                <p className="text-xs text-neutral-500 mt-0.5">Finalizado</p>
+                                <p className="font-bold text-neutral-900 uppercase">{sale.payment_method}</p>
+                                {sale.installments > 1 && (
+                                    <p className="text-xs text-neutral-500 mt-0.5">{sale.installments}x Parcelas</p>
+                                )}
                             </div>
-                            <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-green-100 text-green-700 border border-green-200">
-                                {sale.payment.status}
+                            <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${
+                                sale.status === 'completed' ? 'bg-green-100 text-green-700 border-green-200' : 'bg-yellow-100 text-yellow-700 border-yellow-200'
+                            }`}>
+                                {sale.status === 'completed' ? 'PAGO' : 'PENDENTE'}
                             </span>
                         </div>
                     </div>
