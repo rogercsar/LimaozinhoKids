@@ -122,6 +122,45 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                 console.error('Error checking birthday notifications:', err);
             }
 
+            // 4. Check Inactive Customers (90+ days without purchase)
+            try {
+                const ninetyDaysAgo = new Date();
+                ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+
+                const { data: salesData } = await supabase.from('sales').select('customer_id, created_at').order('created_at', { ascending: false });
+                const { data: customersData } = await supabase.from('customers').select('id, name');
+
+                if (salesData && customersData) {
+                    const latestSales = new Map();
+                    salesData.forEach((sale: any) => {
+                        if (sale.customer_id && !latestSales.has(sale.customer_id)) {
+                            latestSales.set(sale.customer_id, new Date(sale.created_at));
+                        }
+                    });
+
+                    let inactiveCount = 0;
+                    customersData.forEach((c: any) => {
+                        const lastSaleDate = latestSales.get(c.id);
+                        if (!lastSaleDate || lastSaleDate < ninetyDaysAgo) {
+                            inactiveCount++;
+                        }
+                    });
+
+                    if (inactiveCount > 0) {
+                        newNotifications.push({
+                            id: `inactive-customers-${today.toISOString().split('T')[0]}`,
+                            title: 'Saudade dos Clientes! 💬',
+                            message: `Você tem ${inactiveCount} cliente(s) que não compram há mais de 90 dias. Que tal mandar um WhatsApp?`,
+                            type: 'warning',
+                            date: new Date().toISOString(),
+                            read: false,
+                            actionUrl: '/dashboard/customers'
+                        });
+                    }
+                }
+            } catch (err) {
+                console.error('Error checking inactive customers:', err);
+            }
 
             setNotifications(prev => {
                 const existingIds = prev.map(n => n.id);

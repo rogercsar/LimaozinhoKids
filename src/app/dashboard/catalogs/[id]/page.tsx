@@ -21,7 +21,7 @@ export default function EditCatalogPage({ params }: { params: Promise<{ id: stri
             setLoading(false);
         };
         fetchCatalog();
-    }, [params.id]);
+    }, [id]);
 
     if (loading) return <div className="p-12 text-center text-neutral-500">Carregando catálogo...</div>;
     if (!catalog) return <div className="p-12 text-center text-red-500">Catálogo não encontrado.</div>;

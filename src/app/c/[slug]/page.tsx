@@ -54,7 +54,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
         };
 
         fetchCatalogAndProducts();
-    }, [params.slug]);
+    }, [slug]);
 
     if (loading) return (
         <div className="flex justify-center items-center h-64">
