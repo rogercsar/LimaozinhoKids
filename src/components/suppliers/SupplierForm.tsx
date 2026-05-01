@@ -28,16 +28,36 @@ export function SupplierForm({ initialData, onSuccess }: { initialData?: any, on
             // But if initialData has ID, we might be editing. The prompt said "create new", but good to be safe.
             // For now, let's stick to the brief: "cadastrar um novo fornecedor".
 
-            const { data, error } = await supabase
-                .from('suppliers')
-                .insert([formData])
-                .select()
-                .single();
+        try {
+            let error;
+            let data;
+
+            if (formData.id) {
+                // Update
+                const { error: updateError, data: updateData } = await supabase
+                    .from('suppliers')
+                    .update(formData)
+                    .eq('id', formData.id)
+                    .select()
+                    .single();
+                error = updateError;
+                data = updateData;
+            } else {
+                // Create
+                const { error: insertError, data: insertData } = await supabase
+                    .from('suppliers')
+                    .insert([formData])
+                    .select()
+                    .single();
+                error = insertError;
+                data = insertData;
+            }
 
             if (error) throw error;
 
             alert('Fornecedor salvo com sucesso!');
-            if (onSuccess && data) onSuccess(data); // Passing back the new supplier data
+            if (onSuccess && data) onSuccess(data); 
+
         } catch (error) {
             console.error('Error saving supplier:', error);
             alert('Erro ao salvar fornecedor. Verifique os dados e tente novamente.');
