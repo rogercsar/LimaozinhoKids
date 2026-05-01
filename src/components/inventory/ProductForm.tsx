@@ -139,17 +139,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
     return (
         <>
             <form onSubmit={handleSubmit} className="bg-white p-6 rounded-md shadow-sm border border-neutral-200 space-y-4 max-w-2xl mx-auto">
-                <div className="flex items-center gap-3 mb-4">
-                    <button 
-                        type="button" 
-                        onClick={() => router.back()} 
-                        className="p-1.5 hover:bg-neutral-100 rounded-full transition-colors"
-                        title="Voltar"
-                    >
-                        <ArrowLeft size={20} className="text-neutral-600" />
-                    </button>
-                    <h2 className="text-lg font-semibold">{initialData ? 'Editar Produto' : 'Novo Produto'}</h2>
-                </div>
+
 
 
                 <div className="mb-6 flex flex-col items-center justify-center p-6 border-2 border-dashed border-neutral-300 rounded-lg bg-neutral-50 hover:bg-neutral-100 transition-colors relative">
