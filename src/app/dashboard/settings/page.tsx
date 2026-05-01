@@ -147,38 +147,38 @@ export default function SettingsPage() {
                 <p className="text-neutral-500">Ajuste o sistema e acesse a central de ajuda.</p>
             </div>
 
-            <div className="flex flex-col md:flex-row gap-6">
-                {/* Tabs */}
-                <div className="w-full md:w-64 flex flex-col gap-1">
+            <div className="flex flex-col gap-6">
+                {/* Horizontal Tabs at the Top */}
+                <div className="flex flex-wrap items-center gap-2 p-1.5 bg-neutral-100 border border-neutral-200 rounded-2xl shadow-inner w-fit">
                     <button
                         onClick={() => setActiveTab('printer')}
-                        className={`text-left px-4 py-3 rounded-md font-medium flex items-center gap-3 transition-colors ${activeTab === 'printer' ? 'bg-neutral-900 text-white shadow-lg' : 'text-neutral-600 hover:bg-neutral-100'}`}
+                        className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-all duration-200 ${activeTab === 'printer' ? 'bg-white text-neutral-900 shadow-md scale-[1.02] border border-neutral-100' : 'text-neutral-500 hover:text-neutral-900 hover:bg-white/50'}`}
                     >
                         <Printer size={18} /> Impressora
                     </button>
                     <button
                         onClick={() => setActiveTab('label')}
-                        className={`text-left px-4 py-3 rounded-md font-medium flex items-center gap-3 transition-colors ${activeTab === 'label' ? 'bg-neutral-900 text-white shadow-lg' : 'text-neutral-600 hover:bg-neutral-100'}`}
+                        className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-all duration-200 ${activeTab === 'label' ? 'bg-white text-neutral-900 shadow-md scale-[1.02] border border-neutral-100' : 'text-neutral-500 hover:text-neutral-900 hover:bg-white/50'}`}
                     >
                         <FileText size={18} /> Etiquetas
                     </button>
                     <button
                         onClick={() => setActiveTab('qrcode')}
-                        className={`text-left px-4 py-3 rounded-md font-medium flex items-center gap-3 transition-colors ${activeTab === 'qrcode' ? 'bg-neutral-900 text-white shadow-lg' : 'text-neutral-600 hover:bg-neutral-100'}`}
+                        className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-all duration-200 ${activeTab === 'qrcode' ? 'bg-white text-neutral-900 shadow-md scale-[1.02] border border-neutral-100' : 'text-neutral-500 hover:text-neutral-900 hover:bg-white/50'}`}
                     >
                         <QrCode size={18} /> QR Code
                     </button>
                     <button
                         onClick={() => setActiveTab('help')}
-                        className={`text-left px-4 py-3 rounded-md font-medium flex items-center gap-3 transition-colors ${activeTab === 'help' ? 'bg-neutral-900 text-white shadow-lg' : 'text-neutral-600 hover:bg-neutral-100'}`}
+                        className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-all duration-200 ${activeTab === 'help' ? 'bg-white text-neutral-900 shadow-md scale-[1.02] border border-neutral-100' : 'text-neutral-500 hover:text-neutral-900 hover:bg-white/50'}`}
                     >
                         <HelpCircle size={18} /> Ajuda & Tutoriais
                     </button>
                 </div>
 
                 {/* Content Area */}
-                <div className="flex-1">
-                    <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm min-h-[500px]">
+                <div className="bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm min-h-[500px]">
+
                         {activeTab === 'printer' && (
                             <div className="space-y-6">
                                 <div className="flex items-center gap-3 pb-4 border-b border-neutral-100">
@@ -331,4 +331,5 @@ export default function SettingsPage() {
         </div>
     );
 }
+
 
