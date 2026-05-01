@@ -10,8 +10,9 @@ function ProductFormContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const id = searchParams.get('id');
-    const [initialData, setInitialData] = useState(null);
+    const [initialData, setInitialData] = useState<any>(null);
     const [loading, setLoading] = useState(!!id);
+
 
     useEffect(() => {
         if (id) {
