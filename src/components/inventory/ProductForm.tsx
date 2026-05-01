@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import { Loader2, Save, Plus, ImagePlus, X, ArrowLeft } from 'lucide-react';
+import { Loader2, Save, Plus, ImagePlus, X } from 'lucide-react';
 
 import { SupplierModal } from '@/components/suppliers/SupplierModal';
 
@@ -14,32 +14,42 @@ export function ProductForm({ initialData }: ProductFormProps) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [suppliers, setSuppliers] = useState<any[]>([]);
+    const [categories, setCategories] = useState<string[]>([]);
+    const [sizes, setSizes] = useState<string[]>([]);
+    const [colors, setColors] = useState<string[]>([]);
     const [isSupplierModalOpen, setIsSupplierModalOpen] = useState(false);
+    
+    // Novo estado de adição de estoque
+    const [addedQuantity, setAddedQuantity] = useState<number | ''>('');
+
     const [formData, setFormData] = useState({
         name: '',
         category: '',
         size: '',
         color: '',
         barcode: '',
-        cost_price: 0,
-        sale_price: 0,
-        quantity: 0,
+        cost_price: 0 as number | '',
+        sale_price: 0 as number | '',
+        quantity: 0 as number | '',
         min_stock_alert: 5,
-
         supplier_id: '',
         description: '',
-        image_url: ''
+        image_url: '',
+        image_url_2: '',
+        image_url_3: ''
     });
 
     const [imageFile, setImageFile] = useState<File | null>(null);
+    const [imageFile2, setImageFile2] = useState<File | null>(null);
+    const [imageFile3, setImageFile3] = useState<File | null>(null);
 
-    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, fieldName: 'image_url' | 'image_url_2' | 'image_url_3', setFile: React.Dispatch<React.SetStateAction<File | null>>) => {
         const file = e.target.files?.[0];
         if (file) {
-            setImageFile(file);
+            setFile(file);
             const reader = new FileReader();
             reader.onloadend = () => {
-                setFormData((prev) => ({ ...prev, image_url: reader.result as string }));
+                setFormData((prev) => ({ ...prev, [fieldName]: reader.result as string }));
             };
             reader.readAsDataURL(file);
         }
@@ -47,27 +57,49 @@ export function ProductForm({ initialData }: ProductFormProps) {
 
     useEffect(() => {
         if (initialData) {
-            setFormData(initialData);
+            setFormData({
+                ...initialData,
+                image_url_2: initialData.image_url_2 || '',
+                image_url_3: initialData.image_url_3 || ''
+            });
         }
         fetchSuppliers();
+        fetchDynamicOptions();
     }, [initialData]);
 
     const fetchSuppliers = async () => {
-        const { data, error } = await supabase
-            .from('suppliers')
-            .select('id, name');
-
+        const { data } = await supabase.from('suppliers').select('id, name');
         if (data) setSuppliers(data);
     };
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-        let value: any = e.target.value;
-        if (e.target.type === 'number') {
-            value = value === '' ? 0 : parseFloat(value);
+    const fetchDynamicOptions = async () => {
+        const { data } = await supabase.from('products').select('category, size, color');
+        if (data) {
+            const uniqueCategories = Array.from(new Set(data.map((p: any) => p.category).filter(Boolean)));
+            const uniqueSizes = Array.from(new Set(data.map((p: any) => p.size).filter(Boolean)));
+            const uniqueColors = Array.from(new Set(data.map((p: any) => p.color).filter(Boolean)));
+            setCategories(uniqueCategories as string[]);
+            setSizes(uniqueSizes as string[]);
+            setColors(uniqueColors as string[]);
         }
-        setFormData((prev) => ({ ...prev, [e.target.name]: value }));
     };
 
+    const handleAddNew = (type: 'category' | 'size' | 'color') => {
+        const labels = { category: 'categoria', size: 'tamanho', color: 'cor' };
+        const newValue = prompt(`Digite a nova ${labels[type]}:`);
+        if (newValue && newValue.trim() !== '') {
+            const trimmed = newValue.trim();
+            if (type === 'category') setCategories(prev => Array.from(new Set([...prev, trimmed])));
+            if (type === 'size') setSizes(prev => Array.from(new Set([...prev, trimmed])));
+            if (type === 'color') setColors(prev => Array.from(new Set([...prev, trimmed])));
+            
+            setFormData(prev => ({ ...prev, [type]: trimmed }));
+        }
+    };
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+        setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    };
 
     const handleSupplierCreated = (newSupplier: any) => {
         setSuppliers((prev) => [...prev, newSupplier]);
@@ -79,47 +111,47 @@ export function ProductForm({ initialData }: ProductFormProps) {
         setLoading(true);
 
         try {
-            let currentImageUrl = formData.image_url;
+            const uploadFile = async (file: File) => {
+                const fileExt = file.name.split('.').pop();
+                const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+                const { error } = await supabase.storage.from('products').upload(fileName, file);
+                if (error) throw error;
+                const { data: { publicUrl } } = supabase.storage.from('products').getPublicUrl(fileName);
+                return publicUrl;
+            };
 
-            // Se houver um novo arquivo de imagem, faz o upload para o Storage
-            if (imageFile) {
-                const fileExt = imageFile.name.split('.').pop();
-                const fileName = `${Date.now()}.${fileExt}`;
-                const filePath = `${fileName}`;
+            let currentImageUrl1 = formData.image_url;
+            let currentImageUrl2 = formData.image_url_2;
+            let currentImageUrl3 = formData.image_url_3;
 
-                const { error: uploadError } = await supabase.storage
-                    .from('products')
-                    .upload(filePath, imageFile);
+            if (imageFile) currentImageUrl1 = await uploadFile(imageFile);
+            if (imageFile2) currentImageUrl2 = await uploadFile(imageFile2);
+            if (imageFile3) currentImageUrl3 = await uploadFile(imageFile3);
 
-                if (uploadError) throw uploadError;
-
-                const { data: { publicUrl } } = supabase.storage
-                    .from('products')
-                    .getPublicUrl(filePath);
-
-                currentImageUrl = publicUrl;
+            let finalQuantity = formData.quantity === '' ? 0 : parseFloat(formData.quantity as string) || 0;
+            
+            // Se estiver editando e digitou quantidade adicional, soma.
+            if (initialData?.id && addedQuantity !== '') {
+                finalQuantity = finalQuantity + (parseFloat(addedQuantity as string) || 0);
             }
 
-            let error;
             const dataToSave = { 
                 ...formData, 
-                image_url: currentImageUrl,
+                quantity: finalQuantity,
+                cost_price: formData.cost_price === '' ? 0 : parseFloat(formData.cost_price as string) || 0,
+                sale_price: formData.sale_price === '' ? 0 : parseFloat(formData.sale_price as string) || 0,
+                image_url: currentImageUrl1,
+                image_url_2: currentImageUrl2,
+                image_url_3: currentImageUrl3,
                 supplier_id: formData.supplier_id || null 
             };
 
-
+            let error;
             if (initialData?.id) {
-                // Update
-                const { error: updateError } = await supabase
-                    .from('products')
-                    .update(dataToSave)
-                    .eq('id', initialData.id);
+                const { error: updateError } = await supabase.from('products').update(dataToSave).eq('id', initialData.id);
                 error = updateError;
             } else {
-                // Create
-                const { error: insertError } = await supabase
-                    .from('products')
-                    .insert([dataToSave]);
+                const { error: insertError } = await supabase.from('products').insert([dataToSave]);
                 error = insertError;
             }
 
@@ -135,56 +167,86 @@ export function ProductForm({ initialData }: ProductFormProps) {
         }
     };
 
+    const ImageUploadBox = ({ label, field, fileState, setFileState }: { label: string, field: 'image_url' | 'image_url_2' | 'image_url_3', fileState: File | null, setFileState: React.Dispatch<React.SetStateAction<File | null>> }) => (
+        <div className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-neutral-300 rounded-lg bg-neutral-50 hover:bg-neutral-100 transition-colors relative h-40">
+            {formData[field] ? (
+                <div className="relative w-full h-full flex items-center justify-center">
+                    <img src={formData[field]} alt="Produto" className="w-full h-full object-cover rounded-md border border-neutral-200" />
+                    <button
+                        type="button"
+                        onClick={() => { setFormData(prev => ({ ...prev, [field]: '' })); setFileState(null); }}
+                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-sm z-10"
+                    >
+                        <X size={14} />
+                    </button>
+                </div>
+            ) : (
+                <>
+                    <ImagePlus size={24} className="text-neutral-400 mb-2" />
+                    <p className="text-xs text-neutral-500 mb-3 text-center">{label}</p>
+                    <label className="cursor-pointer bg-white px-3 py-1.5 border border-neutral-300 rounded-md text-xs font-medium text-neutral-700 hover:bg-neutral-50 shadow-sm">
+                        Selecionar
+                        <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(e, field, setFileState)} />
+                    </label>
+                </>
+            )}
+        </div>
+    );
 
     return (
         <>
             <form onSubmit={handleSubmit} className="bg-white p-6 rounded-md shadow-sm border border-neutral-200 space-y-4 max-w-2xl mx-auto">
 
-
-
-                <div className="mb-6 flex flex-col items-center justify-center p-6 border-2 border-dashed border-neutral-300 rounded-lg bg-neutral-50 hover:bg-neutral-100 transition-colors relative">
-                    {formData.image_url ? (
-                        <div className="relative w-32 h-32">
-                            <img src={formData.image_url} alt="Produto" className="w-full h-full object-cover rounded-md border border-neutral-200" />
-                            <button
-                                type="button"
-                                onClick={() => setFormData(prev => ({ ...prev, image_url: '' }))}
-                                className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 shadow-sm"
-                            >
-                                <X size={14} />
-                            </button>
-                        </div>
-                    ) : (
-                        <>
-                            <ImagePlus size={40} className="text-neutral-400 mb-2" />
-                            <p className="text-sm text-neutral-500 mb-4">Upload da imagem do produto</p>
-                            <label className="cursor-pointer bg-white px-4 py-2 border border-neutral-300 rounded-md text-sm font-medium text-neutral-700 hover:bg-neutral-50 shadow-sm">
-                                Selecionar Imagem
-                                <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-                            </label>
-                        </>
-                    )}
+                <div className="mb-6">
+                    <label className="block text-sm font-medium text-neutral-700 mb-2">Fotos do Produto (Até 3 imagens)</label>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <ImageUploadBox label="Foto Principal (Capa)" field="image_url" fileState={imageFile} setFileState={setImageFile} />
+                        <ImageUploadBox label="Foto Adicional 2" field="image_url_2" fileState={imageFile2} setFileState={setImageFile2} />
+                        <ImageUploadBox label="Foto Adicional 3" field="image_url_3" fileState={imageFile3} setFileState={setImageFile3} />
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="md:col-span-2">
                         <label className="block text-sm font-medium text-neutral-700">Nome</label>
-                        <input required name="name" value={formData.name} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                        <input required name="name" value={formData.name} className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" onChange={handleChange} />
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-neutral-700">Categoria</label>
-                        <select name="category" value={formData.category} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange}>
-                            <option value="">Selecione</option>
-                            <option value="Vestido">Vestido</option>
-                            <option value="Blusa">Blusa</option>
-                            <option value="Calça">Calça</option>
-                            <option value="Acessório">Acessório</option>
-                        </select>
+                        <div className="flex gap-2">
+                            <input 
+                                name="category" 
+                                list="categories-list" 
+                                value={formData.category} 
+                                onChange={handleChange} 
+                                placeholder="Selecione ou digite nova..."
+                                className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" 
+                            />
+                            <button
+                                type="button"
+                                onClick={() => handleAddNew('category')}
+                                className="mt-1 p-2 bg-neutral-100 rounded-md border border-neutral-300 hover:bg-neutral-200 shrink-0"
+                                title="Nova Categoria"
+                            >
+                                <Plus size={20} className="text-neutral-700" />
+                            </button>
+                        </div>
+                        <datalist id="categories-list">
+                            {categories.map(c => <option key={c} value={c} />)}
+                            {!categories.length && (
+                                <>
+                                    <option value="Vestido" />
+                                    <option value="Blusa" />
+                                    <option value="Calça" />
+                                    <option value="Acessório" />
+                                </>
+                            )}
+                        </datalist>
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-neutral-700">Fornecedor</label>
                         <div className="flex gap-2">
-                            <select name="supplier_id" value={formData.supplier_id} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange}>
+                            <select name="supplier_id" value={formData.supplier_id} className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" onChange={handleChange}>
                                 <option value="">Selecione</option>
                                 {suppliers.map(s => (
                                     <option key={s.id} value={s.id}>{s.name}</option>
@@ -193,7 +255,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                             <button
                                 type="button"
                                 onClick={() => setIsSupplierModalOpen(true)}
-                                className="mt-1 p-2 bg-neutral-100 rounded-md border border-neutral-300 hover:bg-neutral-200"
+                                className="mt-1 p-2 bg-neutral-100 rounded-md border border-neutral-300 hover:bg-neutral-200 shrink-0"
                                 title="Novo Fornecedor"
                             >
                                 <Plus size={20} className="text-neutral-700" />
@@ -202,20 +264,81 @@ export function ProductForm({ initialData }: ProductFormProps) {
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-neutral-700">Tamanho</label>
-                        <input name="size" value={formData.size} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                        <div className="flex gap-2">
+                            <input 
+                                name="size" 
+                                list="sizes-list" 
+                                value={formData.size} 
+                                onChange={handleChange} 
+                                placeholder="Selecione ou digite novo..."
+                                className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" 
+                            />
+                            <button
+                                type="button"
+                                onClick={() => handleAddNew('size')}
+                                className="mt-1 p-2 bg-neutral-100 rounded-md border border-neutral-300 hover:bg-neutral-200 shrink-0"
+                                title="Novo Tamanho"
+                            >
+                                <Plus size={20} className="text-neutral-700" />
+                            </button>
+                        </div>
+                        <datalist id="sizes-list">
+                            {sizes.map(s => <option key={s} value={s} />)}
+                        </datalist>
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-neutral-700">Cor</label>
-                        <input name="color" value={formData.color} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                        <div className="flex gap-2">
+                            <input 
+                                name="color" 
+                                list="colors-list" 
+                                value={formData.color} 
+                                onChange={handleChange} 
+                                placeholder="Selecione ou digite nova..."
+                                className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" 
+                            />
+                            <button
+                                type="button"
+                                onClick={() => handleAddNew('color')}
+                                className="mt-1 p-2 bg-neutral-100 rounded-md border border-neutral-300 hover:bg-neutral-200 shrink-0"
+                                title="Nova Cor"
+                            >
+                                <Plus size={20} className="text-neutral-700" />
+                            </button>
+                        </div>
+                        <datalist id="colors-list">
+                            {colors.map(c => <option key={c} value={c} />)}
+                        </datalist>
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-neutral-700">Código de Barras</label>
-                        <input name="barcode" value={formData.barcode} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                        <input name="barcode" value={formData.barcode} placeholder="(Opcional)" className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" onChange={handleChange} />
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-neutral-700">Estoque Atual</label>
-                        <input type="number" name="quantity" value={formData.quantity} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
-                    </div>
+
+                    {initialData?.id ? (
+                        <>
+                            <div>
+                                <label className="block text-sm font-medium text-neutral-700">Estoque Atual (Travado)</label>
+                                <input type="number" value={formData.quantity} disabled className="mt-1 block w-full rounded-md border border-neutral-300 bg-neutral-100 text-neutral-500 p-2 cursor-not-allowed" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-neutral-700">Adicionar/Remover Estoque</label>
+                                <input 
+                                    type="number" 
+                                    value={addedQuantity} 
+                                    placeholder="Ex: 5 ou -2" 
+                                    onChange={(e) => setAddedQuantity(e.target.value === '' ? '' : parseFloat(e.target.value))} 
+                                    className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" 
+                                />
+                                <p className="text-xs text-neutral-500 mt-1 font-medium">Estoque Final: <span className={`font-bold ${((parseFloat(formData.quantity as string) || 0) + (parseFloat(addedQuantity as string) || 0)) < 0 ? 'text-red-500' : 'text-neutral-900'}`}>{(parseFloat(formData.quantity as string) || 0) + (parseFloat(addedQuantity as string) || 0)}</span></p>
+                            </div>
+                        </>
+                    ) : (
+                        <div>
+                            <label className="block text-sm font-medium text-neutral-700">Estoque Inicial</label>
+                            <input type="number" name="quantity" value={formData.quantity} className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" onChange={handleChange} />
+                        </div>
+                    )}
 
                     <div>
                         <label className="block text-sm font-medium text-neutral-700">Preço Custo</label>
@@ -238,7 +361,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                             name="description"
                             value={formData.description}
                             rows={3}
-                            className="mt-1 block w-full rounded-md border border-neutral-300 p-2"
+                            className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900"
                             onChange={handleChange}
                             placeholder="Detalhes do produto para o catálogo online..."
                         />

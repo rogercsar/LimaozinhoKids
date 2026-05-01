@@ -15,12 +15,14 @@ import {
     FileBarChart,
     Briefcase,
     Settings as SettingsIcon,
-    User
+    User,
+    Store
 } from 'lucide-react';
 
 const navItems = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/dashboard/inventory', label: 'Estoque', icon: Package },
+    { href: '/dashboard/catalogs', label: 'Catálogos', icon: Store },
     { href: '/dashboard/pos', label: 'PDV', icon: ShoppingCart },
     { href: '/dashboard/sales', label: 'Vendas', icon: DollarSign },
     { href: '/dashboard/finance', label: 'Financeiro', icon: FileBarChart },

@@ -7,7 +7,7 @@ export default function InventoryPage() {
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-neutral-900">Estoque de Roupas</h1>
+                    <h1 className="text-2xl font-bold text-neutral-900">Estoque</h1>
                     <p className="text-neutral-500">Gerencie seus produtos, preços e quantidades.</p>
                 </div>
                 <div className="flex w-full sm:w-auto gap-2">

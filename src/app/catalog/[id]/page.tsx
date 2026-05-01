@@ -71,23 +71,41 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                 <div className="bg-white rounded-3xl shadow-xl shadow-neutral-200/50 overflow-hidden border border-neutral-100">
                     <div className="grid md:grid-cols-2">
                         {/* Image Section */}
-                        <div className="relative aspect-square md:aspect-auto bg-neutral-100 flex items-center justify-center group">
-                            {product.image_url ? (
-                                <img 
-                                    src={product.image_url} 
-                                    alt={product.name} 
-                                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                />
-                            ) : (
-                                <div className="flex flex-col items-center opacity-20">
-                                    <ShoppingCart size={80} />
-                                    <span className="mt-4 font-bold tracking-widest uppercase">Sem Foto</span>
+                        <div className="flex flex-col bg-neutral-100 p-4 gap-2">
+                            <div className="relative aspect-square md:aspect-auto bg-white rounded-2xl flex items-center justify-center group overflow-hidden shadow-sm flex-1">
+                                {product.image_url ? (
+                                    <img 
+                                        src={product.image_url} 
+                                        alt={product.name} 
+                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                    />
+                                ) : (
+                                    <div className="flex flex-col items-center opacity-20">
+                                        <ShoppingCart size={80} />
+                                        <span className="mt-4 font-bold tracking-widest uppercase">Sem Foto</span>
+                                    </div>
+                                )}
+                                {product.category && (
+                                    <span className="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider text-neutral-800 shadow-sm">
+                                        {product.category}
+                                    </span>
+                                )}
+                            </div>
+                            
+                            {/* Extra Images Gallery */}
+                            {(product.image_url_2 || product.image_url_3) && (
+                                <div className="grid grid-cols-2 gap-2 h-32 md:h-40 shrink-0">
+                                    {product.image_url_2 && (
+                                        <div className="bg-white rounded-xl overflow-hidden shadow-sm">
+                                            <img src={product.image_url_2} alt={`${product.name} 2`} className="w-full h-full object-cover hover:scale-110 transition-transform duration-300" />
+                                        </div>
+                                    )}
+                                    {product.image_url_3 && (
+                                        <div className="bg-white rounded-xl overflow-hidden shadow-sm">
+                                            <img src={product.image_url_3} alt={`${product.name} 3`} className="w-full h-full object-cover hover:scale-110 transition-transform duration-300" />
+                                        </div>
+                                    )}
                                 </div>
-                            )}
-                            {product.category && (
-                                <span className="absolute top-6 left-6 bg-white/90 backdrop-blur-md px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider text-neutral-800 shadow-sm">
-                                    {product.category}
-                                </span>
                             )}
                         </div>
 

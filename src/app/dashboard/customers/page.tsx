@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Search, UserPlus, Phone, MapPin, Mail, MessageCircle, Trash2, Edit, Eye } from 'lucide-react';
+import { Search, UserPlus, Phone, MapPin, Mail, MessageCircle, Trash2, Edit, Eye, AlertCircle } from 'lucide-react';
 
 import Link from 'next/link';
 
@@ -16,12 +16,39 @@ export default function CustomersPage() {
     const fetchCustomers = async () => {
         setLoading(true);
         try {
-            const { data, error } = await supabase
+            const { data: customersData, error: customersError } = await supabase
                 .from('customers')
                 .select('*')
                 .order('name');
-            if (error) throw error;
-            if (data) setCustomers(data);
+            if (customersError) throw customersError;
+
+            // Buscar vendas para descobrir a última data de compra
+            const { data: salesData, error: salesError } = await supabase
+                .from('sales')
+                .select('customer_id, created_at')
+                .order('created_at', { ascending: false });
+
+            if (salesError) throw salesError;
+
+            // Mapear última compra de cada cliente
+            const latestSales = new Map();
+            salesData?.forEach((sale: any) => {
+                if (sale.customer_id && !latestSales.has(sale.customer_id)) {
+                    latestSales.set(sale.customer_id, new Date(sale.created_at));
+                }
+            });
+
+            const ninetyDaysAgo = new Date();
+            ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+
+            const enrichedCustomers = customersData?.map(c => {
+                const lastSaleDate = latestSales.get(c.id);
+                // Consideramos inativo se não comprou nos últimos 90 dias
+                const isInactive = !lastSaleDate || lastSaleDate < ninetyDaysAgo;
+                return { ...c, lastSaleDate, isInactive };
+            });
+
+            setCustomers(enrichedCustomers || []);
         } catch (error) {
             console.error('Error fetching customers:', error);
         } finally {
@@ -40,7 +67,6 @@ export default function CustomersPage() {
             alert('Erro ao excluir cliente. Verifique se ele possui vendas vinculadas.');
         }
     };
-
 
 
     return (
@@ -74,7 +100,21 @@ export default function CustomersPage() {
                         <tbody className="bg-white divide-y divide-neutral-200">
                             {customers.map(c => (
                                 <tr key={c.id}>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">{c.name}</td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex flex-col">
+                                            <span className="text-sm font-medium text-neutral-900 flex items-center gap-2">
+                                                {c.name}
+                                                {c.isInactive && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-red-100 text-red-700" title="Mais de 90 dias sem compras">
+                                                        <AlertCircle size={10} /> Inativo
+                                                    </span>
+                                                )}
+                                            </span>
+                                            {c.lastSaleDate && (
+                                                <span className="text-xs text-neutral-500 mt-1">Últ. compra: {c.lastSaleDate.toLocaleDateString('pt-BR')}</span>
+                                            )}
+                                        </div>
+                                    </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <div className="flex items-center justify-between gap-4">
                                             <div className="flex flex-col">
@@ -125,8 +165,18 @@ export default function CustomersPage() {
                         <div key={c.id} className="p-4 space-y-3">
                             <div className="flex justify-between items-start">
                                 <div>
-                                    <h3 className="font-bold text-neutral-900">{c.name}</h3>
-                                    {c.email && <p className="text-xs text-neutral-500 mt-0.5">{c.email}</p>}
+                                    <h3 className="font-bold text-neutral-900 flex items-center flex-wrap gap-2">
+                                        {c.name}
+                                        {c.isInactive && (
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-red-100 text-red-700">
+                                                <AlertCircle size={10} /> Inativo
+                                            </span>
+                                        )}
+                                    </h3>
+                                    {c.lastSaleDate && (
+                                        <p className="text-xs text-neutral-500 mt-1">Últ. compra: {c.lastSaleDate.toLocaleDateString('pt-BR')}</p>
+                                    )}
+                                    {c.email && <p className="text-xs text-neutral-500 mt-1">{c.email}</p>}
                                     {c.phone && <p className="text-sm font-medium text-neutral-700 mt-1">{c.phone}</p>}
                                 </div>
                                 <div className="flex flex-col items-end gap-2">
@@ -167,3 +217,4 @@ export default function CustomersPage() {
         </div>
     );
 }
+

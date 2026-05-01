@@ -71,7 +71,7 @@ export function ProductList() {
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900">R$ {product.sale_price}</td>
                                 <td className="px-6 py-4 whitespace-nowrap flex justify-center">
                                     <div className="bg-white p-1 rounded border border-neutral-100">
-                                        <QRCode value={`/catalog?product=${product.id}`} size={32} />
+                                        <QRCode value={`/catalog/${product.id}`} size={32} />
                                     </div>
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">

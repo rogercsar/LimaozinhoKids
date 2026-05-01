@@ -12,7 +12,8 @@ export function EmployeeForm({ initialData, onSuccess }: { initialData?: any, on
         role: 'employee',
         admission_date: new Date().toISOString().split('T')[0],
         email: '',
-        phone: ''
+        phone: '',
+        commission_percentage: 0
     });
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -23,16 +24,20 @@ export function EmployeeForm({ initialData, onSuccess }: { initialData?: any, on
         e.preventDefault();
         setLoading(true);
         try {
+            const dataToSave = {
+                ...formData,
+                commission_percentage: formData.commission_percentage === '' ? 0 : parseFloat(formData.commission_percentage as any) || 0
+            };
             const { error } = await supabase
                 .from('profiles')
-                .insert([formData]);
+                .insert([dataToSave]);
 
             if (error) throw error;
             
             alert('Dados do funcionário salvos com sucesso!');
             if (onSuccess) onSuccess();
         } catch (error: any) {
-            alert('Erro ao salvar funcionário: ' + error.message);
+            alert('Erro ao salvar funcionário: ' + error.message + '\n\nDica: Se o erro for sobre a coluna "commission_percentage" não existir, lembre-se de rodar o comando SQL no Supabase conforme o plano!');
         } finally {
             setLoading(false);
         }
@@ -67,8 +72,15 @@ export function EmployeeForm({ initialData, onSuccess }: { initialData?: any, on
                     </select>
                 </div>
                 <div>
+                    <label className="block text-sm font-medium text-neutral-700">Comissão (%)</label>
+                    <div className="relative mt-1">
+                        <input type="number" step="0.01" name="commission_percentage" value={formData.commission_percentage} onChange={handleChange} className="block w-full rounded-md border border-neutral-300 p-2 pr-8" placeholder="Ex: 5" />
+                        <span className="absolute right-3 top-2.5 text-neutral-500 text-sm">%</span>
+                    </div>
+                </div>
+                <div className="md:col-span-2">
                     <label className="block text-sm font-medium text-neutral-700">Data de Admissão</label>
-                    <input type="date" required name="admission_date" value={formData.admission_date} onChange={handleChange} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" />
+                    <input type="date" required name="admission_date" value={formData.admission_date} onChange={handleChange} className="mt-1 block w-full md:w-1/2 rounded-md border border-neutral-300 p-2" />
                 </div>
             </div>
             <div className="flex justify-end pt-4">

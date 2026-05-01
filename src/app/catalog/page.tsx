@@ -44,7 +44,7 @@ export default function CatalogPage() {
                                 <span className="text-xs uppercase tracking-widest font-bold opacity-30">Sem Foto</span>
                             )}
                             <div className="absolute bottom-2 right-2 opacity-30 group-hover:opacity-100 transition-opacity bg-white/80 backdrop-blur-sm p-1 rounded-md shadow-sm">
-                                <QRCode value={`/catalog?product=${product.id}`} size={40} />
+                                <QRCode value={`/catalog/${product.id}`} size={40} />
                             </div>
                         </div>
                     </Link>

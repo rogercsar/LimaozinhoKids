@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Loader2, Save } from 'lucide-react';
 
@@ -17,8 +17,26 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
         notes: ''
     });
 
+    const parsePhoneToSizes = (phone: string) => {
+        const match = phone?.match(/Calcinha: (.*)cm \| Sutiã: (.*)cm/);
+        if (match) return { calcinha: match[1], sutia: match[2] };
+        return { calcinha: '', sutia: '' };
+    };
+
+    const [sizes, setSizes] = useState({ calcinha: '', sutia: '' });
+
+    useEffect(() => {
+        if (initialData?.phone) {
+            setSizes(parsePhoneToSizes(initialData.phone));
+        }
+    }, [initialData]);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+
+    const handleSizeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setSizes({ ...sizes, [e.target.name]: e.target.value });
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -28,6 +46,7 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
         try {
             const dataToSave = { 
                 ...formData,
+                phone: `Calcinha: ${sizes.calcinha || 'N/A'}cm | Sutiã: ${sizes.sutia || 'N/A'}cm`,
                 birth_date: formData.birth_date || null,
                 email: formData.email || null,
                 gender: formData.gender || null
@@ -46,7 +65,7 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
             if (onSuccess) onSuccess();
         } catch (error) {
             console.error('Error saving customer:', error);
-            alert('Erro ao salvar cliente. Verifique se o e-mail ou telefone já existem.');
+            alert('Erro ao salvar cliente. Verifique se o e-mail já existe.');
         } finally {
             setLoading(false);
         }
@@ -67,13 +86,31 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
                     <input type="email" name="email" value={formData.email} onChange={handleChange} className={inputClassName} />
                 </div>
                 <div>
-                    <label className="block text-sm font-medium text-neutral-700">Telefone</label>
-                    <input required name="phone" value={formData.phone} onChange={handleChange} className={inputClassName} />
-                </div>
-                <div>
-                    <label className="block text-sm font-medium text-neutral-700">WhatsApp</label>
+                    <label className="block text-sm font-medium text-neutral-700">WhatsApp / Telefone Real</label>
                     <input name="whatsapp" value={formData.whatsapp} onChange={handleChange} className={inputClassName} />
                 </div>
+                
+                {/* Numeração Section */}
+                <div className="md:col-span-2 p-4 bg-neutral-50 rounded-lg border border-neutral-200">
+                    <h3 className="text-sm font-bold text-neutral-900 mb-3">Numeração (em cm)</h3>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-xs font-medium text-neutral-700">Calcinha</label>
+                            <div className="relative mt-1">
+                                <input name="calcinha" value={sizes.calcinha} onChange={handleSizeChange} className={`pr-8 ${inputClassName}`} placeholder="Ex: 40" />
+                                <span className="absolute right-3 top-2.5 text-neutral-500 text-sm">cm</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-neutral-700">Sutiã</label>
+                            <div className="relative mt-1">
+                                <input name="sutia" value={sizes.sutia} onChange={handleSizeChange} className={`pr-8 ${inputClassName}`} placeholder="Ex: 42" />
+                                <span className="absolute right-3 top-2.5 text-neutral-500 text-sm">cm</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div>
                     <label className="block text-sm font-medium text-neutral-700">Data de Nascimento</label>
                     <input type="date" name="birth_date" value={formData.birth_date} onChange={handleChange} className={inputClassName} />
@@ -105,3 +142,4 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
         </form>
     );
 }
+
