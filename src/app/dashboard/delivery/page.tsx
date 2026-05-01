@@ -21,13 +21,13 @@ export default function DeliveryPage() {
     const handleEditClick = (delivery: any) => {
         setEditingId(delivery.id);
         setInitialFormData({
-            customer: delivery.customer,
+            customer: (delivery.customers as any)?.name || 'Cliente',
             address: delivery.address,
-            items: delivery.items,
-            driverName: delivery.driverName,
-            driverPhone: delivery.driverPhone,
-            driverPlate: delivery.driverPlate,
-            deliveryFee: delivery.deliveryFee || 0
+            items: delivery.notes || '',
+            driverName: delivery.driver_name || '',
+            driverPhone: delivery.driver_phone || '',
+            driverPlate: delivery.driver_plate || '',
+            deliveryFee: delivery.delivery_fee || 0
         });
         setIsFormOpen(true);
     };
@@ -79,7 +79,7 @@ export default function DeliveryPage() {
                                 </div>
                                 <div className="space-y-1">
                                     <div className="flex items-center gap-2">
-                                        <h3 className="font-bold text-lg text-neutral-900">{d.customer}</h3>
+                                        <h3 className="font-bold text-lg text-neutral-900">{(d as any).customers?.name || 'Cliente'}</h3>
                                         <span className={`text-xs px-2 py-0.5 rounded-full uppercase tracking-wide font-bold ${d.status === 'pending' ? 'bg-yellow-50 text-yellow-700 border border-yellow-200' :
                                             d.status === 'shipping' ? 'bg-blue-50 text-blue-700 border border-blue-200' :
                                                 'bg-green-50 text-green-700 border border-green-200'
@@ -91,11 +91,11 @@ export default function DeliveryPage() {
                                         <MapPin size={14} className="text-neutral-400" /> {d.address}
                                     </p>
                                     <p className="text-sm text-neutral-600 bg-neutral-50 inline-block px-2 py-1 rounded border border-neutral-100">
-                                        📦 {d.items}
+                                        📦 {d.notes}
                                     </p>
-                                    {d.deliveryFee ? (
+                                    {d.delivery_fee ? (
                                         <p className="text-xs text-blue-600 font-medium">
-                                            + R$ {d.deliveryFee.toFixed(2)} Taxa
+                                            + R$ {d.delivery_fee.toFixed(2)} Taxa
                                         </p>
                                     ) : null}
                                 </div>
@@ -113,19 +113,19 @@ export default function DeliveryPage() {
                                     <div className="space-y-1">
                                         <p className="text-xs text-neutral-400 font-medium uppercase tracking-wider">Entregador</p>
                                         <div className="text-sm font-medium text-neutral-800">
-                                            {d.driverName || 'Não atribuído'}
+                                            {d.driver_name || 'Não atribuído'}
                                         </div>
-                                        {d.driverPhone && (
+                                        {d.driver_phone && (
                                             <div className="text-xs text-neutral-500 flex items-center gap-1">
-                                                <Phone size={10} /> {d.driverPhone}
+                                                <Phone size={10} /> {d.driver_phone}
                                             </div>
                                         )}
                                     </div>
-                                    {(d.driverPlate) && (
+                                    {(d.driver_plate) && (
                                         <div className="space-y-1">
                                             <p className="text-xs text-neutral-400 font-medium uppercase tracking-wider">Veículo</p>
                                             <div className="text-sm font-medium text-neutral-800 flex items-center gap-1">
-                                                <Car size={14} /> {d.driverPlate}
+                                                <Car size={14} /> {d.driver_plate}
                                             </div>
                                         </div>
                                     )}

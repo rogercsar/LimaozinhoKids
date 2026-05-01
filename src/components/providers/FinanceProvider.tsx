@@ -61,9 +61,19 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
 
     const addTransaction = async (data: Omit<Transaction, 'id'>) => {
         try {
+            // Merge customer and payment info into description if they exist
+            const enhancedDescription = `${data.description}${data.customerName ? ` - ${data.customerName}` : ''}${data.paymentMethod ? ` (${data.paymentMethod})` : ''}`;
+
             const { data: newTransaction, error } = await supabase
                 .from('financial_transactions')
-                .insert([data])
+                .insert([{
+                    description: enhancedDescription,
+                    amount: data.amount,
+                    type: data.type,
+                    category: data.category,
+                    date: data.date,
+                    status: data.status
+                }])
                 .select()
                 .single();
 
@@ -71,9 +81,10 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
             if (newTransaction) setTransactions(prev => [newTransaction, ...prev]);
         } catch (error) {
             console.error('Error adding transaction:', error);
-            alert('Erro ao salvar transação financeira.');
+            alert('Erro ao salvar transação financeira. Verifique o console para mais detalhes.');
         }
     };
+
 
     const updateTransactionStatus = async (id: string, status: 'paid' | 'pending') => {
         try {

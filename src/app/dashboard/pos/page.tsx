@@ -227,15 +227,17 @@ export default function POSPage() {
             // 3. Register Delivery if needed
             if (deliveryMethod === 'delivery' && deliveryDetails) {
                 await addDelivery({
-                    customer: deliveryDetails.customer,
+                    sale_id: sale.id,
+                    customer_id: customerId || null,
                     address: deliveryDetails.address,
-                    items: deliveryDetails.items,
-                    driverName: deliveryDetails.driverName,
-                    driverPhone: deliveryDetails.driverPhone,
-                    driverPlate: deliveryDetails.driverPlate,
-                    deliveryFee: deliveryDetails.deliveryFee
+                    notes: deliveryDetails.items, // Saving products list in notes
+                    driver_name: deliveryDetails.driverName,
+                    driver_phone: deliveryDetails.driverPhone,
+                    driver_plate: deliveryDetails.driverPlate,
+                    delivery_fee: deliveryDetails.deliveryFee
                 });
             }
+
 
             // 4. Register Financial Transaction
             const installmentData = paymentMethod === 'credito' ? Array.from({ length: installments }).map((_, i) => ({
@@ -246,7 +248,7 @@ export default function POSPage() {
             })) : undefined;
 
             await addTransaction({
-                description: `Venda ${saleSource === 'loja' ? 'balcão' : 'origem: ' + saleSource} - ${selectedCustomer}${paymentMethod === 'credito' ? ` (${installments}x)` : ''}`,
+                description: `Venda ${saleSource === 'loja' ? 'balcão' : 'origem: ' + saleSource}`,
                 amount: total,
                 type: 'income',
                 category: 'Vendas',
@@ -254,7 +256,6 @@ export default function POSPage() {
                 date: new Date().toISOString().split('T')[0],
                 customerName: selectedCustomer,
                 paymentMethod,
-                installments: installmentData,
             });
 
             // 5. Prepare Receipt Data
