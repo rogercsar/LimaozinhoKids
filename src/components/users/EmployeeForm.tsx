@@ -1,5 +1,7 @@
 'use client';
 import { useState } from 'react';
+import { supabase } from '@/lib/supabase';
+
 import { Loader2, Save } from 'lucide-react';
 
 export function EmployeeForm({ initialData, onSuccess }: { initialData?: any, onSuccess?: () => void }) {
@@ -8,7 +10,7 @@ export function EmployeeForm({ initialData, onSuccess }: { initialData?: any, on
         full_name: '',
         cpf: '',
         role: 'employee',
-        admission_date: '',
+        admission_date: new Date().toISOString().split('T')[0],
         email: '',
         phone: ''
     });
@@ -20,13 +22,22 @@ export function EmployeeForm({ initialData, onSuccess }: { initialData?: any, on
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-        // Mock save
-        setTimeout(() => {
-            alert('Dados do funcionário salvos!');
-            setLoading(false);
+        try {
+            const { error } = await supabase
+                .from('profiles')
+                .insert([formData]);
+
+            if (error) throw error;
+            
+            alert('Dados do funcionário salvos com sucesso!');
             if (onSuccess) onSuccess();
-        }, 1000);
+        } catch (error: any) {
+            alert('Erro ao salvar funcionário: ' + error.message);
+        } finally {
+            setLoading(false);
+        }
     };
+
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">

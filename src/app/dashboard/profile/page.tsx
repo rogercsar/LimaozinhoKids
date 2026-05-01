@@ -16,8 +16,10 @@ export default function ProfilePage() {
         email: '',
         phone: '',
         document: '',
-        avatar_url: ''
+        avatar_url: '',
+        admission_date: ''
     });
+
 
     const [initialProfile, setInitialProfile] = useState<any>(null);
 
@@ -49,8 +51,10 @@ export default function ProfilePage() {
                     email: data.email || user?.email || '',
                     phone: data.phone || '',
                     document: data.cpf || '',
-                    avatar_url: data.avatar_url || ''
+                    avatar_url: data.avatar_url || '',
+                    admission_date: data.admission_date || ''
                 };
+
                 setProfile(fetchedProfile);
                 setInitialProfile(fetchedProfile);
             }
@@ -73,11 +77,12 @@ export default function ProfilePage() {
             const { error } = await supabase
                 .from('profiles')
                 .update({
-                    full_name: profile.name,
                     phone: profile.phone,
                     cpf: profile.document,
-                    avatar_url: profile.avatar_url
+                    avatar_url: profile.avatar_url,
+                    admission_date: profile.admission_date
                 })
+
                 .eq('id', user?.id);
 
 
@@ -254,7 +259,18 @@ export default function ProfilePage() {
                                         />
                                     </div>
                                 </div>
+                                <div className="space-y-1">
+                                    <label className="text-sm font-medium text-neutral-700">Data de Admissão</label>
+                                    <input 
+                                        type="date" 
+                                        disabled={!isEditing}
+                                        value={profile.admission_date}
+                                        onChange={(e) => setProfile({...profile, admission_date: e.target.value})}
+                                        className="w-full px-4 py-2 border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 focus:outline-none disabled:bg-neutral-50 disabled:text-neutral-500" 
+                                    />
+                                </div>
                             </div>
+
                             
                             {isEditing && (
                                 <div className="pt-4 flex justify-end gap-3 border-t border-neutral-100">

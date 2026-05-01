@@ -76,8 +76,9 @@ export default function UsersPage() {
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">
-                                        {user.admission_date}
+                                        {user.admission_date ? new Date(user.admission_date).toLocaleDateString('pt-BR') : 'Não informada'}
                                     </td>
+
                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                         <button className="text-red-600 hover:text-red-900"><Trash2 size={18} /></button>
                                     </td>
@@ -105,8 +106,9 @@ export default function UsersPage() {
                                 </span>
                             </div>
                             <div className="flex justify-between items-center text-sm text-neutral-500">
-                                <span>Admissão: {user.admission_date}</span>
+                                <span>Admissão: {user.admission_date ? new Date(user.admission_date).toLocaleDateString('pt-BR') : 'Não informada'}</span>
                                 <button className="text-red-600 hover:text-red-900 flex items-center gap-1">
+
                                     <Trash2 size={16} /> Excluir
                                 </button>
                             </div>
