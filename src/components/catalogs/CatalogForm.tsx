@@ -34,7 +34,7 @@ export function CatalogForm({ initialData }: { initialData?: any }) {
             // Create local preview
             const reader = new FileReader();
             reader.onloadend = () => {
-                setFormData(prev => ({ ...prev, theme_image_url: reader.result as string }));
+                setFormData((prev: any) => ({ ...prev, theme_image_url: reader.result as string }));
             };
             reader.readAsDataURL(file);
         }
@@ -43,7 +43,7 @@ export function CatalogForm({ initialData }: { initialData?: any }) {
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         const { name, value } = e.target;
         
-        setFormData(prev => {
+        setFormData((prev: any) => {
             const updates: any = { [name]: value };
             
             // Auto generate slug if typing name and no slug exists or editing a new one
@@ -56,7 +56,7 @@ export function CatalogForm({ initialData }: { initialData?: any }) {
     };
 
     const toggleProduct = (productId: string) => {
-        setFormData(prev => {
+        setFormData((prev: any) => {
             const currentIds = prev.product_ids || [];
             if (currentIds.includes(productId)) {
                 return { ...prev, product_ids: currentIds.filter(id => id !== productId) };
@@ -147,7 +147,7 @@ export function CatalogForm({ initialData }: { initialData?: any }) {
                                 <img src={formData.theme_image_url} alt="Capa do Catálogo" className="w-full h-full object-cover rounded-md border border-neutral-200" />
                                 <button
                                     type="button"
-                                    onClick={() => { setFormData(prev => ({ ...prev, theme_image_url: '' })); setImageFile(null); }}
+                                    onClick={() => { setFormData((prev: any) => ({ ...prev, theme_image_url: '' })); setImageFile(null); }}
                                     className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-sm"
                                 >
                                     <X size={16} />
