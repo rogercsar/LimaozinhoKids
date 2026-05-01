@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Edit, Trash2 } from 'lucide-react';
+import { Edit, Trash2, Eye } from 'lucide-react';
+
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import QRCode from 'react-qr-code';
@@ -66,7 +67,7 @@ export function ProductList() {
                                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">{product.name}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{product.category}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{product.size}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900 font-bold">{product.stock_quantity}</td>
+                                <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900 font-bold">{product.quantity}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900">R$ {product.sale_price}</td>
                                 <td className="px-6 py-4 whitespace-nowrap flex justify-center">
                                     <div className="bg-white p-1 rounded border border-neutral-100">
@@ -74,9 +75,16 @@ export function ProductList() {
                                     </div>
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                    <div className="flex justify-end gap-2">
-                                        <Link href={`/dashboard/inventory/${product.id}`} className="text-blue-600 hover:text-blue-900"><Edit size={18} /></Link>
-                                        <button onClick={() => handleDelete(product.id)} className="text-red-600 hover:text-red-900"><Trash2 size={18} /></button>
+                                    <div className="flex justify-end gap-2 items-center">
+                                        <Link href={`/dashboard/inventory/${product.id}`} title="Ver Detalhes" className="text-blue-600 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg transition-colors">
+                                            <Eye size={16} />
+                                        </Link>
+                                        <Link href={`/dashboard/inventory/new?id=${product.id}`} title="Editar" className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors">
+                                            <Edit size={16} />
+                                        </Link>
+                                        <button onClick={() => handleDelete(product.id)} title="Excluir" className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors">
+                                            <Trash2 size={16} />
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -95,8 +103,15 @@ export function ProductList() {
                                 <p className="text-sm text-neutral-500">{product.category} • Tam: {product.size}</p>
                             </div>
                             <div className="flex gap-2">
-                                <Link href={`/dashboard/inventory/${product.id}`} className="p-2 bg-blue-50 text-blue-600 rounded-full hover:bg-blue-100"><Edit size={16} /></Link>
-                                <button onClick={() => handleDelete(product.id)} className="p-2 bg-red-50 text-red-600 rounded-full hover:bg-red-100"><Trash2 size={16} /></button>
+                                <Link href={`/dashboard/inventory/${product.id}`} className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100">
+                                    <Eye size={16} />
+                                </Link>
+                                <Link href={`/dashboard/inventory/new?id=${product.id}`} className="p-2 bg-neutral-100 text-neutral-600 rounded-lg hover:bg-neutral-200">
+                                    <Edit size={16} />
+                                </Link>
+                                <button onClick={() => handleDelete(product.id)} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100">
+                                    <Trash2 size={16} />
+                                </button>
                             </div>
                         </div>
 
@@ -107,12 +122,13 @@ export function ProductList() {
                             </div>
                             <div className="text-right">
                                 <p className="text-xs text-neutral-500 uppercase font-bold">Estoque</p>
-                                <p className="font-bold text-neutral-900">{product.stock_quantity}</p>
+                                <p className="font-bold text-neutral-900">{product.quantity}</p>
                             </div>
                         </div>
                     </div>
                 ))}
             </div>
+
             {products.length === 0 && <div className="p-6 text-center text-neutral-500">Nenhum produto cadastrado.</div>}
         </div>
     );
