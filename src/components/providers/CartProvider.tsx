@@ -5,7 +5,7 @@ interface Product {
     id: string;
     name: string;
     sale_price: number;
-    // add other fields as needed
+    image_url?: string;
 }
 
 interface CartContextType {
