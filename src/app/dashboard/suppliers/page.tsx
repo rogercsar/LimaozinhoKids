@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Truck, Plus, Phone, Mail, MessageCircle, Building2, Trash2, Edit } from 'lucide-react';
+import { Truck, Plus, Phone, Mail, MessageCircle, Building2, Trash2, Edit, Eye } from 'lucide-react';
+
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 
@@ -106,11 +107,14 @@ export default function SuppliersPage() {
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                         <div className="flex justify-end gap-2 items-center">
-                                            <Link href={`/dashboard/suppliers/${s.id}`} className="text-xs font-bold text-blue-600 hover:underline mr-2">Ver Detalhes</Link>
+                                            <Link href={`/dashboard/suppliers/${s.id}`} title="Ver Detalhes" className="text-blue-600 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg transition-colors">
+                                                <Eye size={16} />
+                                            </Link>
                                             <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
                                             <button onClick={() => handleDelete(s.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
                                         </div>
                                     </td>
+
                                 </tr>
                             ))}
                         </tbody>
@@ -133,11 +137,14 @@ export default function SuppliersPage() {
                                 </div>
                                 <div className="flex flex-col items-end gap-2">
                                     <div className="flex gap-2">
+                                        <Link href={`/dashboard/suppliers/${s.id}`} title="Ver Detalhes" className="text-blue-600 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg transition-colors">
+                                            <Eye size={16} />
+                                        </Link>
                                         <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
                                         <button onClick={() => handleDelete(s.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
                                     </div>
-                                    <Link href={`/dashboard/suppliers/${s.id}`} className="text-xs font-bold text-blue-600 hover:underline">Ver Detalhes</Link>
                                 </div>
+
                             </div>
                             
                             <div className="grid grid-cols-2 gap-2 pt-2">
