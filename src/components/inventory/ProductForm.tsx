@@ -2,7 +2,8 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import { Loader2, Save, Plus, ImagePlus, X } from 'lucide-react';
+import { Loader2, Save, Plus, ImagePlus, X, ArrowLeft } from 'lucide-react';
+
 import { SupplierModal } from '@/components/suppliers/SupplierModal';
 
 interface ProductFormProps {
@@ -138,7 +139,18 @@ export function ProductForm({ initialData }: ProductFormProps) {
     return (
         <>
             <form onSubmit={handleSubmit} className="bg-white p-6 rounded-md shadow-sm border border-neutral-200 space-y-4 max-w-2xl mx-auto">
-                <h2 className="text-lg font-semibold mb-4">{initialData ? 'Editar Produto' : 'Novo Produto'}</h2>
+                <div className="flex items-center gap-3 mb-4">
+                    <button 
+                        type="button" 
+                        onClick={() => router.back()} 
+                        className="p-1.5 hover:bg-neutral-100 rounded-full transition-colors"
+                        title="Voltar"
+                    >
+                        <ArrowLeft size={20} className="text-neutral-600" />
+                    </button>
+                    <h2 className="text-lg font-semibold">{initialData ? 'Editar Produto' : 'Novo Produto'}</h2>
+                </div>
+
 
                 <div className="mb-6 flex flex-col items-center justify-center p-6 border-2 border-dashed border-neutral-300 rounded-lg bg-neutral-50 hover:bg-neutral-100 transition-colors relative">
                     {formData.image_url ? (
@@ -243,14 +255,21 @@ export function ProductForm({ initialData }: ProductFormProps) {
                     </div>
                 </div>
 
-                <div className="pt-4 flex justify-end">
+                <div className="pt-4 flex justify-end gap-3">
+                    <button
+                        type="button"
+                        onClick={() => router.back()}
+                        className="px-4 py-2 text-neutral-600 hover:bg-neutral-100 rounded-md transition-colors"
+                    >
+                        Cancelar
+                    </button>
                     <button
                         type="submit"
                         disabled={loading}
                         className="flex items-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md hover:bg-neutral-800 disabled:opacity-50"
                     >
                         {loading ? <Loader2 className="animate-spin" /> : <Save size={18} />}
-                        Salvar Produto
+                        {initialData?.id ? 'Salvar Alterações' : 'Salvar Produto'}
                     </button>
                 </div>
             </form>
