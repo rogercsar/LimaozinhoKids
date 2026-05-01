@@ -58,45 +58,101 @@ export default function SuppliersPage() {
                 </Link>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {suppliers.map(s => (
-                    <div key={s.id} className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm hover:shadow-md transition-shadow">
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="p-2 bg-neutral-100 rounded-lg">
-                                <Truck className="w-5 h-5 text-neutral-700" />
-                            </div>
-                            <h3 className="font-bold text-neutral-900">{s.name}</h3>
-                        </div>
-                        <div className="space-y-1.5 text-sm text-neutral-600">
-                            <p className="flex items-center gap-1.5"><Building2 size={14} className="text-neutral-400 shrink-0" /> <strong className="font-medium">CNPJ:</strong> {s.cnpj}</p>
-                            <p className="flex items-center gap-1.5 font-medium text-neutral-900 mt-2">{s.contact}</p>
-                            {s.phone && <p className="text-xs text-neutral-500">{s.phone}</p>}
-                            {s.email && <p className="text-xs text-neutral-500">{s.email}</p>}
-                        </div>
+            <div className="bg-white rounded-md border border-neutral-200 overflow-hidden">
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
+                    <table className="min-w-full divide-y divide-neutral-200">
+                        <thead className="bg-neutral-50">
+                            <tr>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Fornecedor</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">CNPJ</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Contato</th>
+                                <th className="px-6 py-3 text-right text-xs font-medium text-neutral-500 uppercase tracking-wider">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-neutral-200">
+                            {suppliers.map(s => (
+                                <tr key={s.id}>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 bg-neutral-100 rounded-lg">
+                                                <Truck className="w-4 h-4 text-neutral-700" />
+                                            </div>
+                                            <div className="text-sm font-medium text-neutral-900">{s.name}</div>
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">
+                                        {s.cnpj || '-'}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center justify-between gap-4">
+                                            <div className="flex flex-col">
+                                                {s.phone && <span className="text-sm font-medium text-neutral-900">{s.phone}</span>}
+                                                {s.email && <span className="text-xs text-neutral-500">{s.email}</span>}
+                                            </div>
+                                            <div className="flex items-center gap-1.5">
+                                                {s.phone && (
+                                                    <a href={`tel:${s.phone}`} title="Ligar" className="p-1.5 bg-neutral-100 text-neutral-600 rounded-md hover:bg-neutral-200 transition-colors">
+                                                        <Phone size={14} />
+                                                    </a>
+                                                )}
+                                                {s.phone && (
+                                                    <a href={`https://wa.me/55${s.phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" title="WhatsApp" className="p-1.5 bg-green-100 text-green-700 rounded-md hover:bg-green-200 transition-colors">
+                                                        <MessageCircle size={14} />
+                                                    </a>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                        <div className="flex justify-end gap-2 items-center">
+                                            <Link href={`/dashboard/suppliers/${s.id}`} className="text-xs font-bold text-blue-600 hover:underline mr-2">Ver Detalhes</Link>
+                                            <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
+                                            <button onClick={() => handleDelete(s.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
 
-                        <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-neutral-100">
-                            <a href={`tel:${s.phone}`} className="flex items-center justify-center gap-1.5 py-2 bg-neutral-100 text-neutral-700 rounded-lg text-xs font-bold hover:bg-neutral-200 transition-colors">
-                                <Phone size={14} /> Ligar
-                            </a>
-                            <a href={`https://wa.me/55${s.phone?.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 py-2 bg-green-100 text-green-700 rounded-lg text-xs font-bold hover:bg-green-200 transition-colors">
-                                <MessageCircle size={14} /> WhatsApp
-                            </a>
-                            <a href={`mailto:${s.email || ''}`} className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-colors ${s.email ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' : 'bg-neutral-50 text-neutral-400 cursor-not-allowed'}`} onClick={(e) => !s.email && e.preventDefault()}>
-                                <Mail size={14} /> E-mail
-                            </a>
-                        </div>
-                        
-                        <div className="mt-4 flex justify-between items-center pt-4 border-t border-neutral-100">
-                            <div className="flex gap-2">
-                                <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={14} /></button>
-                                <button onClick={() => handleDelete(s.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={14} /></button>
+                {/* Mobile Cards */}
+                <div className="md:hidden grid grid-cols-1 divide-y divide-neutral-200">
+                    {suppliers.map(s => (
+                        <div key={s.id} className="p-4 space-y-3">
+                            <div className="flex justify-between items-start">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-neutral-100 rounded-lg">
+                                        <Truck className="w-4 h-4 text-neutral-700" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-neutral-900">{s.name}</h3>
+                                        {s.cnpj && <p className="text-xs text-neutral-500">CNPJ: {s.cnpj}</p>}
+                                    </div>
+                                </div>
+                                <div className="flex flex-col items-end gap-2">
+                                    <div className="flex gap-2">
+                                        <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
+                                        <button onClick={() => handleDelete(s.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
+                                    </div>
+                                    <Link href={`/dashboard/suppliers/${s.id}`} className="text-xs font-bold text-blue-600 hover:underline">Ver Detalhes</Link>
+                                </div>
                             </div>
-                            <button className="text-xs font-bold text-blue-600 hover:underline">Ver Detalhes</button>
+                            
+                            <div className="grid grid-cols-2 gap-2 pt-2">
+                                <a href={`tel:${s.phone}`} className="flex items-center justify-center gap-1.5 py-2 bg-neutral-100 text-neutral-700 rounded-lg text-xs font-bold hover:bg-neutral-200 transition-colors">
+                                    <Phone size={14} /> Ligar
+                                </a>
+                                <a href={`https://wa.me/55${s.phone?.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 py-2 bg-green-100 text-green-700 rounded-lg text-xs font-bold hover:bg-green-200 transition-colors">
+                                    <MessageCircle size={14} /> WhatsApp
+                                </a>
+                            </div>
                         </div>
-
-                    </div>
-                ))}
+                    ))}
+                </div>
             </div>
+
         </div>
     );
 }

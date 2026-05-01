@@ -101,10 +101,12 @@ export default function CustomersPage() {
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{c.address}</td>
                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                        <div className="flex justify-end gap-2">
+                                        <div className="flex justify-end gap-2 items-center">
+                                            <Link href={`/dashboard/customers/${c.id}`} className="text-xs font-bold text-blue-600 hover:underline mr-2">Ver Detalhes</Link>
                                             <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
                                             <button onClick={() => handleDelete(c.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
                                         </div>
+
                                     </td>
 
                                 </tr>
@@ -123,10 +125,14 @@ export default function CustomersPage() {
                                     {c.email && <p className="text-xs text-neutral-500 mt-0.5">{c.email}</p>}
                                     {c.phone && <p className="text-sm font-medium text-neutral-700 mt-1">{c.phone}</p>}
                                 </div>
-                                <div className="flex gap-2">
-                                    <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
-                                    <button onClick={() => handleDelete(c.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
+                                <div className="flex flex-col items-end gap-2">
+                                    <div className="flex gap-2">
+                                        <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
+                                        <button onClick={() => handleDelete(c.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
+                                    </div>
+                                    <Link href={`/dashboard/customers/${c.id}`} className="text-xs font-bold text-blue-600 hover:underline">Ver Detalhes</Link>
                                 </div>
+
 
                             </div>
                             
