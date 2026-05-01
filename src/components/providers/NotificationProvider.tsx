@@ -68,16 +68,15 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             try {
                 const { data: lowStock } = await supabase
                     .from('products')
-                    .select('name, stock_quantity')
-                    .lte('stock_quantity', 5);
+                    .select('name, quantity')
+                    .lte('quantity', 5);
 
                 if (lowStock) {
                     lowStock.forEach((p: any) => {
-
                         newNotifications.push({
                             id: `stock-${p.name}`,
                             title: 'Estoque Crítico',
-                            message: `O produto "${p.name}" está com apenas ${p.stock_quantity} unidades em estoque.`,
+                            message: `O produto "${p.name}" está com apenas ${p.quantity} unidades em estoque.`,
                             type: 'alert',
                             date: new Date().toISOString(),
                             read: false,
@@ -88,6 +87,41 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             } catch (err) {
                 console.error('Error checking stock notifications:', err);
             }
+
+            // 3. Check Customer Birthdays
+            try {
+                const today = new Date();
+                const { data: birthdays } = await supabase
+                    .from('customers')
+                    .select('name, birth_date')
+                    .not('birth_date', 'is', null);
+
+                if (birthdays) {
+                    birthdays.forEach((c: any) => {
+                        const bDate = new Date(c.birth_date);
+                        // Ajuste de fuso horário para comparação de data
+                        const bDay = bDate.getUTCDate();
+                        const bMonth = bDate.getUTCMonth();
+                        const tDay = today.getDate();
+                        const tMonth = today.getMonth();
+
+                        if (bDay === tDay && bMonth === tMonth) {
+                            newNotifications.push({
+                                id: `birthday-${c.name}`,
+                                title: 'Aniversário do Dia! 🎂',
+                                message: `Hoje é aniversário de "${c.name}". Que tal enviar uma mensagem especial?`,
+                                type: 'info',
+                                date: new Date().toISOString(),
+                                read: false,
+                                actionUrl: '/dashboard/customers'
+                            });
+                        }
+                    });
+                }
+            } catch (err) {
+                console.error('Error checking birthday notifications:', err);
+            }
+
 
             setNotifications(prev => {
                 const existingIds = prev.map(n => n.id);
