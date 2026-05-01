@@ -214,9 +214,9 @@ export default function POSPage() {
                 sale_id: sale.id,
                 product_id: item.id,
                 quantity: item.quantity,
-                unit_price: item.sale_price,
-                total_price: item.sale_price * item.quantity
+                unit_price: item.sale_price
             }));
+
 
             const { error: itemsError } = await supabase
                 .from('sale_items')
