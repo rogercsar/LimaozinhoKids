@@ -19,7 +19,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const { user, isLoading } = useAuth();
     const router = useRouter();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const [profileName, setProfileName] = useState<string>('');
+    const [profile, setProfile] = useState<{name: string, avatar: string}>({ name: '', avatar: '' });
 
     useEffect(() => {
         if (!isLoading && !user) {
@@ -30,14 +30,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             const fetchProfile = async () => {
                 const { data } = await supabase
                     .from('profiles')
-                    .select('full_name')
+                    .select('full_name, avatar_url')
                     .eq('id', user.id)
                     .single();
-                if (data?.full_name) setProfileName(data.full_name);
+                if (data) {
+                    setProfile({
+                        name: data.full_name || '',
+                        avatar: data.avatar_url || ''
+                    });
+                }
             };
             fetchProfile();
         }
     }, [user, isLoading, router]);
+
+
 
 
     if (isLoading) {
@@ -81,13 +88,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                             {/* Desktop Header / Top Bar */}
                             <div className="hidden md:flex h-16 bg-white border-b border-neutral-200 items-center justify-end px-8 sticky top-0 z-10 gap-4">
                                 <div className="text-sm text-neutral-500 mr-auto">
-                                    Bem-vindo(a), <span className="font-bold text-neutral-900">{profileName || user.email}</span>
+                                    Bem-vindo(a), <span className="font-bold text-neutral-900">{profile.name || user.email}</span>
                                 </div>
-
                                 <NotificationCenter />
-                                <Link href="/dashboard/profile" className="h-8 w-8 bg-neutral-900 rounded-full flex items-center justify-center text-white font-bold text-sm hover:ring-2 hover:ring-neutral-300 hover:ring-offset-2 transition-all cursor-pointer">
-                                    {user.email?.[0].toUpperCase()}
+                                <Link href="/dashboard/profile" className="h-8 w-8 bg-neutral-900 rounded-full flex items-center justify-center text-white font-bold text-sm hover:ring-2 hover:ring-neutral-300 hover:ring-offset-2 transition-all cursor-pointer overflow-hidden">
+                                    {profile.avatar ? (
+                                        <img src={profile.avatar} alt="Profile" className="w-full h-full object-cover" />
+                                    ) : (
+                                        (profile.name?.[0] || user.email?.[0] || 'A').toUpperCase()
+                                    )}
                                 </Link>
+
                             </div>
 
                             <div className="pt-24 md:pt-8 p-4 md:p-8 overflow-x-hidden">
