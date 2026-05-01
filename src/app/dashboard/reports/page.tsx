@@ -108,7 +108,7 @@ export default function ReportsPage() {
             }
 
             // Flatten nested objects (like customers.name) and map to friendly Portuguese keys
-            const flattenedData = data.map(item => {
+            const flattenedData = data.map((item: any) => {
                 const flatObj: any = {};
                 for (const [key, value] of Object.entries(item)) {
                     if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -162,7 +162,7 @@ export default function ReportsPage() {
             });
 
             const headers = Object.keys(flattenedData[0]).join(',');
-            const rows = flattenedData.map(obj => Object.values(obj).map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+            const rows = flattenedData.map((obj: any) => Object.values(obj).map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
             const csv = `${headers}\n${rows}`;
             
             // Add BOM for Excel UTF-8 support
@@ -183,7 +183,7 @@ export default function ReportsPage() {
         }
     };
 
-    const filteredReports = ALL_REPORTS.filter(r =>
+    const filteredReports = ALL_REPORTS.filter((r: Report) =>
         (selectedCategory === 'Todos' || r.category === selectedCategory) &&
         (r.title.toLowerCase().includes(searchTerm.toLowerCase()) || r.description.toLowerCase().includes(searchTerm.toLowerCase()))
     );
@@ -196,6 +196,8 @@ export default function ReportsPage() {
         { label: 'Clientes', value: 'Clientes', icon: Users },
         { label: 'Operacional', value: 'Operacional', icon: Activity },
     ];
+
+    const uniqueCategories = ['Todos', ...Array.from(new Set(ALL_REPORTS.map((r: Report) => r.category).filter(Boolean)))];
 
     return (
         <div className="space-y-6">
@@ -232,7 +234,7 @@ export default function ReportsPage() {
                         value={selectedCategory}
                         onChange={(e) => setSelectedCategory(e.target.value as ReportCategory | 'Todos')}
                     >
-                        {categories.map(cat => (
+                        {categories.map((cat: any) => (
                             <option key={cat.value} value={cat.value}>{cat.label}</option>
                         ))}
                     </select>
@@ -263,7 +265,7 @@ export default function ReportsPage() {
                         value={selectedCategory}
                         onChange={(e) => setSelectedCategory(e.target.value as ReportCategory | 'Todos')}
                     >
-                        {categories.map(cat => (
+                        {categories.map((cat: any) => (
                             <option key={cat.value} value={cat.value}>{cat.label}</option>
                         ))}
                     </select>
@@ -286,7 +288,7 @@ export default function ReportsPage() {
             <div className="md:grid md:gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {/* Mobile: Seamless List Container */}
                 <div className="md:hidden bg-white rounded-xl border border-neutral-200 divide-y divide-neutral-100 overflow-hidden">
-                    {filteredReports.map(report => (
+                    {filteredReports.map((report: Report) => (
                         <div
                             key={report.id}
                             onClick={() => setSelectedReport(report)}
@@ -311,7 +313,7 @@ export default function ReportsPage() {
                 </div>
 
                 {/* Desktop: Cards */}
-                {filteredReports.map(report => (
+                {filteredReports.map((report: Report) => (
                     <div
                         key={`desktop-${report.id}`}
                         onClick={() => setSelectedReport(report)}
