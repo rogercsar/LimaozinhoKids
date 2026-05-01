@@ -225,24 +225,40 @@ export default function POSPage() {
             if (itemsError) throw itemsError;
 
             // 2.1 Update Inventory (Decrement Stock)
+            console.log('POS: Starting stock reduction for cart:', cart.map(i => ({ id: i.id, qty: i.quantity })));
+            
             const stockUpdates = cart.map(async (item) => {
-                // Fetch current quantity to be safe (or use RPC if available, but simple update is fine here)
-                const { data: currentProduct } = await supabase
+                const { data: currentProduct, error: fetchError } = await supabase
                     .from('products')
                     .select('quantity')
                     .eq('id', item.id)
                     .single();
                 
+                if (fetchError) {
+                    console.error(`POS: Error fetching current stock for product ${item.id}:`, fetchError);
+                    return;
+                }
+
                 if (currentProduct) {
                     const newQuantity = Math.max(0, currentProduct.quantity - item.quantity);
-                    await supabase
+                    console.log(`POS: Updating product ${item.id} stock from ${currentProduct.quantity} to ${newQuantity}`);
+                    
+                    const { error: updateError } = await supabase
                         .from('products')
                         .update({ quantity: newQuantity })
                         .eq('id', item.id);
+                    
+                    if (updateError) {
+                        console.error(`POS: Error updating stock for product ${item.id}:`, updateError);
+                    }
+                } else {
+                    console.warn(`POS: Product ${item.id} not found for stock reduction.`);
                 }
             });
 
             await Promise.all(stockUpdates);
+            console.log('POS: Stock reduction completed.');
+
 
             // 3. Register Delivery if needed
             if (deliveryMethod === 'delivery' && deliveryDetails) {
