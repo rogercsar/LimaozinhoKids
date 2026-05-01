@@ -26,11 +26,19 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
         setLoading(true);
 
         try {
+            const dataToSave = { 
+                ...formData,
+                birth_date: formData.birth_date || null,
+                email: formData.email || null,
+                gender: formData.gender || null
+            };
+
             const { data, error } = await supabase
                 .from('customers')
-                .insert([formData])
+                .insert([dataToSave])
                 .select()
                 .single();
+
 
             if (error) throw error;
 
