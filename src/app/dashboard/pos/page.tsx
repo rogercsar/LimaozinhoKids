@@ -11,8 +11,9 @@ interface Product {
     id: string;
     name: string;
     sale_price: number;
-    stock_quantity: number;
+    quantity: number;
     barcode: string;
+
     image_url?: string;
 }
 
@@ -58,7 +59,8 @@ export default function POSPage() {
                 const { data: productsData, error: productsError } = await supabase
                     .from('products')
                     .select('*')
-                    .gt('stock_quantity', 0);
+                    .gt('quantity', 0);
+
                 
                 if (productsError) throw productsError;
                 if (productsData) setProducts(productsData);
@@ -242,7 +244,8 @@ export default function POSPage() {
             setSaleSource('loja');
 
             // Refresh products to show updated stock
-            const { data: updatedProducts } = await supabase.from('products').select('*').gt('stock_quantity', 0);
+            const { data: updatedProducts } = await supabase.from('products').select('*').gt('quantity', 0);
+
             if (updatedProducts) setProducts(updatedProducts);
 
         } catch (error) {
@@ -287,9 +290,10 @@ export default function POSPage() {
                 id: p.id,
                 name: p.name,
                 sale_price: p.sale_price,
-                stock_quantity: 100,
-                quantity: p.quantity,
+                quantity: 100,
+                quantity_needed: p.quantity,
                 barcode: '000'
+
             })) || [];
             setCart(newCart);
         }

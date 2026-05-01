@@ -22,8 +22,9 @@ export function ProductForm({ initialData }: ProductFormProps) {
         barcode: '',
         cost_price: 0,
         sale_price: 0,
-        stock_quantity: 0,
+        quantity: 0,
         min_stock_alert: 5,
+
         supplier_id: '',
         description: '',
         image_url: ''
@@ -202,8 +203,9 @@ export function ProductForm({ initialData }: ProductFormProps) {
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-neutral-700">Estoque Atual</label>
-                        <input type="number" name="stock_quantity" value={formData.stock_quantity} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
+                        <input type="number" name="quantity" value={formData.quantity} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
                     </div>
+
                     <div>
                         <label className="block text-sm font-medium text-neutral-700">Preço Custo</label>
                         <input type="number" step="0.01" name="cost_price" value={formData.cost_price} className="mt-1 block w-full rounded-md border border-neutral-300 p-2" onChange={handleChange} />
