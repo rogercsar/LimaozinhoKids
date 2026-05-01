@@ -9,27 +9,78 @@ import {
 
 export default function SettingsPage() {
     const [activeTab, setActiveTab] = useState('printer');
+    const [expandedTutorial, setExpandedTutorial] = useState<number | null>(null);
 
     const tutorials = [
+        {
+            title: 'Dashboard (Visão Geral)',
+            icon: <BarChart3 className="text-indigo-600" />,
+            description: 'Entenda os gráficos de vendas, faturamento diário e alertas de estoque.',
+            steps: [
+                'Veja o faturamento total do dia no topo',
+                'Acompanhe o gráfico de vendas por categoria',
+                'Fique atento aos cards de "Baixo Estoque" para reposição rápida',
+                'Consulte o resumo de vendas recentes na tabela inferior'
+            ]
+        },
         {
             title: 'Frente de Caixa (PDV)',
             icon: <ShoppingBag className="text-blue-600" />,
             description: 'Como realizar vendas, aplicar descontos e emitir recibos rápidos.',
-            steps: ['Abra o PDV', 'Adicione produtos (leitor ou busca)', 'Escolha a forma de pagamento', 'Finalize a venda']
+            steps: [
+                'Abra o menu PDV na barra lateral',
+                'Use o leitor de código de barras ou busque o produto pelo nome',
+                'Confirme os itens no carrinho no lado direito',
+                'Escolha a forma de pagamento (Dinheiro, Pix, Cartão)',
+                'Finalize para registrar a venda e dar baixa no estoque'
+            ]
         },
         {
             title: 'Gestão de Estoque',
-            icon: <BarChart3 className="text-emerald-600" />,
-            description: 'Cadastramento de produtos, controle de tamanhos/cores e alertas de estoque baixo.',
-            steps: ['Cadastre novo produto', 'Defina estoque mínimo', 'Monitore notificações de reposição']
+            icon: <Truck className="text-emerald-600" />,
+            description: 'Cadastramento de produtos, controle de tamanhos/cores e fornecedores.',
+            steps: [
+                'No menu Estoque, clique em "Novo Produto"',
+                'Preencha nome, preço de custo e preço de venda',
+                'Selecione o fornecedor e defina a quantidade atual',
+                'Defina o "Estoque Mínimo" para receber notificações de falta',
+                'Use o ícone do Olho para ver o lucro e margem de cada item'
+            ]
+        },
+        {
+            title: 'Relatórios de Vendas',
+            icon: <FileText className="text-purple-600" />,
+            description: 'Consulte o histórico de todas as transações realizadas.',
+            steps: [
+                'Acesse o menu Vendas',
+                'Use os filtros de data para ver períodos específicos',
+                'Clique em uma venda para ver quais produtos foram vendidos',
+                'Verifique o método de pagamento utilizado em cada transação'
+            ]
         },
         {
             title: 'Clientes e Fornecedores',
             icon: <Users className="text-amber-600" />,
-            description: 'Como manter o cadastro atualizado e ver o histórico de compras/fornecimento.',
-            steps: ['Cadastre clientes para fidelização', 'Vincule fornecedores aos produtos', 'Veja o histórico detalhado']
+            description: 'Gestão de contatos e fidelização de clientes.',
+            steps: [
+                'Cadastre clientes com data de nascimento para notificações de aniversário',
+                'Veja o histórico de compras de cada cliente na ficha de detalhes',
+                'Mantenha o contato dos fornecedores atualizado para pedidos rápidos'
+            ]
+        },
+        {
+            title: 'Configurações do Sistema',
+            icon: <QrCode className="text-neutral-600" />,
+            description: 'Ajuste impressoras, etiquetas e dados do suporte.',
+            steps: [
+                'Defina a impressora padrão para recibos',
+                'Ajuste o tamanho das etiquetas de preço',
+                'Configure o nível de correção do QR Code do catálogo',
+                'Acesse esta aba de Ajuda sempre que tiver dúvidas'
+            ]
         }
     ];
+
 
     return (
         <div className="space-y-6 pb-20">
@@ -112,29 +163,39 @@ export default function SettingsPage() {
 
                                 {/* Tutorials Grid */}
                                 <div className="grid md:grid-cols-1 gap-4">
-                                    <h3 className="text-sm font-bold text-neutral-400 uppercase tracking-wider flex items-center gap-2">
-                                        <BookOpen size={16} /> Guia de Uso
+                                    <h3 className="text-sm font-bold text-neutral-400 uppercase tracking-wider flex items-center gap-2 mb-2">
+                                        <BookOpen size={16} /> Guia Completo do Sistema
                                     </h3>
                                     {tutorials.map((t, i) => (
-                                        <div key={i} className="group p-4 bg-neutral-50 border border-neutral-200 rounded-xl hover:border-neutral-900 transition-all">
+                                        <div 
+                                            key={i} 
+                                            className={`p-4 border rounded-xl transition-all cursor-pointer ${expandedTutorial === i ? 'bg-white border-neutral-900 shadow-md scale-[1.01]' : 'bg-neutral-50 border-neutral-200 hover:border-neutral-400'}`}
+                                            onClick={() => setExpandedTutorial(expandedTutorial === i ? null : i)}
+                                        >
                                             <div className="flex items-start gap-4">
-                                                <div className="p-3 bg-white rounded-lg shadow-sm">{t.icon}</div>
+                                                <div className="p-3 bg-white rounded-lg shadow-sm border border-neutral-100">{t.icon}</div>
                                                 <div className="flex-1">
                                                     <h4 className="font-bold text-neutral-900 mb-1">{t.title}</h4>
-                                                    <p className="text-sm text-neutral-600 mb-3">{t.description}</p>
-                                                    <div className="flex flex-wrap gap-2">
-                                                        {t.steps.map((step, si) => (
-                                                            <span key={si} className="text-[10px] font-bold px-2 py-1 bg-white border border-neutral-200 text-neutral-500 rounded-md">
-                                                                {si + 1}. {step}
-                                                            </span>
-                                                        ))}
-                                                    </div>
+                                                    <p className="text-sm text-neutral-600">{t.description}</p>
+                                                    
+                                                    {expandedTutorial === i && (
+                                                        <div className="mt-4 space-y-3 pt-4 border-t border-neutral-100">
+                                                            <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1">Como usar este módulo:</p>
+                                                            {t.steps.map((step, si) => (
+                                                                <div key={si} className="flex gap-3 text-sm text-neutral-700 items-start">
+                                                                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] flex items-center justify-center font-bold mt-0.5">{si + 1}</span>
+                                                                    <span className="leading-relaxed">{step}</span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    )}
                                                 </div>
-                                                <ChevronRight size={18} className="text-neutral-300 group-hover:text-neutral-900" />
+                                                <ChevronRight size={18} className={`text-neutral-300 mt-1 transition-transform duration-300 ${expandedTutorial === i ? 'rotate-90 text-neutral-900' : ''}`} />
                                             </div>
                                         </div>
                                     ))}
                                 </div>
+
 
                                 {/* Contact Support */}
                                 <div className="pt-6 border-t border-neutral-100">
