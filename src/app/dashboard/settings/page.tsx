@@ -49,8 +49,8 @@ export default function SettingsPage() {
             const { data, error } = await supabase.from('access_permissions').select('*');
             if (error) throw error;
 
-            const manager = data.find(p => p.role === 'manager')?.modules || [];
-            const employee = data.find(p => p.role === 'employee')?.modules || [];
+            const manager = data.find((p: any) => p.role === 'manager')?.modules || [];
+            const employee = data.find((p: any) => p.role === 'employee')?.modules || [];
             
             setManagerPerms(manager);
             setEmployeePerms(employee);
@@ -413,7 +413,7 @@ export default function SettingsPage() {
                                             </tr>
                                         </thead>
                                         <tbody className="bg-white divide-y divide-neutral-100">
-                                            {APP_MODULES.map((module) => (
+                                            {APP_MODULES.map((module: any) => (
                                                 <tr key={module.id} className="hover:bg-neutral-50 transition-colors">
                                                     <td className="px-6 py-4 whitespace-nowrap">
                                                         <div className="flex items-center gap-3">
@@ -510,7 +510,7 @@ export default function SettingsPage() {
                                     <h3 className="text-sm font-bold text-neutral-400 uppercase tracking-wider flex items-center gap-2 mb-2">
                                         <BookOpen size={16} /> Guia Completo do Sistema
                                     </h3>
-                                    {tutorials.map((t, i) => (
+                                    {tutorials.map((t: any, i: number) => (
                                         <div 
                                             key={i} 
                                             className={`p-4 border rounded-xl transition-all cursor-pointer ${expandedTutorial === i ? 'bg-white border-neutral-900 shadow-md scale-[1.01]' : 'bg-neutral-50 border-neutral-200 hover:border-neutral-400'}`}
@@ -525,7 +525,7 @@ export default function SettingsPage() {
                                                     {expandedTutorial === i && (
                                                         <div className="mt-4 space-y-3 pt-4 border-t border-neutral-100">
                                                             <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mb-1">Como usar este módulo:</p>
-                                                            {t.steps.map((step, si) => (
+                                                            {t.steps.map((step: string, si: number) => (
                                                                 <div key={si} className="flex gap-3 text-sm text-neutral-700 items-start">
                                                                     <span className="flex-shrink-0 w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] flex items-center justify-center font-bold mt-0.5">{si + 1}</span>
                                                                     <span className="leading-relaxed">{step}</span>
