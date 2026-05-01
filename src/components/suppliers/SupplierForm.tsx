@@ -24,11 +24,6 @@ export function SupplierForm({ initialData, onSuccess }: { initialData?: any, on
         setLoading(true);
 
         try {
-            // Removing id if it exists, as supabase handles it (unless we are updating, but for now assuming new)
-            // But if initialData has ID, we might be editing. The prompt said "create new", but good to be safe.
-            // For now, let's stick to the brief: "cadastrar um novo fornecedor".
-
-        try {
             let error;
             let data;
 
@@ -65,6 +60,7 @@ export function SupplierForm({ initialData, onSuccess }: { initialData?: any, on
             setLoading(false);
         }
     };
+
 
     const inputClassName = "mt-1 block w-full rounded-md border border-neutral-300 p-2 text-neutral-900 focus:ring-neutral-900 focus:border-neutral-900";
 
