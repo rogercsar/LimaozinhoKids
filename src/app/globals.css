@@ -35,10 +35,11 @@ input::placeholder, textarea::placeholder {
   color: #737373 !important;
 }
 
-/* Títulos h2 mais robustos e escuros */
-h2 {
+/* Títulos h2 e h3 mais robustos e escuros */
+h2, h3 {
   color: #171717 !important; /* neutral-900 */
 }
+
 
 /* Textos dos selects mais visíveis */
 select {
