@@ -128,18 +128,18 @@ export function ProductForm({ initialData }: ProductFormProps) {
             if (imageFile2) currentImageUrl2 = await uploadFile(imageFile2);
             if (imageFile3) currentImageUrl3 = await uploadFile(imageFile3);
 
-            let finalQuantity = formData.quantity === '' ? 0 : parseFloat(formData.quantity as string) || 0;
+            let finalQuantity = formData.quantity === '' ? 0 : Number(formData.quantity) || 0;
             
             // Se estiver editando e digitou quantidade adicional, soma.
             if (initialData?.id && addedQuantity !== '') {
-                finalQuantity = finalQuantity + (parseFloat(addedQuantity as string) || 0);
+                finalQuantity = finalQuantity + (Number(addedQuantity) || 0);
             }
 
             const dataToSave = { 
                 ...formData, 
                 quantity: finalQuantity,
-                cost_price: formData.cost_price === '' ? 0 : parseFloat(formData.cost_price as string) || 0,
-                sale_price: formData.sale_price === '' ? 0 : parseFloat(formData.sale_price as string) || 0,
+                cost_price: formData.cost_price === '' ? 0 : Number(formData.cost_price) || 0,
+                sale_price: formData.sale_price === '' ? 0 : Number(formData.sale_price) || 0,
                 image_url: currentImageUrl1,
                 image_url_2: currentImageUrl2,
                 image_url_3: currentImageUrl3,
