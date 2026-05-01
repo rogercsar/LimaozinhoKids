@@ -57,9 +57,9 @@ export function CatalogForm({ initialData }: { initialData?: any }) {
 
     const toggleProduct = (productId: string) => {
         setFormData((prev: any) => {
-            const currentIds = prev.product_ids || [];
+            const currentIds: string[] = prev.product_ids || [];
             if (currentIds.includes(productId)) {
-                return { ...prev, product_ids: currentIds.filter(id => id !== productId) };
+                return { ...prev, product_ids: currentIds.filter((id: string) => id !== productId) };
             } else {
                 return { ...prev, product_ids: [...currentIds, productId] };
             }
