@@ -11,6 +11,64 @@ export default function SettingsPage() {
     const [activeTab, setActiveTab] = useState('printer');
     const [expandedTutorial, setExpandedTutorial] = useState<number | null>(null);
 
+    const handlePrintTest = () => {
+        const printWindow = window.open('', '_blank', 'width=600,height=600');
+        if (printWindow) {
+            printWindow.document.write(`
+                <html>
+                    <head>
+                        <title>Teste de Impressão - Renda Café</title>
+                        <style>
+                            @page { margin: 0; }
+                            body { 
+                                font-family: 'Courier New', Courier, monospace; 
+                                width: 80mm; 
+                                padding: 20px;
+                                color: #000;
+                            }
+                            .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 10px; }
+                            .content { font-size: 12px; line-height: 1.4; }
+                            .item { display: flex; justify-content: space-between; margin: 5px 0; }
+                            .total { border-top: 1px dashed #000; margin-top: 10px; padding-top: 10px; font-weight: bold; font-size: 14px; }
+                            .footer { margin-top: 30px; text-align: center; font-size: 10px; border-top: 1px solid #eee; padding-top: 10px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="header">
+                            <h1 style="margin:0; font-size: 20px;">RENDA CAFÉ</h1>
+                            <p style="margin:5px 0; font-size: 12px;">SISTEMA DE GESTÃO</p>
+                        </div>
+                        <div class="content">
+                            <p>Data: ${new Date().toLocaleDateString('pt-BR')}</p>
+                            <p>Hora: ${new Date().toLocaleTimeString('pt-BR')}</p>
+                            <p>--------------------------------</p>
+                            <div class="item">
+                                <span>PRODUTO DE TESTE (UN)</span>
+                                <span>R$ 10,00</span>
+                            </div>
+                            <div class="total">
+                                <span>TOTAL DO TESTE</span>
+                                <span>R$ 10,00</span>
+                            </div>
+                        </div>
+                        <div class="footer">
+                            <p>Impressão realizada via Renda Café</p>
+                            <p>Suporte: (65) 99269-3812</p>
+                        </div>
+                        <script>
+                            window.onload = function() { 
+                                window.print(); 
+                                setTimeout(() => { window.close(); }, 500);
+                            }
+                        </script>
+                    </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+    };
+
+
     const tutorials = [
         {
             title: 'Dashboard (Visão Geral)',
@@ -128,14 +186,29 @@ export default function SettingsPage() {
                                     <h2 className="text-lg font-bold">Impressora</h2>
                                 </div>
                                 <div className="space-y-4">
+                                    <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl flex items-start gap-3 shadow-sm">
+                                        <div className="p-2 bg-blue-600 text-white rounded-lg shadow-md"><Printer size={18} /></div>
+                                        <div>
+                                            <h3 className="font-bold text-blue-900 text-sm">Teste de Conexão</h3>
+                                            <p className="text-xs text-blue-700 mb-3">Clique abaixo para validar se o sistema consegue se comunicar com sua impressora.</p>
+                                            <button 
+                                                onClick={handlePrintTest}
+                                                className="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-all shadow-md active:scale-95 flex items-center gap-2"
+                                            >
+                                                <Printer size={14} /> Imprimir Página de Teste
+                                            </button>
+                                        </div>
+                                    </div>
+
                                     <div className="space-y-2">
                                         <label className="block text-sm font-bold text-neutral-700">Dispositivo de Impressão</label>
                                         <select className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 focus:ring-2 focus:ring-neutral-900 outline-none">
-                                            <option>Zebra ZD220 (Padrão)</option>
-                                            <option>Epson TM-T20 (Recibo)</option>
-                                            <option>Nenhuma impressora detectada</option>
+                                            <option>Usar Diálogo do Sistema (Recomendado)</option>
+                                            <option>Zebra ZD220 (Simulada)</option>
+                                            <option>Epson TM-T20 (Simulada)</option>
                                         </select>
                                     </div>
+
                                     <div className="grid md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
                                             <label className="block text-sm font-bold text-neutral-700">Largura do Papel (mm)</label>
