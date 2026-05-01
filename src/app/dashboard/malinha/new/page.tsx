@@ -1,8 +1,9 @@
 'use client';
-
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+
 import { ArrowLeft, Plus, Search, Trash2, Save, X } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 
 type MalinhaType = 'event' | 'quote';
 
@@ -20,18 +21,23 @@ export default function NewMalinhaPage() {
     const [isProductModalOpen, setIsProductModalOpen] = useState(false);
     const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
+    const [products, setProducts] = useState<any[]>([]);
 
-    // Mock Products (Replace with Supabase fetch later)
-    const MOCK_PRODUCTS = [
-        { id: 1, name: 'Café Especial 250g', price: 25.00, stock: 50 },
-        { id: 2, name: 'Caneca Cerâmica', price: 35.00, stock: 20 },
-        { id: 3, name: 'Filtro de Papel V60', price: 12.00, stock: 100 },
-        { id: 4, name: 'Café Blend 1kg', price: 80.00, stock: 15 },
-    ];
+    useEffect(() => {
+        const fetchProducts = async () => {
+            const { data } = await supabase
+                .from('products')
+                .select('*')
+                .order('name');
+            if (data) setProducts(data);
+        };
+        fetchProducts();
+    }, []);
 
-    const filteredProducts = MOCK_PRODUCTS.filter(p =>
+    const filteredProducts = products.filter(p =>
         p.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
+
 
     const handleAddProduct = (product: any) => {
         const existing = selectedProducts.find(p => p.id === product.id);
@@ -285,8 +291,9 @@ export default function NewMalinhaPage() {
                                 >
                                     <div>
                                         <p className="font-medium text-neutral-900">{product.name}</p>
-                                        <p className="text-xs text-neutral-500">Estoque: {product.stock}</p>
+                                        <p className="text-xs text-neutral-500">Estoque: {product.quantity}</p>
                                     </div>
+
                                     <div className="text-sm font-bold text-neutral-900 group-hover:text-blue-600">
                                         R$ {product.price.toFixed(2)}
                                     </div>
