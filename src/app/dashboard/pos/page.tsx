@@ -224,6 +224,26 @@ export default function POSPage() {
 
             if (itemsError) throw itemsError;
 
+            // 2.1 Update Inventory (Decrement Stock)
+            const stockUpdates = cart.map(async (item) => {
+                // Fetch current quantity to be safe (or use RPC if available, but simple update is fine here)
+                const { data: currentProduct } = await supabase
+                    .from('products')
+                    .select('quantity')
+                    .eq('id', item.id)
+                    .single();
+                
+                if (currentProduct) {
+                    const newQuantity = Math.max(0, currentProduct.quantity - item.quantity);
+                    await supabase
+                        .from('products')
+                        .update({ quantity: newQuantity })
+                        .eq('id', item.id);
+                }
+            });
+
+            await Promise.all(stockUpdates);
+
             // 3. Register Delivery if needed
             if (deliveryMethod === 'delivery' && deliveryDetails) {
                 await addDelivery({
