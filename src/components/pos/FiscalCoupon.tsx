@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Printer, X, Receipt, FileText } from 'lucide-react';
+import { Printer, X, Receipt, FileText, MessageCircle, Mail } from 'lucide-react';
 
 interface ReceiptItem {
     name: string;
@@ -16,6 +16,8 @@ export interface TransactionReceiptData {
     total: number;
     paymentMethod: string;
     customerName: string;
+    customerPhone?: string;
+    sellerName?: string;
     amountPaid?: number;
     change?: number;
 }
@@ -26,13 +28,108 @@ interface FiscalCouponProps {
     data: TransactionReceiptData;
 }
 
-export function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProps) {
+export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProps) {
     const [mode, setMode] = useState<'coupon' | 'invoice'>('coupon');
+    const [isSending, setIsSending] = useState(false);
 
     if (!isOpen) return null;
 
     const handlePrint = () => {
         window.print();
+    };
+
+    const handleSendWhatsApp = async () => {
+        const phone = prompt('Digite o número do WhatsApp do cliente com DDD (apenas números):', data.customerPhone || '');
+        if (!phone) return;
+
+        setIsSending(true);
+        console.log('[WhatsApp] Iniciando envio de texto para:', phone);
+        try {
+            const textMessage = `*Comprovante de Venda - Renda Café*\nData: ${new Date(data.date).toLocaleDateString()}\n\n*Itens:*\n${data.items.map(i => `${i.quantity}x ${i.name} - R$ ${(i.price * i.quantity).toFixed(2)}`).join('\n')}\n\n*Total:* R$ ${data.total.toFixed(2)}\n*Pagamento:* ${data.paymentMethod.toUpperCase()}\n\nObrigado pela preferência!`;
+
+            const res = await fetch('/api/whatsapp/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ to: phone, message: textMessage })
+            });
+
+            if (res.ok) {
+                alert('Comprovante enviado com sucesso pelo WhatsApp!');
+            } else {
+                const result = await res.json().catch(() => ({}));
+                alert('Erro ao enviar: ' + (result.error || 'Verifique a conexão.'));
+            }
+        } catch (error: any) {
+            alert('Erro de conexão: ' + error.message);
+        } finally {
+            setIsSending(false);
+        }
+    };
+
+    const handleSendImageWhatsApp = async () => {
+        const phone = prompt('Digite o número do WhatsApp do cliente com DDD (apenas números):', data.customerPhone || '');
+        if (!phone) return;
+
+        setIsSending(true);
+        try {
+            const { toJpeg } = await import('html-to-image');
+            const element = document.getElementById('printable-content');
+            if (!element) throw new Error('Elemento não encontrado');
+
+            // Captura o cupom centralizado
+            const dataUrl = await toJpeg(element, { 
+                quality: 0.95,
+                backgroundColor: '#ffffff',
+                width: 350,
+                style: {
+                    margin: '0',
+                    padding: '10px',
+                    width: '350px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center'
+                }
+            });
+
+            const res = await fetch('/api/whatsapp/send-image', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    to: phone, 
+                    image: dataUrl,
+                    caption: `Comprovante Renda Café - ${data.id.slice(0, 8)}`
+                })
+            });
+
+            if (res.ok) {
+                alert('Imagem do comprovante enviada com sucesso!');
+            } else {
+                const result = await res.json().catch(() => ({}));
+                alert('Erro ao enviar imagem: ' + (result.error || 'Erro desconhecido.'));
+            }
+        } catch (error: any) {
+            console.error('Erro ao capturar imagem:', error);
+            alert('Erro ao gerar imagem do cupom: ' + error.message);
+        } finally {
+            setIsSending(false);
+        }
+    };
+
+    const handleSendEmail = () => {
+        const email = prompt('Digite o e-mail do cliente:', '');
+        if (!email) return;
+
+        const subject = encodeURIComponent(`Comprovante de Venda - Renda Café (#${data.id.slice(0, 8)})`);
+        const itemsList = data.items.map(i => `${i.quantity}x ${i.name} - R$ ${(i.price * i.quantity).toFixed(2)}`).join('%0A');
+        const body = encodeURIComponent(`Olá, segue o seu comprovante de venda da Renda Café:\n\n`) + 
+                     `*ID:* ${data.id.slice(0, 8)}%0A` +
+                     `*Data:* ${new Date(data.date).toLocaleDateString()}%0A%0A` +
+                     `*Itens:*%0A${itemsList}%0A%0A` +
+                     `*Total:* R$ ${data.total.toFixed(2)}%0A` +
+                     `*Pagamento:* ${data.paymentMethod.toUpperCase()}%0A%0A` +
+                     encodeURIComponent(`Obrigado pela preferência!`);
+
+        window.open(`mailto:${email}?subject=${subject}&body=${body}`, '_blank');
     };
 
     return (
@@ -80,8 +177,9 @@ export function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProps) {
                             <div className="text-center mb-6">
                                 <h2 className="font-bold text-sm uppercase tracking-wider mb-1">Renda Cafe</h2>
                                 <p className="text-[10px] text-neutral-500">CNPJ: 00.000.000/0001-00</p>
-                                <p className="text-[10px] text-neutral-500">Rua Exemplo, 123 - Centro</p>
-                                <p className="text-[10px] text-neutral-500">Brasília - DF</p>
+                                <p className="text-[10px] text-neutral-500">Rua 24 de Outubro, 566 - Centro Norte</p>
+                                <p className="text-[10px] text-neutral-500">Cuiabá - MT, 78032-005</p>
+                                <p className="text-[10px] text-neutral-500">Tel: (65) 99908-6582</p>
                             </div>
 
                             <div className="border-b border-dashed border-neutral-400 mb-3 pb-2">
@@ -90,7 +188,8 @@ export function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProps) {
                                     <span>{new Date(data.date).toLocaleTimeString()}</span>
                                 </p>
                                 <p>DOC: {data.id.slice(0, 8)}</p>
-                                <p>CONS: {data.customerName}</p>
+                                <p>CLIENTE: {data.customerName}</p>
+                                {data.sellerName && <p>VENDEDOR: {data.sellerName}</p>}
                             </div>
 
                             <div className="mb-3 border-b border-dashed border-neutral-400 pb-3">
@@ -135,8 +234,8 @@ export function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProps) {
                                     <div className="text-neutral-500 space-y-0.5 text-xs">
                                         <p>CNPJ: 00.000.000/0001-00</p>
                                         <p>Inscrição Estadual: 000.000.000-0</p>
-                                        <p>Rua Exemplo, 123, Centro - Brasília/DF</p>
-                                        <p>contato@rendacafe.com | (61) 0000-0000</p>
+                                        <p>Rua 24 de Outubro, 566, Centro Norte - Cuiabá/MT</p>
+                                        <p>contato@rendacafe.com | (65) 99908-6582</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
@@ -240,16 +339,39 @@ export function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProps) {
                 </div>
 
                 {/* Footer Actions (Hidden when printing) */}
-                <div className="p-4 border-t border-neutral-100 bg-neutral-50 print:hidden flex gap-3 flex-shrink-0">
+                <div className="p-4 border-t border-neutral-100 bg-neutral-50 print:hidden flex flex-wrap gap-3 flex-shrink-0">
                     <button
                         onClick={onClose}
-                        className="flex-1 py-3 rounded-lg border border-neutral-300 text-neutral-700 font-medium hover:bg-white transition-colors"
+                        className="flex-1 py-3 px-4 rounded-lg border border-neutral-300 text-neutral-700 font-medium hover:bg-white transition-colors"
                     >
                         Fechar
                     </button>
                     <button
+                        onClick={handleSendWhatsApp}
+                        disabled={isSending}
+                        className="flex-1 py-3 px-4 rounded-lg border border-[#25D366] text-[#25D366] font-bold hover:bg-[#25D366]/5 transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+                    >
+                        <MessageCircle size={18} />
+                        Texto
+                    </button>
+                    <button
+                        onClick={handleSendImageWhatsApp}
+                        disabled={isSending}
+                        className="flex-1 py-3 px-4 rounded-lg bg-[#25D366] text-white font-bold hover:bg-[#1ebd5b] transition-colors flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+                    >
+                        <MessageCircle size={18} />
+                        {isSending ? 'Gerando...' : 'Imagem'}
+                    </button>
+                    <button
+                        onClick={handleSendEmail}
+                        className="flex-1 py-3 px-4 rounded-lg border border-blue-500 text-blue-500 font-bold hover:bg-blue-50 transition-colors flex items-center justify-center gap-2 shadow-sm"
+                    >
+                        <Mail size={18} />
+                        E-mail
+                    </button>
+                    <button
                         onClick={handlePrint}
-                        className="flex-1 py-3 rounded-lg bg-neutral-900 text-white font-bold hover:bg-neutral-800 transition-colors flex items-center justify-center gap-2 shadow-lg shadow-neutral-900/10"
+                        className="flex-1 py-3 px-4 rounded-lg bg-neutral-900 text-white font-bold hover:bg-neutral-800 transition-colors flex items-center justify-center gap-2 shadow-lg shadow-neutral-900/10"
                     >
                         <Printer size={18} />
                         Imprimir {mode === 'coupon' ? 'Cupom' : 'Nota'}

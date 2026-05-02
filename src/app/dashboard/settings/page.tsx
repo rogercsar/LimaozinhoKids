@@ -7,6 +7,7 @@ import {
     ShoppingBag, Users, Truck, BarChart3, 
     ChevronRight, ExternalLink, ShieldCheck
 } from 'lucide-react';
+import WhatsAppConnectionManager from './WhatsAppConnectionManager';
 
 const APP_MODULES = [
     { id: 'pos', name: 'Frente de Caixa (PDV)', icon: <ShoppingBag size={14} /> },
@@ -276,6 +277,12 @@ export default function SettingsPage() {
                         <ShieldCheck size={18} /> Acessos
                     </button>
                     <button
+                        onClick={() => setActiveTab('whatsapp')}
+                        className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-all duration-200 ${activeTab === 'whatsapp' ? 'bg-[#25D366] text-white shadow-md scale-[1.02] border border-[#1ebd5b]' : 'text-neutral-500 hover:text-neutral-900 hover:bg-white/50'}`}
+                    >
+                        <MessageCircle size={18} /> WhatsApp
+                    </button>
+                    <button
                         onClick={() => setActiveTab('help')}
                         className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-all duration-200 ${activeTab === 'help' ? 'bg-white text-neutral-900 shadow-md scale-[1.02] border border-neutral-100' : 'text-neutral-500 hover:text-neutral-900 hover:bg-white/50'}`}
                     >
@@ -491,6 +498,19 @@ export default function SettingsPage() {
                                         </select>
                                     </div>
                                 </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'whatsapp' && (
+                            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                <div className="flex items-center gap-3 pb-4 border-b border-neutral-100">
+                                    <div className="p-2 bg-green-100 rounded-lg"><MessageCircle className="text-green-600" /></div>
+                                    <div>
+                                        <h2 className="text-lg font-bold">Conexão WhatsApp</h2>
+                                        <p className="text-xs text-neutral-500">Conecte seu aparelho para habilitar envios automáticos e recibos.</p>
+                                    </div>
+                                </div>
+                                <WhatsAppConnectionManager />
                             </div>
                         )}
 

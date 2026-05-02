@@ -2,12 +2,14 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { ArrowLeft, Printer, Share2, Calendar, User, CreditCard, ShoppingBag, Truck, Loader2 } from 'lucide-react';
+import { ArrowLeft, Printer, Share2, Calendar, User, CreditCard, ShoppingBag, Truck, Loader2, FileText } from 'lucide-react';
+import FiscalCoupon from '@/components/pos/FiscalCoupon';
 
 export default function SaleDetailsPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
     const params = React.use(paramsPromise);
     const [sale, setSale] = useState<any>(null);
     const [loading, setLoading] = useState(true);
+    const [showReceipt, setShowReceipt] = useState(false);
 
 
     useEffect(() => {
@@ -19,6 +21,7 @@ export default function SaleDetailsPage({ params: paramsPromise }: { params: Pro
                     .select(`
                         *,
                         customers (name, email, phone),
+                        profiles (full_name),
                         sale_items (
                             quantity,
                             unit_price,
@@ -35,7 +38,7 @@ export default function SaleDetailsPage({ params: paramsPromise }: { params: Pro
                     .from('deliveries')
                     .select('*')
                     .eq('sale_id', params.id)
-                    .single();
+                    .maybeSingle();
 
                 setSale({
                     ...data,
@@ -99,7 +102,13 @@ export default function SaleDetailsPage({ params: paramsPromise }: { params: Pro
                     <button onClick={() => window.print()} className="flex-1 md:flex-none justify-center flex items-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 rounded-lg hover:bg-neutral-50 text-neutral-700 font-medium shadow-sm transition-all">
                         <Printer size={18} /> <span className="hidden sm:inline">Imprimir</span>
                     </button>
-                    <button className="flex-1 md:flex-none justify-center flex items-center gap-2 px-4 py-2.5 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 font-medium shadow-sm transition-all">
+                    <button 
+                        onClick={() => setShowReceipt(true)}
+                        className="flex-1 md:flex-none justify-center flex items-center gap-2 px-4 py-2.5 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 font-medium shadow-sm transition-all"
+                    >
+                        <FileText size={18} /> <span className="hidden sm:inline">Cupom Fiscal</span>
+                    </button>
+                    <button className="flex-1 md:flex-none justify-center flex items-center gap-2 px-4 py-2.5 bg-white border border-neutral-200 rounded-lg hover:bg-neutral-50 text-neutral-700 font-medium shadow-sm transition-all">
                         <Share2 size={18} /> <span className="hidden sm:inline">Compartilhar</span>
                     </button>
                 </div>
@@ -223,6 +232,27 @@ export default function SaleDetailsPage({ params: paramsPromise }: { params: Pro
                     </div>
                 </div>
             </div>
+
+            {sale && (
+                <FiscalCoupon 
+                    isOpen={showReceipt}
+                    onClose={() => setShowReceipt(false)}
+                    data={{
+                        id: sale.id,
+                        date: sale.created_at,
+                        items: sale.sale_items?.map((item: any) => ({
+                            name: item.products?.name || 'Produto',
+                            quantity: item.quantity,
+                            price: item.unit_price
+                        })) || [],
+                        total: sale.total_amount,
+                        paymentMethod: sale.payment_method,
+                        customerName: sale.customers?.name || 'Venda Balcão',
+                        customerPhone: sale.customers?.phone || '',
+                        sellerName: sale.profiles?.full_name || 'Sistema'
+                    }}
+                />
+            )}
         </div>
     );
 }

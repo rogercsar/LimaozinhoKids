@@ -4,7 +4,8 @@ import { supabase } from '@/lib/supabase';
 import { Search, ShoppingCart, Plus, Minus, Trash2, Truck } from 'lucide-react';
 import { useDelivery } from '@/components/providers/DeliveryProvider';
 import { useFinance } from '@/components/providers/FinanceProvider';
-import { FiscalCoupon, TransactionReceiptData } from '@/components/pos/FiscalCoupon';
+import { useAuth } from '@/components/providers/AuthProvider';
+import FiscalCoupon, { TransactionReceiptData } from '@/components/pos/FiscalCoupon';
 import { DeliveryFormModal, DeliveryFormData } from '@/components/delivery/DeliveryFormModal';
 
 interface Product {
@@ -49,15 +50,27 @@ export default function POSPage() {
     // Delivery & Finance Context
     const { addDelivery } = useDelivery();
     const { addTransaction } = useFinance();
+    const { user } = useAuth();
 
     // Malinha Integration
     const [malinhaItems, setMalinhaItems] = useState<any[]>([]);
     const [saleSource, setSaleSource] = useState('loja'); // 'loja' or malinha item ID
     const [dbCustomers, setDbCustomers] = useState<any[]>([]);
+    const [userProfile, setUserProfile] = useState<any>(null);
 
     useEffect(() => {
         const fetchData = async () => {
             try {
+                // Fetch User Profile
+                if (user?.id) {
+                    const { data: profileData } = await supabase
+                        .from('profiles')
+                        .select('full_name')
+                        .eq('id', user.id)
+                        .single();
+                    if (profileData) setUserProfile(profileData);
+                }
+
                 // Fetch Products
                 const { data: productsData, error: productsError } = await supabase
                     .from('products')
@@ -71,7 +84,7 @@ export default function POSPage() {
                 // Fetch Customers
                 const { data: customersData } = await supabase
                     .from('customers')
-                    .select('id, name, address');
+                    .select('id, name, address, phone');
                 
                 if (customersData) setDbCustomers(customersData);
 
@@ -321,7 +334,9 @@ export default function POSPage() {
                 ],
                 total: total,
                 paymentMethod: paymentMethod === 'credito' ? `Crédito (${installments}x)` : fullPaymentMethod,
-                customerName: selectedCustomer
+                customerName: selectedCustomer,
+                customerPhone: dbCustomers.find(c => c.name === selectedCustomer)?.phone || '',
+                sellerName: userProfile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Sistema'
             });
 
 

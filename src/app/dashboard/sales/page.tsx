@@ -3,12 +3,15 @@ import { useEffect, useState } from 'react';
 
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
-import { Eye, Search, Filter, Loader2, Trash2 } from 'lucide-react';
+import { Eye, Search, Filter, Loader2, Trash2, Receipt as ReceiptIcon, FileText } from 'lucide-react';
+import FiscalCoupon from '@/components/pos/FiscalCoupon';
 
 export default function SalesPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [sales, setSales] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [selectedSale, setSelectedSale] = useState<any>(null);
+    const [showReceipt, setShowReceipt] = useState(false);
 
     useEffect(() => {
         fetchSales();
@@ -19,7 +22,16 @@ export default function SalesPage() {
         try {
             const { data, error } = await supabase
                 .from('sales')
-                .select('*, customers(name)')
+                .select(`
+                    *,
+                    customers (name, email, phone),
+                    profiles (full_name),
+                    sale_items (
+                        quantity,
+                        unit_price,
+                        products (name)
+                    )
+                `)
                 .order('created_at', { ascending: false });
 
             if (error) throw error;
@@ -148,6 +160,16 @@ export default function SalesPage() {
                                             >
                                                 <Eye size={18} />
                                             </Link>
+                                            <button 
+                                                onClick={() => {
+                                                    setSelectedSale(sale);
+                                                    setShowReceipt(true);
+                                                }}
+                                                title="Ver Cupom"
+                                                className="p-2 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
+                                            >
+                                                <ReceiptIcon size={18} />
+                                            </button>
                                             <button
                                                 onClick={() => handleDeleteSale(sale.id)}
                                                 title="Excluir Venda"
@@ -189,6 +211,15 @@ export default function SalesPage() {
                                             <Eye size={18} />
                                         </Link>
                                         <button 
+                                            onClick={() => {
+                                                setSelectedSale(sale);
+                                                setShowReceipt(true);
+                                            }}
+                                            className="p-2 bg-emerald-50 text-emerald-600 rounded-lg"
+                                        >
+                                            <ReceiptIcon size={18} />
+                                        </button>
+                                        <button 
                                             onClick={() => handleDeleteSale(sale.id)}
                                             className="p-2 bg-red-50 text-red-600 rounded-lg"
                                         >
@@ -201,6 +232,27 @@ export default function SalesPage() {
                     ))}
                 </div>
             </div>
+
+            {selectedSale && (
+                <FiscalCoupon 
+                    isOpen={showReceipt}
+                    onClose={() => setShowReceipt(false)}
+                    data={{
+                        id: selectedSale.id,
+                        date: selectedSale.created_at,
+                        items: selectedSale.sale_items?.map((item: any) => ({
+                            name: item.products?.name || 'Produto',
+                            quantity: item.quantity,
+                            price: item.unit_price
+                        })) || [],
+                        total: selectedSale.total_amount,
+                        paymentMethod: selectedSale.payment_method,
+                        customerName: selectedSale.customers?.name || 'Venda Balcão',
+                        customerPhone: selectedSale.customers?.phone || '',
+                        sellerName: selectedSale.profiles?.full_name || 'Sistema'
+                    }}
+                />
+            )}
         </div>
     );
 }
