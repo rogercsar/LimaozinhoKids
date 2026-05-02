@@ -32,7 +32,7 @@ export default function SalesPage() {
                 .select(`
                     *,
                     customers (name, email, phone),
-                    profiles (full_name),
+                    profiles!profile_id (full_name),
                     sale_items (
                         quantity,
                         unit_price,
