@@ -87,6 +87,53 @@ export class WhatsAppService implements MessageProvider {
     }
   }
 
+  public async getChats(): Promise<any[]> {
+    try {
+      const response = await fetch(`${this.apiUrl}/chat/findChats/${this.instanceName}`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'apikey': this.apiKey 
+        },
+        body: JSON.stringify({})
+      });
+
+      if (!response.ok) throw new Error('Erro ao buscar conversas');
+      const data = await response.json();
+      return Array.isArray(data) ? data : (data.response || []);
+    } catch (error) {
+      console.error('[WhatsAppService] Erro ao buscar chats:', error);
+      return [];
+    }
+  }
+
+  public async getMessages(number: string): Promise<any[]> {
+    try {
+      // Normaliza o número para a busca
+      const cleanNumber = number.replace(/\D/g, '');
+      const response = await fetch(`${this.apiUrl}/chat/findMessages/${this.instanceName}`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'apikey': this.apiKey 
+        },
+        body: JSON.stringify({
+          where: {
+            remoteJid: cleanNumber.includes('@') ? cleanNumber : `${cleanNumber}@s.whatsapp.net`
+          }
+        })
+      });
+
+      if (!response.ok) throw new Error('Erro ao buscar mensagens');
+      const data = await response.json();
+      // A Evolution v2 retorna as mensagens em data.messages ou data.response.messages
+      return data.messages || data.response?.messages || [];
+    } catch (error) {
+      console.error('[WhatsAppService] Erro ao buscar mensagens:', error);
+      return [];
+    }
+  }
+
   public async sendBulkMessages(messages: { to: string; message: string }[]): Promise<void> {
     for (const msg of messages) {
       await this.sendMessage(msg.to, msg.message, 2);

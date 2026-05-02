@@ -18,7 +18,8 @@ import {
     Briefcase,
     Settings as SettingsIcon,
     User,
-    Store
+    Store,
+    MessageCircle
 } from 'lucide-react';
 
 const navItems = [
@@ -29,6 +30,7 @@ const navItems = [
     { id: 'sales', href: '/dashboard/sales', label: 'Vendas', icon: DollarSign },
     { id: 'finance', href: '/dashboard/finance', label: 'Financeiro', icon: FileBarChart },
     { id: 'customers', href: '/dashboard/customers', label: 'Clientes', icon: Contact2 },
+    { id: 'chat', href: '/dashboard/chat', label: 'WhatsApp Chat', icon: MessageCircle },
     { id: 'suppliers', href: '/dashboard/suppliers', label: 'Fornecedores', icon: Truck },
     { id: 'delivery', href: '/dashboard/delivery', label: 'Delivery', icon: Truck },
     { id: 'malinha', href: '/dashboard/malinha', label: 'Malinha', icon: Briefcase },
@@ -93,7 +95,7 @@ export function Sidebar({ className }: { className?: string }) {
         } catch (error) {
             console.error('Erro ao carregar permissões, usando padrão:', error);
             // Fallback total em caso de erro de rede
-            setPermissions(['profile', 'dashboard', 'pos', 'customers', 'catalogs']);
+            setPermissions(['profile', 'dashboard', 'pos', 'customers', 'catalogs', 'chat']);
         } finally {
             setLoading(false);
         }

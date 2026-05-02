@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { Truck, Plus, Phone, Mail, MessageCircle, Building2, Trash2, Edit, Eye } from 'lucide-react';
+import { WhatsAppActionMenu } from '@/components/whatsapp/WhatsAppActionMenu';
 
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
@@ -59,7 +60,7 @@ export default function SuppliersPage() {
                 </Link>
             </div>
 
-            <div className="bg-white rounded-md border border-neutral-200 overflow-hidden">
+            <div className="bg-white rounded-md border border-neutral-200">
                 {/* Desktop Table */}
                 <div className="hidden md:block overflow-x-auto">
                     <table className="min-w-full divide-y divide-neutral-200">
@@ -98,9 +99,7 @@ export default function SuppliersPage() {
                                                     </a>
                                                 )}
                                                 {s.phone && (
-                                                    <a href={`https://wa.me/55${s.phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" title="WhatsApp" className="p-1.5 bg-green-100 text-green-700 rounded-md hover:bg-green-200 transition-colors">
-                                                        <MessageCircle size={14} />
-                                                    </a>
+                                                    <WhatsAppActionMenu phone={s.phone} name={s.name} />
                                                 )}
                                             </div>
                                         </div>
@@ -151,9 +150,7 @@ export default function SuppliersPage() {
                                 <a href={`tel:${s.phone}`} className="flex items-center justify-center gap-1.5 py-2 bg-neutral-100 text-neutral-700 rounded-lg text-xs font-bold hover:bg-neutral-200 transition-colors">
                                     <Phone size={14} /> Ligar
                                 </a>
-                                <a href={`https://wa.me/55${s.phone?.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 py-2 bg-green-100 text-green-700 rounded-lg text-xs font-bold hover:bg-green-200 transition-colors">
-                                    <MessageCircle size={14} /> WhatsApp
-                                </a>
+                                <WhatsAppActionMenu phone={s.phone} variant="button" />
                             </div>
                         </div>
                     ))}

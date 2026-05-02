@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Search, UserPlus, Phone, MapPin, Mail, MessageCircle, Trash2, Edit, Eye, AlertCircle } from 'lucide-react';
+import { WhatsAppActionMenu } from '@/components/whatsapp/WhatsAppActionMenu';
 
 import Link from 'next/link';
 
@@ -85,7 +86,7 @@ export default function CustomersPage() {
                 </Link>
             </div>
 
-            <div className="bg-white rounded-md border border-neutral-200 overflow-hidden">
+            <div className="bg-white rounded-md border border-neutral-200">
                 {/* Desktop Table */}
                 <div className="hidden md:block overflow-x-auto">
                     <table className="min-w-full divide-y divide-neutral-200">
@@ -127,10 +128,8 @@ export default function CustomersPage() {
                                                         <Phone size={14} />
                                                     </a>
                                                 )}
-                                                {c.whatsapp && c.phone && (
-                                                    <a href={`https://wa.me/55${c.phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" title="WhatsApp" className="p-1.5 bg-green-100 text-green-700 rounded-md hover:bg-green-200 transition-colors">
-                                                        <MessageCircle size={14} />
-                                                    </a>
+                                                {c.phone && (
+                                                    <WhatsAppActionMenu phone={c.phone} name={c.name} />
                                                 )}
                                                 {c.email && (
                                                     <a href={`mailto:${c.email}`} title="Email" className="p-1.5 bg-blue-100 text-blue-700 rounded-md hover:bg-blue-200 transition-colors">
@@ -203,9 +202,7 @@ export default function CustomersPage() {
                                 <a href={`tel:${c.phone}`} className="flex items-center justify-center gap-1.5 py-2 bg-neutral-100 text-neutral-700 rounded-lg text-xs font-bold hover:bg-neutral-200 transition-colors">
                                     <Phone size={14} /> Ligar
                                 </a>
-                                <a href={`https://wa.me/55${c.phone?.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 py-2 bg-green-100 text-green-700 rounded-lg text-xs font-bold hover:bg-green-200 transition-colors">
-                                    <MessageCircle size={14} /> WhatsApp
-                                </a>
+                                <WhatsAppActionMenu phone={c.phone} variant="button" />
                                 <a href={`mailto:${c.email || ''}`} className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-colors ${c.email ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' : 'bg-neutral-50 text-neutral-400 cursor-not-allowed'}`} onClick={(e) => !c.email && e.preventDefault()}>
                                     <Mail size={14} /> E-mail
                                 </a>

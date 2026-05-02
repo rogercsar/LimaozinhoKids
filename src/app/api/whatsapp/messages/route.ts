@@ -1,0 +1,20 @@
+import { NextResponse } from 'next/server';
+import { WhatsAppService } from '@/services/whatsapp/WhatsAppService';
+
+const whatsappService = new WhatsAppService();
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const number = searchParams.get('number');
+
+  if (!number) {
+    return NextResponse.json({ error: 'O número é obrigatório' }, { status: 400 });
+  }
+
+  try {
+    const messages = await whatsappService.getMessages(number);
+    return NextResponse.json(messages);
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
