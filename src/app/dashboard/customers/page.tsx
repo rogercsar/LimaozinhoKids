@@ -33,7 +33,7 @@ export default function CustomersPage() {
             if (customersError) throw customersError;
 
             if (customersData && customersData.length > 0) {
-                const customerIds = customersData.map(c => c.id);
+                const customerIds = customersData.map((c: any) => c.id);
 
                 // Buscar vendas apenas para os clientes da página atual
                 const { data: salesData, error: salesError } = await supabase

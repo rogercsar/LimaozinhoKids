@@ -66,7 +66,7 @@ export default function SalesPage() {
             if (error) throw error;
             
             // Update local state
-            setSales(sales.filter(s => s.id !== id));
+            setSales(sales.filter((s: any) => s.id !== id));
             alert('Venda excluída com sucesso.');
         } catch (error) {
             console.error('Error deleting sale:', error);
@@ -74,7 +74,7 @@ export default function SalesPage() {
         }
     };
 
-    const filteredSales = sales.filter(s => {
+    const filteredSales = sales.filter((s: any) => {
         const customerName = s.customers?.name || 'Venda Balcão';
         return customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                s.id.toString().includes(searchTerm);

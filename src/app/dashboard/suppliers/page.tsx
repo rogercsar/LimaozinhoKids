@@ -85,7 +85,7 @@ export default function SuppliersPage() {
                             </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-neutral-200">
-                            {suppliers.map(s => (
+                            {suppliers.map((s: any) => (
                                 <tr key={s.id}>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <div className="flex items-center gap-3">
@@ -134,7 +134,7 @@ export default function SuppliersPage() {
 
                 {/* Mobile Cards */}
                 <div className="md:hidden grid grid-cols-1 divide-y divide-neutral-200">
-                    {suppliers.map(s => (
+                    {suppliers.map((s: any) => (
                         <div key={s.id} className="p-4 space-y-3">
                             <div className="flex justify-between items-start">
                                 <div className="flex items-center gap-3">

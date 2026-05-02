@@ -85,7 +85,7 @@ export default function UsersPage() {
                             </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-neutral-200">
-                            {users.map((user) => (
+                            {users.map((user: any) => (
                                 <tr key={user.id}>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <div className="text-sm font-medium text-neutral-900">{user.full_name}</div>
@@ -130,7 +130,7 @@ export default function UsersPage() {
 
                 {/* Mobile Cards */}
                 <div className="md:hidden grid grid-cols-1 divide-y divide-neutral-200">
-                    {users.map((user) => (
+                    {users.map((user: any) => (
                         <div key={user.id} className="p-4 space-y-3">
                             <div className="flex justify-between items-start">
                                 <div>

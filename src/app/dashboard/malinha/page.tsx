@@ -47,7 +47,7 @@ export default function MalinhaPage() {
         fetchData();
     }, [activeTab, currentPage]);
 
-    const filteredList = list.filter(item => 
+    const filteredList = list.filter((item: any) => 
         item.title.toLowerCase().includes(searchTerm.toLowerCase())
     );
 

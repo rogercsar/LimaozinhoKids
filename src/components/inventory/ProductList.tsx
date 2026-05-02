@@ -76,7 +76,7 @@ export function ProductList() {
                         </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-neutral-200">
-                        {products.map((product) => (
+                        {products.map((product: any) => (
                             <tr key={product.id}>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">{product.name}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{product.category}</td>
@@ -109,7 +109,7 @@ export function ProductList() {
 
             {/* Mobile Cards */}
             <div className="md:hidden grid grid-cols-1 divide-y divide-neutral-200">
-                {products.map((product) => (
+                {products.map((product: any) => (
                     <div key={product.id} className="p-4 space-y-3">
                         <div className="flex justify-between items-start">
                             <div>
