@@ -4,25 +4,37 @@ import { Truck, Plus, Phone, Mail, MessageCircle, Building2, Trash2, Edit, Eye }
 import { WhatsAppActionMenu } from '@/components/whatsapp/WhatsAppActionMenu';
 
 import { supabase } from '@/lib/supabase';
+import { Pagination } from '@/components/ui/Pagination';
 import Link from 'next/link';
 
 export default function SuppliersPage() {
     const [suppliers, setSuppliers] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalCount, setTotalCount] = useState(0);
+    const itemsPerPage = 10;
 
     useEffect(() => {
         fetchSuppliers();
-    }, []);
+    }, [currentPage]);
 
     const fetchSuppliers = async () => {
         setLoading(true);
         try {
-            const { data, error } = await supabase
+            const from = (currentPage - 1) * itemsPerPage;
+            const to = from + itemsPerPage - 1;
+
+            const { data, error, count } = await supabase
                 .from('suppliers')
-                .select('*')
-                .order('name');
+                .select('*', { count: 'exact' })
+                .order('name')
+                .range(from, to);
+
             if (error) throw error;
-            if (data) setSuppliers(data);
+            if (data) {
+                setSuppliers(data);
+                setTotalCount(count || 0);
+            }
         } catch (error) {
             console.error('Error fetching suppliers:', error);
         } finally {
@@ -155,6 +167,14 @@ export default function SuppliersPage() {
                         </div>
                     ))}
                 </div>
+                
+                <Pagination 
+                    currentPage={currentPage}
+                    totalPages={Math.ceil(totalCount / itemsPerPage)}
+                    onPageChange={setCurrentPage}
+                    totalItems={totalCount}
+                    itemsPerPage={itemsPerPage}
+                />
             </div>
 
         </div>

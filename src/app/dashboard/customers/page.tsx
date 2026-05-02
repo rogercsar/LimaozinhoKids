@@ -3,53 +3,70 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Search, UserPlus, Phone, MapPin, Mail, MessageCircle, Trash2, Edit, Eye, AlertCircle } from 'lucide-react';
 import { WhatsAppActionMenu } from '@/components/whatsapp/WhatsAppActionMenu';
+import { Pagination } from '@/components/ui/Pagination';
 
 import Link from 'next/link';
 
 export default function CustomersPage() {
     const [customers, setCustomers] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalCount, setTotalCount] = useState(0);
+    const itemsPerPage = 10;
 
     useEffect(() => {
         fetchCustomers();
-    }, []);
+    }, [currentPage]);
 
     const fetchCustomers = async () => {
         setLoading(true);
         try {
-            const { data: customersData, error: customersError } = await supabase
+            const from = (currentPage - 1) * itemsPerPage;
+            const to = from + itemsPerPage - 1;
+
+            const { data: customersData, error: customersError, count } = await supabase
                 .from('customers')
-                .select('*')
-                .order('name');
+                .select('*', { count: 'exact' })
+                .order('name')
+                .range(from, to);
+            
             if (customersError) throw customersError;
 
-            // Buscar vendas para descobrir a última data de compra
-            const { data: salesData, error: salesError } = await supabase
-                .from('sales')
-                .select('customer_id, created_at')
-                .order('created_at', { ascending: false });
+            if (customersData && customersData.length > 0) {
+                const customerIds = customersData.map(c => c.id);
 
-            if (salesError) throw salesError;
+                // Buscar vendas apenas para os clientes da página atual
+                const { data: salesData, error: salesError } = await supabase
+                    .from('sales')
+                    .select('customer_id, created_at')
+                    .in('customer_id', customerIds)
+                    .order('created_at', { ascending: false });
 
-            // Mapear última compra de cada cliente
-            const latestSales = new Map();
-            salesData?.forEach((sale: any) => {
-                if (sale.customer_id && !latestSales.has(sale.customer_id)) {
-                    latestSales.set(sale.customer_id, new Date(sale.created_at));
-                }
-            });
+                if (salesError) throw salesError;
 
-            const ninetyDaysAgo = new Date();
-            ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+                // Mapear última compra de cada cliente
+                const latestSales = new Map();
+                salesData?.forEach((sale: any) => {
+                    if (sale.customer_id && !latestSales.has(sale.customer_id)) {
+                        latestSales.set(sale.customer_id, new Date(sale.created_at));
+                    }
+                });
 
-            const enrichedCustomers = customersData?.map((c: any) => {
-                const lastSaleDate = latestSales.get(c.id);
-                // Consideramos inativo se não comprou nos últimos 90 dias
-                const isInactive = !lastSaleDate || lastSaleDate < ninetyDaysAgo;
-                return { ...c, lastSaleDate, isInactive };
-            });
+                const ninetyDaysAgo = new Date();
+                ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
 
-            setCustomers(enrichedCustomers || []);
+                const enrichedCustomers = customersData.map((c: any) => {
+                    const lastSaleDate = latestSales.get(c.id);
+                    const isInactive = !lastSaleDate || lastSaleDate < ninetyDaysAgo;
+                    return { ...c, lastSaleDate, isInactive };
+                });
+
+                setCustomers(enrichedCustomers);
+                setTotalCount(count || 0);
+            } else {
+                setCustomers([]);
+                setTotalCount(0);
+            }
         } catch (error) {
             console.error('Error fetching customers:', error);
         } finally {
@@ -210,6 +227,14 @@ export default function CustomersPage() {
                         </div>
                     ))}
                 </div>
+                
+                <Pagination 
+                    currentPage={currentPage}
+                    totalPages={Math.ceil(totalCount / itemsPerPage)}
+                    onPageChange={setCurrentPage}
+                    totalItems={totalCount}
+                    itemsPerPage={itemsPerPage}
+                />
             </div>
         </div>
     );

@@ -53,7 +53,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
     if (!product) return (
         <div className="min-h-screen flex flex-col items-center justify-center bg-neutral-50 p-4">
             <h2 className="text-2xl font-bold text-neutral-900">Produto não encontrado</h2>
-            <Link href="/catalog" className="mt-4 text-blue-600 hover:underline flex items-center gap-2">
+            <Link href="/catalogo" className="mt-4 text-blue-600 hover:underline flex items-center gap-2">
                 <ArrowLeft size={20} /> Voltar ao catálogo
             </Link>
         </div>
@@ -62,7 +62,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
     return (
         <div className="min-h-screen bg-neutral-50 pb-12">
             <div className="max-w-5xl mx-auto px-4 pt-6">
-                <Link href="/catalog" className="inline-flex items-center gap-2 text-neutral-500 hover:text-neutral-900 transition-colors mb-6 group">
+                <Link href="/catalogo" className="inline-flex items-center gap-2 text-neutral-500 hover:text-neutral-900 transition-colors mb-6 group">
                     <div className="p-2 bg-white rounded-full shadow-sm group-hover:shadow-md transition-all">
                         <ArrowLeft size={20} />
                     </div>

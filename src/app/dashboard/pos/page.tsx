@@ -101,7 +101,7 @@ export default function POSPage() {
             }
         };
         fetchData();
-    }, []);
+    }, [user]);
 
     const addToCart = (product: Product) => {
         setCart(prev => [
@@ -217,7 +217,8 @@ export default function POSPage() {
                     total_amount: total,
                     payment_method: paymentMethod,
                     installments: installments,
-                    status: paymentMethod === 'nota' ? 'pending' : 'completed'
+                    status: paymentMethod === 'nota' ? 'pending' : 'completed',
+                    profile_id: user?.id
                 }])
 
 

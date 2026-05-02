@@ -37,7 +37,7 @@ function CatalogLayoutContent({ children }: { children: React.ReactNode }) {
                     <div>
                         <h4 className="font-bold text-sm uppercase tracking-wider text-neutral-300 mb-3">Navegação</h4>
                         <ul className="space-y-2 text-sm text-neutral-400">
-                            <li><Link href="/catalog" className="hover:text-white transition-colors">Todos os produtos</Link></li>
+                            <li><Link href="/catalogo" className="hover:text-white transition-colors">Todos os produtos</Link></li>
                         </ul>
                     </div>
                     <div>

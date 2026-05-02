@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 import { Eye, Search, Filter, Loader2, Trash2, Receipt as ReceiptIcon, FileText } from 'lucide-react';
 import FiscalCoupon from '@/components/pos/FiscalCoupon';
+import { Pagination } from '@/components/ui/Pagination';
 
 export default function SalesPage() {
     const [searchTerm, setSearchTerm] = useState('');
@@ -12,15 +13,21 @@ export default function SalesPage() {
     const [loading, setLoading] = useState(true);
     const [selectedSale, setSelectedSale] = useState<any>(null);
     const [showReceipt, setShowReceipt] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalCount, setTotalCount] = useState(0);
+    const itemsPerPage = 10;
 
     useEffect(() => {
         fetchSales();
-    }, []);
+    }, [currentPage]);
 
     const fetchSales = async () => {
         setLoading(true);
         try {
-            const { data, error } = await supabase
+            const from = (currentPage - 1) * itemsPerPage;
+            const to = from + itemsPerPage - 1;
+
+            const { data, error, count } = await supabase
                 .from('sales')
                 .select(`
                     *,
@@ -31,11 +38,15 @@ export default function SalesPage() {
                         unit_price,
                         products (name)
                     )
-                `)
-                .order('created_at', { ascending: false });
+                `, { count: 'exact' })
+                .order('created_at', { ascending: false })
+                .range(from, to);
 
             if (error) throw error;
-            if (data) setSales(data);
+            if (data) {
+                setSales(data);
+                setTotalCount(count || 0);
+            }
         } catch (error) {
             console.error('Error fetching sales:', error);
         } finally {
@@ -231,6 +242,14 @@ export default function SalesPage() {
                         </div>
                     ))}
                 </div>
+                
+                <Pagination 
+                    currentPage={currentPage}
+                    totalPages={Math.ceil(totalCount / itemsPerPage)}
+                    onPageChange={setCurrentPage}
+                    totalItems={totalCount}
+                    itemsPerPage={itemsPerPage}
+                />
             </div>
 
             {selectedSale && (

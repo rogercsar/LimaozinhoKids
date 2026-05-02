@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Briefcase, FileText, Calendar, Plus, Archive, ChevronRight, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { Pagination } from '@/components/ui/Pagination';
+import { Loader2 } from 'lucide-react';
 
 type Tab = 'events' | 'quotes';
 
@@ -13,21 +15,29 @@ export default function MalinhaPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [list, setList] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalCount, setTotalCount] = useState(0);
+    const itemsPerPage = 10;
 
     useEffect(() => {
-
         const fetchData = async () => {
             setLoading(true);
             try {
-                const { data, error } = await supabase
-                    .from('events_quotes')
-                    .select('*')
-                    .eq('type', activeTab === 'events' ? 'event' : 'quote')
-                    .order('created_at', { ascending: false });
+                const from = (currentPage - 1) * itemsPerPage;
+                const to = from + itemsPerPage - 1;
 
+                const { data, error, count } = await supabase
+                    .from('events_quotes')
+                    .select('*', { count: 'exact' })
+                    .eq('type', activeTab === 'events' ? 'event' : 'quote')
+                    .order('created_at', { ascending: false })
+                    .range(from, to);
 
                 if (error) throw error;
-                if (data) setList(data);
+                if (data) {
+                    setList(data);
+                    setTotalCount(count || 0);
+                }
             } catch (error) {
                 console.error('Error fetching events/quotes:', error);
             } finally {
@@ -35,7 +45,7 @@ export default function MalinhaPage() {
             }
         };
         fetchData();
-    }, [activeTab]);
+    }, [activeTab, currentPage]);
 
     const filteredList = list.filter(item => 
         item.title.toLowerCase().includes(searchTerm.toLowerCase())
@@ -62,7 +72,10 @@ export default function MalinhaPage() {
             <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-white p-2 rounded-xl border border-neutral-200">
                 <div className="flex p-1 bg-neutral-100 rounded-lg w-full sm:w-auto">
                     <button
-                        onClick={() => setActiveTab('events')}
+                        onClick={() => {
+                            setActiveTab('events');
+                            setCurrentPage(1);
+                        }}
                         className={`flex-1 sm:flex-none flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === 'events' ? 'bg-white shadow text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
                             }`}
                     >
@@ -70,7 +83,10 @@ export default function MalinhaPage() {
                         Eventos
                     </button>
                     <button
-                        onClick={() => setActiveTab('quotes')}
+                        onClick={() => {
+                            setActiveTab('quotes');
+                            setCurrentPage(1);
+                        }}
                         className={`flex-1 sm:flex-none flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === 'quotes' ? 'bg-white shadow text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
                             }`}
                     >
@@ -134,6 +150,22 @@ export default function MalinhaPage() {
                     </div>
                 )}
             </div>
+
+            {loading ? (
+                <div className="flex justify-center py-8">
+                    <Loader2 className="animate-spin text-neutral-400" size={32} />
+                </div>
+            ) : (
+                <div className="mt-6">
+                    <Pagination 
+                        currentPage={currentPage}
+                        totalPages={Math.ceil(totalCount / itemsPerPage)}
+                        onPageChange={setCurrentPage}
+                        totalItems={totalCount}
+                        itemsPerPage={itemsPerPage}
+                    />
+                </div>
+            )}
         </div>
     );
 }

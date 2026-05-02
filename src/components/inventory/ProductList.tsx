@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Edit, Trash2, Eye } from 'lucide-react';
+import { Edit, Trash2, Eye, Loader2 } from 'lucide-react';
+import { Pagination } from '@/components/ui/Pagination';
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -10,27 +11,36 @@ import QRCode from 'react-qr-code';
 export function ProductList() {
     const [products, setProducts] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalCount, setTotalCount] = useState(0);
+    const itemsPerPage = 10;
     const router = useRouter();
 
     useEffect(() => {
         fetchProducts();
-    }, []);
+    }, [currentPage]);
 
     async function fetchProducts() {
         try {
             setLoading(true);
-            const { data, error } = await supabase.from('products').select('*').order('created_at', { ascending: false });
+            const from = (currentPage - 1) * itemsPerPage;
+            const to = from + itemsPerPage - 1;
+
+            const { data, error, count } = await supabase
+                .from('products')
+                .select('*', { count: 'exact' })
+                .order('created_at', { ascending: false })
+                .range(from, to);
+
             if (error) throw error;
-            setProducts(data || []);
+            if (data) {
+                setProducts(data);
+                setTotalCount(count || 0);
+            }
         } catch (error) {
-            console.error('Error fetching products, using mock data:', error);
-            // Fallback mock data
-            setProducts([
-                { id: '1', name: 'Vestido Florido', category: 'Roupas', size: 'M', stock_quantity: 10, sale_price: 159.90, description: 'Vestido leve para o verão.' },
-                { id: '2', name: 'Camisa Linho', category: 'Roupas', size: 'G', stock_quantity: 5, sale_price: 129.90, description: 'Camisa de linho premium.' },
-                { id: '3', name: 'Calça Jeans', category: 'Jeans', size: '40', stock_quantity: 8, sale_price: 189.90, description: 'Jeans com corte reto.' },
-                { id: '4', name: 'Bolsa Couro', category: 'Acessórios', size: 'U', stock_quantity: 3, sale_price: 299.90, description: 'Bolsa de couro legítimo.' },
-            ]);
+            console.error('Error fetching products:', error);
+            setProducts([]);
+            setTotalCount(0);
         } finally {
             setLoading(false);
         }
@@ -43,7 +53,11 @@ export function ProductList() {
         if (!error) fetchProducts();
     };
 
-    if (loading) return <div>Carregando...</div>;
+    if (loading) return (
+        <div className="flex justify-center py-12">
+            <Loader2 className="animate-spin text-neutral-400" size={40} />
+        </div>
+    );
 
     return (
         <div className="bg-white rounded-md border border-neutral-200 overflow-hidden">
@@ -71,7 +85,7 @@ export function ProductList() {
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900">R$ {product.sale_price}</td>
                                 <td className="px-6 py-4 whitespace-nowrap flex justify-center">
                                     <div className="bg-white p-1 rounded border border-neutral-100">
-                                        <QRCode value={`/catalog/${product.id}`} size={32} />
+                                        <QRCode value={`/catalogo/${product.id}`} size={32} />
                                     </div>
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -130,6 +144,14 @@ export function ProductList() {
             </div>
 
             {products.length === 0 && <div className="p-6 text-center text-neutral-500">Nenhum produto cadastrado.</div>}
+            
+            <Pagination 
+                currentPage={currentPage}
+                totalPages={Math.ceil(totalCount / itemsPerPage)}
+                onPageChange={setCurrentPage}
+                totalItems={totalCount}
+                itemsPerPage={itemsPerPage}
+            />
         </div>
     );
 }

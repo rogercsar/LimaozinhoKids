@@ -17,15 +17,26 @@ export default function CatalogPage() {
     useEffect(() => {
         const fetchProducts = async () => {
             try {
+                console.log('Catálogo: Iniciando busca de produtos...');
                 const { data, error } = await supabase
                     .from('products')
                     .select('*')
-                    .gt('quantity', 0)
                     .order('name');
-                if (error) throw error;
-                if (data) setProducts(data);
+                
+                if (error) {
+                    console.error('Catálogo: Erro do Supabase:', error);
+                    throw error;
+                }
+                
+                console.log('Catálogo: Dados brutos recebidos:', data);
+                
+                if (data) {
+                    const available = data.filter((p: any) => p.quantity > 0);
+                    console.log('Catálogo: Produtos filtrados (estoque > 0):', available.length);
+                    setProducts(available);
+                }
             } catch (error) {
-                console.error('Catalog: Error fetching products', error);
+                console.error('Catálogo: Erro catastrófico:', error);
             } finally {
                 setLoading(false);
             }
@@ -173,7 +184,7 @@ export default function CatalogPage() {
                                 className="bg-white rounded-2xl overflow-hidden border border-neutral-100 group flex flex-col hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5"
                             >
                                 {/* Product Image */}
-                                <Link href={`/catalog/${product.id}`} className="block relative overflow-hidden">
+                                <Link href={`/catalogo/${product.id}`} className="block relative overflow-hidden">
                                     <div className="h-52 bg-neutral-50 flex items-center justify-center relative">
                                         {product.image_url ? (
                                             <img
@@ -208,7 +219,7 @@ export default function CatalogPage() {
 
                                 {/* Product Info */}
                                 <div className="p-3 flex flex-col flex-1">
-                                    <Link href={`/catalog/${product.id}`}>
+                                    <Link href={`/catalogo/${product.id}`}>
                                         <h3 className="font-semibold text-neutral-900 text-sm leading-tight line-clamp-2 hover:underline mb-1">{product.name}</h3>
                                     </Link>
                                     {product.size && (

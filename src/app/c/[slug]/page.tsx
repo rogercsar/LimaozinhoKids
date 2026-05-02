@@ -66,7 +66,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
         <div className="max-w-5xl mx-auto px-4 py-24 text-center">
             <h1 className="text-3xl font-bold text-neutral-900 mb-4">Poxa vida...</h1>
             <p className="text-neutral-500 mb-8">{error}</p>
-            <Link href="/catalog" className="text-blue-600 hover:underline">Ir para o catálogo geral</Link>
+            <Link href="/catalogo" className="text-blue-600 hover:underline">Ir para o catálogo geral</Link>
         </div>
     );
 
@@ -117,7 +117,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                         {products.map(product => (
                             <div key={product.id} className="bg-white rounded-lg shadow-sm overflow-hidden border border-neutral-100 group flex flex-col hover:border-neutral-300 transition-colors">
-                                <Link href={`/catalog/${product.id}`} className="block relative">
+                                <Link href={`/catalogo/${product.id}`} className="block relative">
                                     <div className="h-56 bg-neutral-50 flex items-center justify-center text-neutral-300 relative overflow-hidden">
                                         {product.image_url ? (
                                             <img 
@@ -132,7 +132,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                                 </Link>
 
                                 <div className="p-4 flex flex-col flex-1">
-                                    <Link href={`/catalog/${product.id}`} className="block">
+                                    <Link href={`/catalogo/${product.id}`} className="block">
                                         <h3 className="font-medium text-neutral-900 line-clamp-1 hover:underline">{product.name}</h3>
                                     </Link>
                                     <p className="text-sm text-neutral-500 mb-2">{product.category}</p>
@@ -140,7 +140,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                                         <span className="font-bold text-lg text-neutral-900">R$ {product.sale_price}</span>
                                         <div className="grid grid-cols-2 gap-2">
                                             <Link 
-                                                href={`/catalog/${product.id}`}
+                                                href={`/catalogo/${product.id}`}
                                                 className="text-center bg-neutral-100 text-neutral-900 text-xs px-3 py-2 rounded-md hover:bg-neutral-200 transition-colors font-medium"
                                             >
                                                 Detalhes

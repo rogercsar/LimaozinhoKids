@@ -4,25 +4,37 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { UserPlus, Trash2, Shield, Edit } from 'lucide-react';
 import { deleteEmployee } from '@/app/actions/users';
+import { Pagination } from '@/components/ui/Pagination';
 import Link from 'next/link';
 
 export default function UsersPage() {
     const [users, setUsers] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [totalCount, setTotalCount] = useState(0);
+    const itemsPerPage = 10;
 
     useEffect(() => {
         fetchUsers();
-    }, []);
+    }, [currentPage]);
 
     async function fetchUsers() {
         setLoading(true);
         try {
-            const { data, error } = await supabase
+            const from = (currentPage - 1) * itemsPerPage;
+            const to = from + itemsPerPage - 1;
+
+            const { data, error, count } = await supabase
                 .from('profiles')
-                .select('*')
-                .order('full_name');
+                .select('*', { count: 'exact' })
+                .order('full_name')
+                .range(from, to);
+
             if (error) throw error;
-            if (data) setUsers(data);
+            if (data) {
+                setUsers(data);
+                setTotalCount(count || 0);
+            }
         } catch (error) {
             console.error('Error fetching users:', error);
         } finally {
@@ -156,6 +168,14 @@ export default function UsersPage() {
                         </div>
                     ))}
                 </div>
+                
+                <Pagination 
+                    currentPage={currentPage}
+                    totalPages={Math.ceil(totalCount / itemsPerPage)}
+                    onPageChange={setCurrentPage}
+                    totalItems={totalCount}
+                    itemsPerPage={itemsPerPage}
+                />
             </div>
         </div>
     );

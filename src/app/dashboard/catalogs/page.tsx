@@ -54,7 +54,7 @@ export default function CatalogsPage() {
                 </div>
             <div className="flex items-center gap-2">
                 <Link
-                    href="/catalog"
+                    href="/catalogo"
                     target="_blank"
                     className="flex items-center gap-2 bg-white border border-neutral-300 text-neutral-700 px-4 py-2 rounded-md hover:bg-neutral-50 transition-colors"
                 >
