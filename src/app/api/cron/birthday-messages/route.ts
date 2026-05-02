@@ -33,7 +33,7 @@ export async function GET(request: Request) {
 
     if (error) throw error;
 
-    const birthdayPeople = customers.filter(c => {
+    const birthdayPeople = (customers as any[]).filter((c: any) => {
       if (!c.birth_date) return false;
       const bDate = new Date(c.birth_date);
       const bDay = (bDate.getUTCDate()).toString().padStart(2, '0');
