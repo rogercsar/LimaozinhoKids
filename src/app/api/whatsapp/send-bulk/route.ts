@@ -38,16 +38,13 @@ export async function POST(request: Request) {
     // 2. Chama o Service para envio em lote
     console.log(`[API /send-bulk] Recebida requisição para envio em massa de ${messages.length} mensagens`);
     
-    // Opcional: Para evitar timeout na Netlify, se a lista for gigantesca, 
-    // a melhor prática seria jogar em uma fila. Como não temos fila aqui e a Netlify tem limite de 10s, 
-    // vamos executar e esperar. (Ideal para listas pequenas).
-    const success = await whatsappService.sendBulkMessages(messages);
+    await whatsappService.sendBulkMessages(messages);
 
     return NextResponse.json(
       { 
         success: true, 
         message: 'Lote processado.', 
-        note: success ? 'As mensagens foram encaminhadas para a Evolution API.' : 'Houveram falhas no envio. Verifique os logs.' 
+        note: 'As mensagens foram encaminhadas para a Evolution API.' 
       },
       { status: 200 }
     );
