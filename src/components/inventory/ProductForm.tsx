@@ -137,6 +137,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
 
             const dataToSave = { 
                 ...formData, 
+                barcode: formData.barcode?.trim() || null,
                 quantity: finalQuantity,
                 cost_price: formData.cost_price === '' ? 0 : Number(formData.cost_price) || 0,
                 sale_price: formData.sale_price === '' ? 0 : Number(formData.sale_price) || 0,
