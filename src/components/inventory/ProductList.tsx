@@ -68,6 +68,7 @@ export function ProductList() {
                         <tr>
                             <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Nome</th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Categ.</th>
+                            <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Cor</th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Tam.</th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Estoque</th>
                             <th className="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Preço</th>
@@ -80,6 +81,7 @@ export function ProductList() {
                             <tr key={product.id}>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">{product.name}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{product.category}</td>
+                                <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{product.color}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{product.size}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900 font-bold">{product.quantity}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900">R$ {product.sale_price}</td>
@@ -114,7 +116,7 @@ export function ProductList() {
                         <div className="flex justify-between items-start">
                             <div>
                                 <h3 className="font-bold text-neutral-900">{product.name}</h3>
-                                <p className="text-sm text-neutral-500">{product.category} • Tam: {product.size}</p>
+                                <p className="text-sm text-neutral-500">{product.category} • Cor: {product.color} • Tam: {product.size}</p>
                             </div>
                             <div className="flex gap-2">
                                 <Link href={`/dashboard/inventory/${product.id}`} className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100">
