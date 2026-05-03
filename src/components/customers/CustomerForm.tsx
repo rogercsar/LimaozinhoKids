@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabase';
-import { Loader2, Save } from 'lucide-react';
+import { Loader2, Save, Users } from 'lucide-react';
+import Select from '@/components/ui/Select';
 
 
 export function CustomerForm({ initialData, onSuccess }: { initialData?: any, onSuccess?: () => void }) {
@@ -115,14 +115,20 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
                     <label className="block text-sm font-medium text-neutral-700">Data de Nascimento</label>
                     <input type="date" name="birth_date" value={formData.birth_date} onChange={handleChange} className={inputClassName} />
                 </div>
-                <div>
-                    <label className="block text-sm font-medium text-neutral-700">Sexo</label>
-                    <select name="gender" value={formData.gender} onChange={handleChange} className={inputClassName}>
-                        <option value="">Selecione</option>
-                        <option value="F">Feminino</option>
-                        <option value="M">Masculino</option>
-                        <option value="O">Outro</option>
-                    </select>
+                <div className="space-y-1">
+                    <Select
+                        label="Sexo"
+                        options={[
+                            { id: 'F', name: 'Feminino' },
+                            { id: 'M', name: 'Masculino' },
+                            { id: 'O', name: 'Outro' }
+                        ]}
+                        value={formData.gender}
+                        valueType="id"
+                        onChange={(val) => setFormData({ ...formData, gender: val })}
+                        placeholder="Selecione"
+                        icon={<Users size={18} />}
+                    />
                 </div>
                 <div className="md:col-span-2">
                     <label className="block text-sm font-medium text-neutral-700">Endereço Completo</label>

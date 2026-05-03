@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
-import { Eye, Search, Filter, Loader2, Trash2, Receipt as ReceiptIcon, FileText } from 'lucide-react';
+import { Eye, Search, Filter, Loader2, Trash2, Receipt as ReceiptIcon, FileText, Tag, DollarSign, Activity } from 'lucide-react';
+import Select from '@/components/ui/Select';
 import FiscalCoupon from '@/components/pos/FiscalCoupon';
 import { Pagination } from '@/components/ui/Pagination';
 
@@ -101,30 +102,53 @@ export default function SalesPage() {
                     />
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <select className="px-3 py-2 border border-neutral-300 rounded-lg text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900">
-                        <option value="">Origem (Todas)</option>
-                        <option value="Loja">Loja</option>
-                        <option value="Evento">Eventos</option>
-                        <option value="Orçamento">Orçamentos</option>
-                    </select>
-                    <select className="px-3 py-2 border border-neutral-300 rounded-lg text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900">
-                        <option value="">Pagamento (Todos)</option>
-                        <option value="Pix">Pix</option>
-                        <option value="Cash">Dinheiro</option>
-                        <option value="Credit Card">Crédito</option>
-                        <option value="Debit Card">Débito</option>
-                        <option value="Nota">Nota</option>
-                    </select>
-                    <select className="px-3 py-2 border border-neutral-300 rounded-lg text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900">
-                        <option value="">Status (Todos)</option>
-                        <option value="completed">Concluída</option>
-                        <option value="refunded">Reembolsada</option>
-                    </select>
-                    <input
-                        type="date"
-                        className="px-3 py-2 border border-neutral-300 rounded-lg text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <Select
+                        options={[
+                            { id: '', name: 'Origem (Todas)' },
+                            { id: 'Loja', name: 'Loja' },
+                            { id: 'Evento', name: 'Eventos' },
+                            { id: 'Orçamento', name: 'Orçamentos' }
+                        ]}
+                        value=""
+                        valueType="id"
+                        onChange={() => {}}
+                        placeholder="Origem"
+                        icon={<Tag size={18} />}
                     />
+                    <Select
+                        options={[
+                            { id: '', name: 'Pagamento (Todos)' },
+                            { id: 'Pix', name: 'Pix' },
+                            { id: 'Cash', name: 'Dinheiro' },
+                            { id: 'Credit Card', name: 'Crédito' },
+                            { id: 'Debit Card', name: 'Débito' },
+                            { id: 'Nota', name: 'Nota' }
+                        ]}
+                        value=""
+                        valueType="id"
+                        onChange={() => {}}
+                        placeholder="Pagamento"
+                        icon={<DollarSign size={18} />}
+                    />
+                    <Select
+                        options={[
+                            { id: '', name: 'Status (Todos)' },
+                            { id: 'completed', name: 'Concluída' },
+                            { id: 'refunded', name: 'Reembolsada' }
+                        ]}
+                        value=""
+                        valueType="id"
+                        onChange={() => {}}
+                        placeholder="Status"
+                        icon={<Activity size={18} />}
+                    />
+                    <div className="relative">
+                        <input
+                            type="date"
+                            className="w-full px-3 py-2.5 border border-neutral-300 rounded-lg text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900 bg-white"
+                        />
+                    </div>
                 </div>
             </div>
 

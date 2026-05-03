@@ -6,7 +6,7 @@ import { Loader2, Save, Plus, ImagePlus, X } from 'lucide-react';
 
 import { SupplierModal } from '@/components/suppliers/SupplierModal';
 import { QuickAddModal } from './QuickAddModal';
-import AttributeSelect from './AttributeSelect';
+import Select from '@/components/ui/Select';
 import { Tag, Palette, Maximize2, Truck } from 'lucide-react';
 
 interface ProductFormProps {
@@ -242,7 +242,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                         <label className="block text-sm font-medium text-neutral-700">Nome</label>
                         <input required name="name" value={formData.name} className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" onChange={handleChange} />
                     </div>
-                    <AttributeSelect 
+                    <Select 
                         label="Categoria"
                         options={categories}
                         value={formData.category}
@@ -251,7 +251,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                         placeholder="Selecione ou digite nova..."
                         icon={<Tag size={18} />}
                     />
-                    <AttributeSelect 
+                    <Select 
                         label="Fornecedor"
                         options={suppliers}
                         value={formData.supplier_id}
@@ -261,7 +261,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                         placeholder="Selecione o fornecedor"
                         icon={<Truck size={18} />}
                     />
-                    <AttributeSelect 
+                    <Select 
                         label="Tamanho"
                         options={sizes}
                         value={formData.size}
@@ -270,7 +270,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                         placeholder="Selecione ou digite novo..."
                         icon={<Maximize2 size={18} />}
                     />
-                    <AttributeSelect 
+                    <Select 
                         label="Cor"
                         options={colors}
                         value={formData.color}

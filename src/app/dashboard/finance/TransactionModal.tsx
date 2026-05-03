@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { X, Calendar, DollarSign, Tag, Clock } from 'lucide-react';
+import { X, Calendar, DollarSign, Tag, Clock, CheckCircle } from 'lucide-react';
 import { useFinance, Transaction } from '@/components/providers/FinanceProvider';
+import Select from '@/components/ui/Select';
 
 interface TransactionModalProps {
     isOpen: boolean;
@@ -124,25 +125,24 @@ export function TransactionModal({ isOpen, onClose, type, initialData }: Transac
                             </div>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-neutral-700 mb-1">Categoria</label>
-                            <div className="relative">
-                                <Tag className="absolute left-3 top-2.5 text-neutral-400" size={16} />
-                                <select
-                                    className="w-full pl-9 px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-900 appearance-none bg-white"
-                                    value={formData.category}
-                                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                                >
-                                    <option value="">Selecione</option>
-                                    <option value="Vendas">Vendas</option>
-                                    <option value="Serviços">Serviços</option>
-                                    <option value="Aluguel">Aluguel</option>
-                                    <option value="Fornecedores">Fornecedores</option>
-                                    <option value="Salários">Salários</option>
-                                    <option value="Utilidades">Utilidades</option>
-                                    <option value="Marketing">Marketing</option>
-                                    <option value="Outros">Outros</option>
-                                </select>
-                            </div>
+                            <Select
+                                label="Categoria"
+                                options={[
+                                    { id: 'Vendas', name: 'Vendas' },
+                                    { id: 'Serviços', name: 'Serviços' },
+                                    { id: 'Aluguel', name: 'Aluguel' },
+                                    { id: 'Fornecedores', name: 'Fornecedores' },
+                                    { id: 'Salários', name: 'Salários' },
+                                    { id: 'Utilidades', name: 'Utilidades' },
+                                    { id: 'Marketing', name: 'Marketing' },
+                                    { id: 'Outros', name: 'Outros' }
+                                ]}
+                                value={formData.category}
+                                valueType="id"
+                                onChange={(val) => setFormData({ ...formData, category: val })}
+                                placeholder="Selecione"
+                                icon={<Tag size={18} />}
+                            />
                         </div>
                     </div>
 
@@ -161,33 +161,36 @@ export function TransactionModal({ isOpen, onClose, type, initialData }: Transac
                             </div>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-neutral-700 mb-1">Status</label>
-                            <select
-                                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-900 bg-white"
+                            <Select
+                                label="Status"
+                                options={[
+                                    { id: 'paid', name: 'Pago / Recebido' },
+                                    { id: 'pending', name: 'Pendente / Agendado' }
+                                ]}
                                 value={formData.status}
-                                onChange={(e) => setFormData({ ...formData, status: e.target.value as 'paid' | 'pending' })}
-                            >
-                                <option value="paid">Pago / Recebido</option>
-                                <option value="pending">Pendente / Agendado</option>
-                            </select>
+                                valueType="id"
+                                onChange={(val) => setFormData({ ...formData, status: val as 'paid' | 'pending' })}
+                                placeholder="Selecione"
+                                icon={<CheckCircle size={18} />}
+                            />
                         </div>
                     </div>
 
                     {formData.status === 'pending' && (
                         <div>
-                            <label className="block text-sm font-medium text-neutral-700 mb-1">Recorrência</label>
-                            <div className="relative">
-                                <Clock className="absolute left-3 top-2.5 text-neutral-400" size={16} />
-                                <select
-                                    className="w-full pl-9 px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-900 appearance-none bg-white"
-                                    value={formData.recurrence}
-                                    onChange={(e) => setFormData({ ...formData, recurrence: e.target.value as 'none' | 'monthly' | 'weekly' })}
-                                >
-                                    <option value="none">Uma vez</option>
-                                    <option value="monthly">Mensal</option>
-                                    <option value="weekly">Semanal</option>
-                                </select>
-                            </div>
+                            <Select
+                                label="Recorrência"
+                                options={[
+                                    { id: 'none', name: 'Uma vez' },
+                                    { id: 'monthly', name: 'Mensal' },
+                                    { id: 'weekly', name: 'Semanal' }
+                                ]}
+                                value={formData.recurrence}
+                                valueType="id"
+                                onChange={(val) => setFormData({ ...formData, recurrence: val as 'none' | 'monthly' | 'weekly' })}
+                                placeholder="Selecione"
+                                icon={<Clock size={18} />}
+                            />
                         </div>
                     )}
 

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import WhatsAppConnectionManager from './WhatsAppConnectionManager';
 import AttributeManager from './AttributeManager';
+import Select from '@/components/ui/Select';
 
 const APP_MODULES = [
     { id: 'pos', name: 'Frente de Caixa (PDV)', icon: <ShoppingBag size={14} /> },
@@ -321,18 +322,21 @@ export default function SettingsPage() {
                                         </div>
                                     </div>
 
-                                    <div className="space-y-2">
-                                        <label className="block text-sm font-bold text-neutral-700">Dispositivo de Impressão</label>
-                                        <select 
-                                            disabled={!isEditing}
+                                    <div className="space-y-1">
+                                        <Select
+                                            label="Dispositivo de Impressão"
+                                            options={[
+                                                { id: 'Usar Diálogo do Sistema (Recomendado)', name: 'Usar Diálogo do Sistema (Recomendado)' },
+                                                { id: 'Zebra ZD220 (Simulada)', name: 'Zebra ZD220 (Simulada)' },
+                                                { id: 'Epson TM-T20 (Simulada)', name: 'Epson TM-T20 (Simulada)' }
+                                            ]}
                                             value={settings.printerName}
-                                            onChange={(e) => handleInputChange('printerName', e.target.value)}
-                                            className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 focus:ring-2 focus:ring-neutral-900 outline-none disabled:opacity-60"
-                                        >
-                                            <option>Usar Diálogo do Sistema (Recomendado)</option>
-                                            <option>Zebra ZD220 (Simulada)</option>
-                                            <option>Epson TM-T20 (Simulada)</option>
-                                        </select>
+                                            valueType="id"
+                                            onChange={(val) => handleInputChange('printerName', val)}
+                                            placeholder="Selecione"
+                                            icon={<Printer size={18} />}
+                                            className={!isEditing ? 'opacity-60 pointer-events-none' : ''}
+                                        />
                                     </div>
 
                                     <div className="grid md:grid-cols-2 gap-4">
@@ -368,18 +372,21 @@ export default function SettingsPage() {
                                     <h2 className="text-lg font-bold">Formato de Etiquetas</h2>
                                 </div>
                                 <div className="space-y-4">
-                                    <div className="space-y-2">
-                                        <label className="block text-sm font-bold text-neutral-700">Tipo de Saída</label>
-                                        <select 
-                                            disabled={!isEditing}
+                                    <div className="space-y-1">
+                                        <Select
+                                            label="Tipo de Saída"
+                                            options={[
+                                                { id: 'PDF (A4)', name: 'PDF (A4)' },
+                                                { id: 'ZPL (Térmica Zebra)', name: 'ZPL (Térmica Zebra)' },
+                                                { id: 'PNG (Imagem)', name: 'PNG (Imagem)' }
+                                            ]}
                                             value={settings.labelType}
-                                            onChange={(e) => handleInputChange('labelType', e.target.value)}
-                                            className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 focus:ring-2 focus:ring-neutral-900 outline-none disabled:opacity-60"
-                                        >
-                                            <option>PDF (A4)</option>
-                                            <option>ZPL (Térmica Zebra)</option>
-                                            <option>PNG (Imagem)</option>
-                                        </select>
+                                            valueType="id"
+                                            onChange={(val) => handleInputChange('labelType', val)}
+                                            placeholder="Selecione"
+                                            icon={<FileText size={18} />}
+                                            className={!isEditing ? 'opacity-60 pointer-events-none' : ''}
+                                        />
                                     </div>
                                     <div className="grid md:grid-cols-2 gap-4">
                                         <div className="space-y-2">
@@ -477,32 +484,38 @@ export default function SettingsPage() {
                                     <h2 className="text-lg font-bold">Configuração de QR Code</h2>
                                 </div>
                                 <div className="space-y-4">
-                                    <div className="space-y-2">
-                                        <label className="block text-sm font-bold text-neutral-700">Conteúdo Base</label>
-                                        <select 
-                                            disabled={!isEditing}
+                                    <div className="space-y-1">
+                                        <Select
+                                            label="Conteúdo Base"
+                                            options={[
+                                                { id: 'Link para Catálogo Público (Recomendado)', name: 'Link para Catálogo Público (Recomendado)' },
+                                                { id: 'Código SKU do Produto', name: 'Código SKU do Produto' },
+                                                { id: 'ID Interno (UUID)', name: 'ID Interno (UUID)' }
+                                            ]}
                                             value={settings.qrContent}
-                                            onChange={(e) => handleInputChange('qrContent', e.target.value)}
-                                            className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 focus:ring-2 focus:ring-neutral-900 outline-none disabled:opacity-60"
-                                        >
-                                            <option>Link para Catálogo Público (Recomendado)</option>
-                                            <option>Código SKU do Produto</option>
-                                            <option>ID Interno (UUID)</option>
-                                        </select>
+                                            valueType="id"
+                                            onChange={(val) => handleInputChange('qrContent', val)}
+                                            placeholder="Selecione"
+                                            icon={<QrCode size={18} />}
+                                            className={!isEditing ? 'opacity-60 pointer-events-none' : ''}
+                                        />
                                     </div>
-                                    <div className="space-y-2">
-                                        <label className="block text-sm font-bold text-neutral-700">Correção de Erro</label>
-                                        <select 
-                                            disabled={!isEditing}
+                                    <div className="space-y-1">
+                                        <Select
+                                            label="Correção de Erro"
+                                            options={[
+                                                { id: 'L', name: 'Baixo (7%)' },
+                                                { id: 'M', name: 'Médio (15%)' },
+                                                { id: 'Q', name: 'Quartil (25%)' },
+                                                { id: 'H', name: 'Alto (30%)' }
+                                            ]}
                                             value={settings.qrCorrection}
-                                            onChange={(e) => handleInputChange('qrCorrection', e.target.value)}
-                                            className="w-full p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-neutral-900 focus:ring-2 focus:ring-neutral-900 outline-none disabled:opacity-60"
-                                        >
-                                            <option value="L">Baixo (7%)</option>
-                                            <option value="M">Médio (15%)</option>
-                                            <option value="Q">Quartil (25%)</option>
-                                            <option value="H">Alto (30%)</option>
-                                        </select>
+                                            valueType="id"
+                                            onChange={(val) => handleInputChange('qrCorrection', val)}
+                                            placeholder="Selecione"
+                                            icon={<ShieldCheck size={18} />}
+                                            className={!isEditing ? 'opacity-60 pointer-events-none' : ''}
+                                        />
                                     </div>
                                 </div>
                             </div>

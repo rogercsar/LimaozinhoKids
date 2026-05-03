@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { FileBarChart, Download, FileText, Calendar, Filter, ChevronRight, PieChart, BarChart3, LineChart, Package, Users, DollarSign, Activity, X, Loader2 } from 'lucide-react';
+import Select from '@/components/ui/Select';
 
 type ReportCategory = 'Vendas' | 'Financeiro' | 'Estoque' | 'Clientes' | 'Operacional';
 
@@ -229,15 +230,14 @@ export default function ReportsPage() {
 
                 {/* Categories (Mobile: Select) */}
                 <div className="w-full">
-                    <select
-                        className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900 shadow-sm text-sm font-medium text-neutral-900"
+                    <Select
+                        options={categories.map(c => ({ id: c.value, name: c.label }))}
                         value={selectedCategory}
-                        onChange={(e) => setSelectedCategory(e.target.value as ReportCategory | 'Todos')}
-                    >
-                        {categories.map((cat: any) => (
-                            <option key={cat.value} value={cat.value}>{cat.label}</option>
-                        ))}
-                    </select>
+                        valueType="id"
+                        onChange={(val) => setSelectedCategory(val as ReportCategory | 'Todos')}
+                        placeholder="Categoria"
+                        icon={<Filter size={18} />}
+                    />
                 </div>
             </div>
 
@@ -260,15 +260,14 @@ export default function ReportsPage() {
 
                 {/* Categories Desktop */}
                 <div className="w-64">
-                    <select
-                        className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900 shadow-sm text-sm font-medium text-neutral-900"
+                    <Select
+                        options={categories.map(c => ({ id: c.value, name: c.label }))}
                         value={selectedCategory}
-                        onChange={(e) => setSelectedCategory(e.target.value as ReportCategory | 'Todos')}
-                    >
-                        {categories.map((cat: any) => (
-                            <option key={cat.value} value={cat.value}>{cat.label}</option>
-                        ))}
-                    </select>
+                        valueType="id"
+                        onChange={(val) => setSelectedCategory(val as ReportCategory | 'Todos')}
+                        placeholder="Categoria"
+                        icon={<Filter size={18} />}
+                    />
                 </div>
 
                 {/* Search Desktop */}

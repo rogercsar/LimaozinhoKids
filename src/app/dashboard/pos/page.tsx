@@ -7,6 +7,8 @@ import { useFinance } from '@/components/providers/FinanceProvider';
 import { useAuth } from '@/components/providers/AuthProvider';
 import FiscalCoupon, { TransactionReceiptData } from '@/components/pos/FiscalCoupon';
 import { DeliveryFormModal, DeliveryFormData } from '@/components/delivery/DeliveryFormModal';
+import Select from '@/components/ui/Select';
+import { Tag, User, CreditCard, Laptop, Layers } from 'lucide-react';
 
 interface Product {
     id: string;
@@ -420,18 +422,17 @@ export default function POSPage() {
             <div className="flex-1 flex flex-col min-w-0 gap-4 bg-white p-4 rounded-xl border border-neutral-200 min-h-[500px] md:min-h-0">
                 {/* Source Selector */}
                 <div className="mb-2">
-                    <select
-                        className="w-full p-2 border border-neutral-300 rounded-lg text-sm font-medium text-neutral-900 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                    <Select
+                        options={[
+                            { id: 'loja', name: 'Loja (Padrão)' },
+                            ...malinhaItems.map(item => ({ id: item.id, name: `${item.type?.toUpperCase()} - ${item.title}` }))
+                        ]}
                         value={saleSource}
-                        onChange={(e) => handleSourceChange(e.target.value)}
-                    >
-                        <option value="loja">Loja (Padrão)</option>
-                        {malinhaItems.map(item => (
-                            <option key={item.id} value={item.id}>
-                                {item.type?.toUpperCase()} - {item.title}
-                            </option>
-                        ))}
-                    </select>
+                        valueType="id"
+                        onChange={handleSourceChange}
+                        placeholder="Selecione a origem"
+                        icon={<Layers size={18} />}
+                    />
                 </div>
 
                 <div className="relative">
@@ -488,15 +489,18 @@ export default function POSPage() {
                     {/* Configurations */}
                     <div className="p-4 bg-white border-b border-neutral-200 space-y-3 shrink-0">
                     <div>
-                        <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1">Cliente</label>
-                        <select
-                            className="w-full p-2 border border-neutral-300 rounded-md text-sm text-neutral-900"
+                        <Select
+                            label="Cliente"
+                            options={[
+                                { id: 'Venda Balcão', name: 'Venda Balcão' },
+                                ...dbCustomers.map(c => ({ id: c.name, name: c.name }))
+                            ]}
                             value={selectedCustomer}
-                            onChange={(e) => setSelectedCustomer(e.target.value)}
-                        >
-                            <option value="Venda Balcão">Venda Balcão</option>
-                            {dbCustomers.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
-                        </select>
+                            valueType="id"
+                            onChange={(val) => setSelectedCustomer(val)}
+                            placeholder="Selecione o cliente"
+                            icon={<User size={18} />}
+                        />
                     </div>
 
                     <div>
@@ -527,49 +531,54 @@ export default function POSPage() {
                         )}
                     </div>
                     <div>
-                        <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1">Pagamento</label>
-                        <select
-                            className="w-full p-2 border border-neutral-300 rounded-md text-sm text-neutral-900"
+                        <Select
+                            label="Pagamento"
+                            options={[
+                                { id: 'pix', name: 'Pix' },
+                                { id: 'dinheiro', name: 'Dinheiro' },
+                                { id: 'credito', name: 'C. Crédito' },
+                                { id: 'debito', name: 'C. Débito' },
+                                { id: 'nota', name: 'Nota (A Receber)' }
+                            ]}
                             value={paymentMethod}
-                            onChange={(e) => setPaymentMethod(e.target.value)}
-                        >
-                            <option value="pix">Pix</option>
-                            <option value="dinheiro">Dinheiro</option>
-                            <option value="credito">C. Crédito</option>
-                            <option value="debito">C. Débito</option>
-                            <option value="nota">Nota (A Receber)</option>
-                        </select>
+                            valueType="id"
+                            onChange={(val) => setPaymentMethod(val)}
+                            placeholder="Selecione o método"
+                            icon={<CreditCard size={18} />}
+                        />
                     </div>
 
                     {['credito', 'debito', 'pix'].includes(paymentMethod) && (
                         <div>
-                            <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1">Máquina / Conta</label>
-                            <select
-                                className="w-full p-2 border border-neutral-300 rounded-md text-sm text-neutral-900"
+                            <Select
+                                label="Máquina / Conta"
+                                options={[
+                                    { id: '', name: 'Não Identificada' },
+                                    { id: 'Infinity Pay', name: 'Infinity Pay' },
+                                    { id: 'Pagseguro', name: 'Pagseguro' }
+                                ]}
                                 value={selectedMachine}
-                                onChange={(e) => setSelectedMachine(e.target.value)}
-                            >
-                                <option value="">Não Identificada</option>
-                                <option value="Infinity Pay">Infinity Pay</option>
-                                <option value="Pagseguro">Pagseguro</option>
-                            </select>
+                                valueType="id"
+                                onChange={(val) => setSelectedMachine(val)}
+                                placeholder="Selecione a máquina"
+                                icon={<Laptop size={18} />}
+                            />
                         </div>
                     )}
 
                     {paymentMethod === 'credito' && (
                         <div>
-                            <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1">Parcelas</label>
-                            <div className="flex gap-2 items-center flex-wrap">
-                                <select
-                                    value={installments}
-                                    onChange={(e) => setInstallments(parseInt(e.target.value))}
-                                    className="w-20 p-2 border border-neutral-300 rounded-md text-sm text-neutral-900"
-                                >
-                                    {[1, 2, 3, 4].map(num => (
-                                        <option key={num} value={num}>{num}x</option>
-                                    ))}
-                                </select>
-                                <span className="text-xs text-neutral-500 font-medium">
+                            <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1 px-1">Parcelas</label>
+                            <div className="flex gap-4 items-center">
+                                <Select
+                                    className="w-32"
+                                    options={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(num => ({ id: num.toString(), name: `${num}x` }))}
+                                    value={installments.toString()}
+                                    valueType="id"
+                                    onChange={(val) => setInstallments(parseInt(val))}
+                                    placeholder="Parcelas"
+                                />
+                                <span className="text-xs text-neutral-500 font-bold bg-neutral-100 px-3 py-2 rounded-lg">
                                     R$ {(total / installments).toFixed(2)} / parcela
                                 </span>
                             </div>

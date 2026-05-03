@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Loader2, Save, Key, User, Calendar, Mail, Phone, Percent, ShieldCheck } from 'lucide-react';
 import { createEmployee, updateEmployee } from '@/app/actions/users';
+import Select from '@/components/ui/Select';
 
 export function EmployeeForm({ initialData, onSuccess, isEditing = false }: { initialData?: any, onSuccess?: () => void, isEditing?: boolean }) {
     const [loading, setLoading] = useState(false);
@@ -122,19 +123,19 @@ export function EmployeeForm({ initialData, onSuccess, isEditing = false }: { in
 
                 {/* Cargo */}
                 <div className="space-y-1">
-                    <label className="text-xs font-bold text-neutral-500 uppercase flex items-center gap-1.5">
-                        <ShieldCheck size={14} /> Cargo / Função
-                    </label>
-                    <select 
-                        name="role" 
-                        value={formData.role} 
-                        onChange={handleChange} 
-                        className="w-full px-4 py-2.5 rounded-lg border border-neutral-200 focus:ring-2 focus:ring-neutral-900 outline-none text-neutral-900 bg-white"
-                    >
-                        <option value="employee">Funcionário</option>
-                        <option value="manager">Gerente</option>
-                        <option value="admin">Administrador</option>
-                    </select>
+                    <Select
+                        label="Cargo / Função"
+                        options={[
+                            { id: 'employee', name: 'Funcionário' },
+                            { id: 'manager', name: 'Gerente' },
+                            { id: 'admin', name: 'Administrador' }
+                        ]}
+                        value={formData.role}
+                        valueType="id"
+                        onChange={(val) => setFormData({ ...formData, role: val })}
+                        placeholder="Selecione o cargo"
+                        icon={<ShieldCheck size={18} />}
+                    />
                 </div>
 
                 {/* Comissão */}
