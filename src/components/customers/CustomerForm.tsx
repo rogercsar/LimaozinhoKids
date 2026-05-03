@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
 import { Loader2, Save, Users } from 'lucide-react';
 import Select from '@/components/ui/Select';
 

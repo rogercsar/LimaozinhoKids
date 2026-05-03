@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Plus, Edit, Trash2, ExternalLink, Image as ImageIcon, ShoppingBag } from 'lucide-react';
+import { Plus, Edit, Trash2, ExternalLink, Image as ImageIcon, ShoppingBag, Link as LinkIcon, Calendar } from 'lucide-react';
 import Link from 'next/link';
 
 export default function CatalogsPage() {
@@ -45,96 +45,130 @@ export default function CatalogsPage() {
         }
     };
 
+    const formatDate = (dateString: string) => {
+        return new Date(dateString).toLocaleDateString('pt-BR', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        });
+    };
+
     return (
-        <div className="space-y-6">
-            <div className="flex justify-between items-center">
+        <div className="space-y-8 max-w-6xl mx-auto">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-neutral-900">Catálogos Personalizados</h1>
-                    <p className="text-neutral-500">Crie vitrines exclusivas para compartilhar com seus clientes.</p>
+                    <h1 className="text-3xl font-black text-neutral-900 tracking-tight">Vitrines Personalizadas</h1>
+                    <p className="text-neutral-500 mt-1">Crie e gerencie links exclusivos para seus clientes premium.</p>
                 </div>
-            <div className="flex items-center gap-2">
-                <Link
-                    href="/catalogo"
-                    target="_blank"
-                    className="flex items-center gap-2 bg-white border border-neutral-300 text-neutral-700 px-4 py-2 rounded-md hover:bg-neutral-50 transition-colors"
-                >
-                    <ShoppingBag size={18} />
-                    Catálogo Geral
-                </Link>
-                <Link
-                    href="/dashboard/catalogs/new"
-                    className="flex items-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md hover:bg-neutral-800 transition-colors"
-                >
-                    <Plus size={20} />
-                    Novo Catálogo
-                </Link>
-            </div>
+                <div className="flex items-center gap-3 w-full md:w-auto">
+                    <Link
+                        href="/catalogo"
+                        target="_blank"
+                        className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white border border-neutral-200 text-neutral-700 px-5 py-2.5 rounded-2xl hover:bg-neutral-50 hover:border-neutral-900 transition-all font-bold text-sm shadow-sm"
+                    >
+                        <ShoppingBag size={18} />
+                        Ver Loja Geral
+                    </Link>
+                    <Link
+                        href="/dashboard/catalogs/new"
+                        className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-neutral-900 text-white px-5 py-2.5 rounded-2xl hover:bg-black transition-all font-bold text-sm shadow-lg shadow-neutral-200 active:scale-95"
+                    >
+                        <Plus size={20} />
+                        Nova Vitrine
+                    </Link>
+                </div>
             </div>
 
             {loading ? (
-                <div className="flex justify-center p-12">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-neutral-900"></div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {[1, 2, 3].map(i => (
+                        <div key={i} className="bg-white border border-neutral-100 rounded-3xl h-64 animate-pulse" />
+                    ))}
                 </div>
             ) : catalogs.length === 0 ? (
-                <div className="bg-white border border-neutral-200 rounded-lg p-12 text-center">
-                    <ImageIcon size={48} className="mx-auto text-neutral-300 mb-4" />
-                    <h3 className="text-lg font-bold text-neutral-900 mb-2">Nenhum catálogo criado</h3>
-                    <p className="text-neutral-500 mb-6 max-w-md mx-auto">Você ainda não tem nenhum catálogo personalizado. Crie o seu primeiro catálogo temático agora mesmo!</p>
+                <div className="bg-white border border-neutral-100 rounded-[40px] p-16 text-center shadow-sm">
+                    <div className="w-24 h-24 bg-neutral-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <LinkIcon size={40} className="text-neutral-200" />
+                    </div>
+                    <h3 className="text-2xl font-black text-neutral-900 mb-2">Sua prateleira está vazia</h3>
+                    <p className="text-neutral-500 mb-10 max-w-md mx-auto">Vitrines personalizadas são ótimas para grupos de WhatsApp ou clientes específicos.</p>
                     <Link
                         href="/dashboard/catalogs/new"
-                        className="inline-flex items-center gap-2 bg-neutral-900 text-white px-6 py-3 rounded-md hover:bg-neutral-800 transition-colors"
+                        className="inline-flex items-center gap-2 bg-neutral-900 text-white px-8 py-4 rounded-2xl font-bold hover:bg-black transition-all shadow-xl shadow-neutral-200"
                     >
                         <Plus size={20} />
-                        Criar Meu Primeiro Catálogo
+                        Criar Primeira Vitrine
                     </Link>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {catalogs.map(catalog => (
-                        <div key={catalog.id} className="bg-white border border-neutral-200 rounded-lg overflow-hidden shadow-sm flex flex-col group">
-                            <div className="h-32 bg-neutral-100 relative">
+                        <div key={catalog.id} className="group bg-white border border-neutral-100 rounded-[32px] overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col border-b-4 border-b-neutral-900/5 hover:border-b-pink-800/20">
+                            <div className="h-40 bg-neutral-50 relative overflow-hidden">
                                 {catalog.theme_image_url ? (
-                                    <img src={catalog.theme_image_url} alt={catalog.name} className="w-full h-full object-cover" />
+                                    <img src={catalog.theme_image_url} alt={catalog.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
                                 ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-neutral-300">
-                                        <ImageIcon size={32} />
+                                    <div className="w-full h-full flex items-center justify-center text-neutral-200 bg-gradient-to-br from-neutral-50 to-neutral-100">
+                                        <ImageIcon size={48} strokeWidth={1} />
                                     </div>
                                 )}
-                                <div className="absolute top-2 right-2 flex gap-1">
+                                <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                                     <Link 
                                         href={`/c/${catalog.slug}`} 
                                         target="_blank"
-                                        className="p-1.5 bg-white/90 text-neutral-700 rounded-md hover:bg-white shadow-sm transition-colors"
+                                        className="p-3 bg-white text-neutral-900 rounded-2xl hover:scale-110 transition-transform shadow-xl"
                                         title="Ver página pública"
                                     >
-                                        <ExternalLink size={16} />
+                                        <ExternalLink size={20} />
                                     </Link>
                                     <Link 
                                         href={`/dashboard/catalogs/${catalog.id}`}
-                                        className="p-1.5 bg-white/90 text-blue-600 rounded-md hover:bg-white shadow-sm transition-colors"
+                                        className="p-3 bg-white text-blue-600 rounded-2xl hover:scale-110 transition-transform shadow-xl"
                                         title="Editar"
                                     >
-                                        <Edit size={16} />
+                                        <Edit size={20} />
                                     </Link>
                                     <button 
                                         onClick={() => handleDelete(catalog.id)}
-                                        className="p-1.5 bg-white/90 text-red-600 rounded-md hover:bg-white shadow-sm transition-colors"
+                                        className="p-3 bg-white text-red-600 rounded-2xl hover:scale-110 transition-transform shadow-xl"
                                         title="Excluir"
                                     >
-                                        <Trash2 size={16} />
+                                        <Trash2 size={20} />
                                     </button>
                                 </div>
-                            </div>
-                            <div className="p-4 flex-1 flex flex-col">
-                                <h3 className="font-bold text-lg text-neutral-900 line-clamp-1">{catalog.name}</h3>
-                                <div className="text-xs text-neutral-500 mb-3 font-mono bg-neutral-50 p-1.5 rounded inline-flex items-center w-max mt-1">
-                                    /c/{catalog.slug}
+                                <div className="absolute top-4 left-4">
+                                    <span className="px-3 py-1 bg-white/90 backdrop-blur-md rounded-lg text-[10px] font-black uppercase tracking-widest shadow-sm">
+                                        {catalog.product_ids?.length || 0} Itens
+                                    </span>
                                 </div>
-                                <p className="text-sm text-neutral-600 line-clamp-2 mb-4 flex-1">
-                                    {catalog.description || 'Sem descrição.'}
+                            </div>
+                            <div className="p-6 flex-1 flex flex-col">
+                                <div className="flex items-center gap-2 text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-2">
+                                    <Calendar size={12} />
+                                    {formatDate(catalog.created_at)}
+                                </div>
+                                <h3 className="font-black text-xl text-neutral-900 line-clamp-1 mb-2 group-hover:text-pink-900 transition-colors">{catalog.name}</h3>
+                                <div className="flex items-center gap-1.5 text-[11px] font-bold text-pink-800 bg-pink-50 px-2.5 py-1 rounded-lg w-max mb-4">
+                                    <LinkIcon size={12} />
+                                    rendacafe.com.br/c/{catalog.slug}
+                                </div>
+                                <p className="text-sm text-neutral-500 line-clamp-2 mb-6 flex-1 leading-relaxed">
+                                    {catalog.description || 'Nenhuma descrição informada para esta vitrine.'}
                                 </p>
-                                <div className="text-xs font-medium text-neutral-500 pt-3 border-t border-neutral-100">
-                                    {catalog.product_ids?.length || 0} produtos selecionados
+                                <div className="flex items-center justify-between pt-4 border-t border-neutral-50">
+                                    <Link 
+                                        href={`/dashboard/catalogs/${catalog.id}`}
+                                        className="text-xs font-black uppercase tracking-widest text-neutral-400 hover:text-neutral-900 transition-colors"
+                                    >
+                                        Configurações
+                                    </Link>
+                                    <Link 
+                                        href={`/c/${catalog.slug}`}
+                                        target="_blank"
+                                        className="text-xs font-black uppercase tracking-widest text-pink-800 hover:underline"
+                                    >
+                                        Acessar Vitrine
+                                    </Link>
                                 </div>
                             </div>
                         </div>

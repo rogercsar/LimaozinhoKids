@@ -134,122 +134,174 @@ export function CatalogForm({ initialData }: { initialData?: any }) {
     const filteredProducts = products.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.category?.toLowerCase().includes(searchQuery.toLowerCase()));
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-8">
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-neutral-200">
-                <h2 className="text-lg font-bold text-neutral-900 mb-4 border-b border-neutral-100 pb-2">Informações Principais</h2>
+        <form onSubmit={handleSubmit} className="space-y-10 pb-12" style={{ fontFamily: "'Outfit', sans-serif" }}>
+            <div className="bg-white p-8 rounded-[40px] shadow-sm border border-neutral-100">
+                <div className="flex items-center gap-3 mb-8">
+                    <div className="p-2 bg-neutral-900 text-white rounded-xl">
+                        <Save size={20} />
+                    </div>
+                    <h2 className="text-xl font-black text-neutral-900 uppercase tracking-tight">Identidade da Vitrine</h2>
+                </div>
                 
                 {/* Banner Upload */}
-                <div className="mb-6">
-                    <label className="block text-sm font-medium text-neutral-700 mb-2">Imagem de Capa (Banner)</label>
-                    <div className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-neutral-300 rounded-lg bg-neutral-50 hover:bg-neutral-100 transition-colors relative h-48">
+                <div className="mb-10">
+                    <label className="block text-[10px] font-black uppercase tracking-widest text-neutral-400 mb-4 ml-1">Imagem de Capa (Banner)</label>
+                    <div className="group relative h-56 w-full bg-neutral-50 rounded-[32px] border-2 border-dashed border-neutral-200 hover:border-neutral-900 transition-all overflow-hidden flex flex-col items-center justify-center">
                         {formData.theme_image_url ? (
-                            <div className="relative w-full h-full">
-                                <img src={formData.theme_image_url} alt="Capa do Catálogo" className="w-full h-full object-cover rounded-md border border-neutral-200" />
-                                <button
-                                    type="button"
-                                    onClick={() => { setFormData((prev: any) => ({ ...prev, theme_image_url: '' })); setImageFile(null); }}
-                                    className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 hover:bg-red-600 shadow-sm"
-                                >
-                                    <X size={16} />
-                                </button>
-                            </div>
-                        ) : (
                             <>
-                                <ImagePlus size={40} className="text-neutral-400 mb-2" />
-                                <p className="text-sm text-neutral-500 mb-4 text-center">Formato horizontal recomendado (ex: 1200x400)</p>
-                                <label className="cursor-pointer bg-white px-4 py-2 border border-neutral-300 rounded-md text-sm font-medium text-neutral-700 hover:bg-neutral-50 shadow-sm">
-                                    Selecionar Imagem
-                                    <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-                                </label>
+                                <img src={formData.theme_image_url} alt="Capa" className="w-full h-full object-cover" />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                                    <label className="cursor-pointer bg-white text-neutral-900 px-6 py-2.5 rounded-2xl font-bold text-sm shadow-xl active:scale-95 transition-all">
+                                        Alterar Imagem
+                                        <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => { setFormData((prev: any) => ({ ...prev, theme_image_url: '' })); setImageFile(null); }}
+                                        className="bg-red-500 text-white p-2.5 rounded-2xl shadow-xl hover:bg-red-600 transition-colors"
+                                    >
+                                        <X size={20} />
+                                    </button>
+                                </div>
                             </>
+                        ) : (
+                            <label className="cursor-pointer flex flex-col items-center gap-3 p-12 text-center w-full h-full justify-center">
+                                <div className="p-4 bg-white rounded-full shadow-sm text-neutral-300 group-hover:text-neutral-900 transition-colors">
+                                    <ImagePlus size={32} strokeWidth={1.5} />
+                                </div>
+                                <p className="text-sm font-bold text-neutral-400">Clique para selecionar uma capa elegante</p>
+                                <p className="text-[10px] text-neutral-300 font-bold uppercase tracking-widest">Recomendado: 1200x450px</p>
+                                <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+                            </label>
                         )}
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label className="block text-sm font-medium text-neutral-700">Nome do Catálogo</label>
-                        <input required name="name" value={formData.name} onChange={handleChange} placeholder="Ex: Especial Dia das Mães" className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div className="space-y-2">
+                        <label className="block text-[10px] font-black uppercase tracking-widest text-neutral-400 ml-1">Nome do Catálogo</label>
+                        <input 
+                            required 
+                            name="name" 
+                            value={formData.name} 
+                            onChange={handleChange} 
+                            placeholder="Ex: Coleção Inverno 2024" 
+                            className="w-full bg-neutral-50 border-none rounded-2xl px-6 py-4 focus:ring-2 focus:ring-neutral-900 font-bold text-neutral-900 placeholder:text-neutral-300 transition-all" 
+                        />
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-neutral-700">Link Personalizado (Slug)</label>
-                        <div className="flex mt-1 rounded-md shadow-sm">
-                            <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-neutral-300 bg-neutral-50 text-neutral-500 text-sm">
-                                /c/
+                    <div className="space-y-2">
+                        <label className="block text-[10px] font-black uppercase tracking-widest text-neutral-400 ml-1">Link da Vitrine</label>
+                        <div className="flex bg-neutral-50 rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-neutral-900 transition-all">
+                            <span className="flex items-center px-6 bg-neutral-100 text-neutral-400 font-bold text-sm">
+                                rendacafe.com.br/c/
                             </span>
-                            <input required name="slug" value={formData.slug} onChange={handleChange} placeholder="dia-das-maes" className="flex-1 block w-full rounded-none rounded-r-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900 lowercase" />
+                            <input 
+                                required 
+                                name="slug" 
+                                value={formData.slug} 
+                                onChange={handleChange} 
+                                placeholder="nome-do-cliente" 
+                                className="flex-1 bg-transparent border-none px-4 py-4 font-bold text-neutral-900 placeholder:text-neutral-300 lowercase" 
+                            />
                         </div>
-                        <p className="text-xs text-neutral-500 mt-1">Apenas letras minúsculas, números e traços.</p>
                     </div>
-                    <div className="md:col-span-2">
-                        <label className="block text-sm font-medium text-neutral-700">Descrição (Opcional)</label>
-                        <textarea name="description" value={formData.description} onChange={handleChange} rows={3} placeholder="Uma mensagem curta que aparecerá abaixo do título..." className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" />
+                    <div className="md:col-span-2 space-y-2">
+                        <label className="block text-[10px] font-black uppercase tracking-widest text-neutral-400 ml-1">Descrição para o Cliente (Opcional)</label>
+                        <textarea 
+                            name="description" 
+                            value={formData.description} 
+                            onChange={handleChange} 
+                            rows={3} 
+                            placeholder="Escreva uma mensagem carinhosa ou detalhes sobre esta seleção exclusiva..." 
+                            className="w-full bg-neutral-50 border-none rounded-3xl px-6 py-4 focus:ring-2 focus:ring-neutral-900 font-medium text-neutral-900 placeholder:text-neutral-300 transition-all resize-none" 
+                        />
                     </div>
                 </div>
             </div>
 
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-neutral-200">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 border-b border-neutral-100 pb-2">
-                    <div>
-                        <h2 className="text-lg font-bold text-neutral-900">Seleção de Produtos</h2>
-                        <p className="text-sm text-neutral-500">{formData.product_ids.length} produtos selecionados</p>
+            <div className="bg-white p-8 rounded-[40px] shadow-sm border border-neutral-100">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 pb-6 border-b border-neutral-50">
+                    <div className="flex items-center gap-3">
+                        <div className="p-2 bg-neutral-900 text-white rounded-xl">
+                            <ShoppingBag size={20} />
+                        </div>
+                        <div>
+                            <h2 className="text-xl font-black text-neutral-900 uppercase tracking-tight">Seleção de Produtos</h2>
+                            <p className="text-xs font-bold text-pink-800 uppercase tracking-widest mt-1">{formData.product_ids.length} selecionados</p>
+                        </div>
                     </div>
-                    <div className="relative">
-                        <Search size={18} className="absolute left-3 top-2.5 text-neutral-400" />
+                    <div className="relative group w-full md:w-80">
+                        <Search size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-neutral-300 group-focus-within:text-neutral-900 transition-colors" />
                         <input 
                             type="text" 
-                            placeholder="Buscar produtos..." 
+                            placeholder="Filtrar por nome ou categoria..." 
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pl-9 pr-4 py-2 border border-neutral-300 rounded-md text-sm focus:ring-neutral-900 focus:border-neutral-900 w-full md:w-64"
+                            className="w-full bg-neutral-50 border-none rounded-2xl pl-12 pr-6 py-4 focus:ring-2 focus:ring-neutral-900 font-bold text-sm text-neutral-900 placeholder:text-neutral-300 transition-all"
                         />
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 max-h-[500px] overflow-y-auto p-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 max-h-[600px] overflow-y-auto pr-2 no-scrollbar">
                     {filteredProducts.map(product => {
                         const isSelected = formData.product_ids?.includes(product.id);
                         return (
                             <div 
                                 key={product.id} 
                                 onClick={() => toggleProduct(product.id)}
-                                className={`relative rounded-lg border-2 cursor-pointer overflow-hidden transition-all ${
-                                    isSelected ? 'border-neutral-900 ring-2 ring-neutral-900 ring-offset-1' : 'border-neutral-200 hover:border-neutral-400'
+                                className={`group relative rounded-[28px] border-2 cursor-pointer overflow-hidden transition-all duration-300 ${
+                                    isSelected ? 'border-neutral-900 ring-4 ring-neutral-900/5' : 'border-neutral-50 hover:border-neutral-200'
                                 }`}
                             >
-                                <div className="aspect-square bg-neutral-100 relative">
+                                <div className="aspect-[4/5] bg-neutral-50 relative">
                                     {product.image_url ? (
-                                        <img src={product.image_url} alt={product.name} className={`w-full h-full object-cover ${isSelected ? '' : 'opacity-80'}`} />
+                                        <img src={product.image_url} alt={product.name} className={`w-full h-full object-cover transition-opacity duration-300 ${isSelected ? 'opacity-100' : 'opacity-70 group-hover:opacity-100'}`} />
                                     ) : (
-                                        <div className="w-full h-full flex items-center justify-center text-xs text-neutral-400">Sem Imagem</div>
+                                        <div className="w-full h-full flex items-center justify-center text-[10px] text-neutral-300 font-black uppercase tracking-widest">Sem Imagem</div>
                                     )}
                                     
-                                    {/* Selection Checkmark */}
-                                    {isSelected && (
-                                        <div className="absolute top-2 right-2 bg-neutral-900 text-white rounded-full p-1 shadow-md">
-                                            <Check size={14} strokeWidth={3} />
+                                    {/* Selection Overlay */}
+                                    <div className={`absolute inset-0 transition-all duration-300 flex items-center justify-center ${isSelected ? 'bg-neutral-900/10' : 'bg-transparent group-hover:bg-black/5'}`}>
+                                        <div className={`w-10 h-10 rounded-full flex items-center justify-center shadow-xl transition-all duration-300 ${
+                                            isSelected ? 'bg-neutral-900 text-white scale-100' : 'bg-white text-neutral-900 scale-0 group-hover:scale-100'
+                                        }`}>
+                                            <Check size={20} strokeWidth={3} />
                                         </div>
-                                    )}
+                                    </div>
+                                    
+                                    <div className="absolute top-3 left-3">
+                                        <span className="px-2 py-1 bg-white/90 backdrop-blur-md rounded-lg text-[8px] font-black uppercase tracking-widest text-neutral-900 shadow-sm">
+                                            {product.categories?.name || product.category}
+                                        </span>
+                                    </div>
                                 </div>
-                                <div className={`p-2 text-xs ${isSelected ? 'bg-neutral-900 text-white' : 'bg-white text-neutral-900'}`}>
-                                    <p className="font-bold line-clamp-1">{product.name}</p>
-                                    <p className={isSelected ? 'text-neutral-300' : 'text-neutral-500'}>R$ {product.sale_price}</p>
+                                <div className={`p-4 ${isSelected ? 'bg-neutral-900 text-white' : 'bg-white text-neutral-900'}`}>
+                                    <p className="font-bold text-[11px] truncate mb-1">{product.name}</p>
+                                    <p className={`text-xs font-black ${isSelected ? 'text-pink-300' : 'text-neutral-400'}`}>R$ {Number(product.sale_price).toFixed(2)}</p>
                                 </div>
                             </div>
                         );
                     })}
                     {filteredProducts.length === 0 && (
-                        <div className="col-span-full text-center py-8 text-neutral-500">
-                            Nenhum produto encontrado.
+                        <div className="col-span-full text-center py-12">
+                            <p className="text-neutral-400 font-bold uppercase tracking-widest text-xs">Nenhum produto encontrado...</p>
                         </div>
                     )}
                 </div>
             </div>
 
-            <div className="flex justify-end pt-2 sticky bottom-4">
-                <button type="submit" disabled={loading} className="flex items-center gap-2 bg-neutral-900 text-white px-6 py-3 rounded-md hover:bg-neutral-800 shadow-lg font-medium text-lg">
+            <div className="flex justify-between items-center bg-white p-6 rounded-[32px] border border-neutral-100 sticky bottom-4 shadow-2xl z-20">
+                <div className="hidden md:block">
+                    <p className="text-xs font-bold text-neutral-400 uppercase tracking-widest">Resumo da Vitrine</p>
+                    <p className="font-black text-neutral-900">{formData.product_ids.length} produtos selecionados</p>
+                </div>
+                <button 
+                    type="submit" 
+                    disabled={loading} 
+                    className="w-full md:w-auto flex items-center justify-center gap-3 bg-neutral-900 text-white px-10 py-5 rounded-2xl hover:bg-black shadow-xl shadow-neutral-200 font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50"
+                >
                     {loading ? <Loader2 className="animate-spin" /> : <Save size={20} />}
-                    {initialData?.id ? 'Atualizar Catálogo' : 'Salvar e Publicar Catálogo'}
+                    {initialData?.id ? 'Atualizar Vitrine' : 'Publicar Vitrine'}
                 </button>
             </div>
         </form>

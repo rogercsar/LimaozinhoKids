@@ -90,7 +90,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         )}
 
                         {/* Main Content */}
-                        <main className="flex-1 md:ml-64 relative">
+                        <main className="flex-1 md:ml-64 relative min-w-0">
                             {/* Desktop Header / Top Bar */}
                             <div className="hidden md:flex h-16 bg-white border-b border-neutral-200 items-center justify-end px-8 sticky top-0 z-10 gap-4">
                                 <div className="text-sm text-neutral-500 mr-auto">

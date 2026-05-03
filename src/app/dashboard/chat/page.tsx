@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-import { Search, Send, User, MessageSquare, RefreshCw, Loader2, Phone } from 'lucide-react';
+import { Search, Send, User, MessageSquare, RefreshCw, Loader2, Phone, ArrowLeft, MoreVertical, Check, CheckCheck } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 
 interface Chat {
@@ -30,6 +30,7 @@ function ChatContent() {
     const [loadingMessages, setLoadingMessages] = useState(false);
     const [newMessage, setNewMessage] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
+    const [showContactList, setShowContactList] = useState(true);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     const searchParams = useSearchParams();
@@ -102,6 +103,10 @@ function ChatContent() {
     useEffect(() => {
         if (selectedChat) {
             fetchMessages(selectedChat.remoteJid);
+            // No mobile, ao selecionar um chat, esconde a lista
+            if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                setShowContactList(false);
+            }
         }
     }, [selectedChat]);
 
@@ -198,165 +203,205 @@ function ChatContent() {
     );
 
     return (
-        <div className="flex h-[calc(100vh-140px)] bg-white rounded-2xl border border-neutral-200 overflow-hidden shadow-sm">
-            {/* Sidebar: Chats */}
-            <div className="w-80 border-r border-neutral-200 flex flex-col bg-neutral-50/50">
-                <div className="p-4 border-b border-neutral-200 bg-white">
+    <div className="max-w-[1000px] mx-auto w-full overflow-x-hidden box-border">
+        <div className="flex h-[calc(100vh-140px)] md:h-[calc(100vh-160px)] bg-white md:rounded-2xl overflow-hidden md:border md:border-neutral-100 md:shadow-xl" style={{ fontFamily: 'Outfit, sans-serif' }}>
+            {/* Sidebar: Chats List */}
+            <div className={`${showContactList ? 'flex' : 'hidden'} md:flex flex-col w-full md:w-[280px] border-r border-neutral-100 bg-neutral-50/30 shrink-0 min-w-0`}>
+                <div className="p-4 bg-white border-b border-neutral-100">
                     <div className="flex items-center justify-between mb-4">
-                        <h1 className="text-xl font-bold text-neutral-900">WhatsApp</h1>
+                        <h1 className="text-xl font-black text-neutral-900 tracking-tight">Conversas</h1>
                         <button 
                             onClick={fetchChats}
-                            className="p-2 hover:bg-neutral-100 rounded-full transition-colors text-neutral-500"
-                            title="Atualizar conversas"
+                            disabled={loading}
+                            className={`p-2 bg-neutral-50 hover:bg-neutral-100 rounded-xl transition-all text-neutral-500 active:scale-95 ${loading ? 'animate-spin' : ''}`}
                         >
-                            <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
+                            <RefreshCw size={18} />
                         </button>
                     </div>
-                    <div className="relative">
-                        <Search className="absolute left-3 top-2.5 text-neutral-400" size={18} />
+                    
+                    <div className="relative group">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-300 group-focus-within:text-neutral-900 transition-colors" size={16} />
                         <input
                             type="text"
-                            placeholder="Buscar conversa..."
-                            className="w-full pl-10 pr-4 py-2 bg-neutral-100 border-none rounded-xl text-sm focus:ring-2 focus:ring-neutral-900 transition-all outline-none"
+                            placeholder="Buscar..."
+                            className="w-full pl-10 pr-3 py-2 bg-neutral-100 border-none rounded-xl text-xs font-medium focus:ring-2 focus:ring-neutral-900 transition-all outline-none placeholder:text-neutral-400"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto">
-                    {loading ? (
-                        <div className="flex flex-col items-center justify-center h-40 gap-2">
-                            <Loader2 className="animate-spin text-neutral-300" size={30} />
-                            <span className="text-xs text-neutral-400">Carregando chats...</span>
-                        </div>
-                    ) : filteredChats.length === 0 ? (
-                        <div className="p-8 text-center text-neutral-400 text-sm">
-                            Nenhuma conversa encontrada.
-                        </div>
-                    ) : (
-                        filteredChats.map((chat) => (
+                <div className="flex-1 overflow-y-auto no-scrollbar">
+                    <div className="divide-y divide-neutral-50">
+                        {filteredChats.map((chat) => (
                             <button
                                 key={chat.remoteJid}
                                 onClick={() => setSelectedChat(chat)}
-                                className={`w-full p-4 flex items-center gap-3 border-b border-neutral-100 transition-colors hover:bg-white ${selectedChat?.remoteJid === chat.remoteJid ? 'bg-white border-l-4 border-l-neutral-900' : ''}`}
+                                className={`w-full p-3 flex items-center gap-3 transition-all hover:bg-white relative ${selectedChat?.remoteJid === chat.remoteJid ? 'bg-white ring-1 ring-inset ring-neutral-100 shadow-sm' : ''}`}
                             >
-                                <div className="w-12 h-12 bg-neutral-200 rounded-full flex items-center justify-center text-neutral-500 shrink-0">
-                                    <User size={24} />
+                                <div className="w-10 h-10 bg-gradient-to-br from-neutral-100 to-neutral-200 rounded-full flex items-center justify-center text-neutral-400 shrink-0 border border-white shadow-sm">
+                                    <User size={20} />
                                 </div>
-                                <div className="flex-1 text-left overflow-hidden">
-                                    <div className="flex justify-between items-center mb-0.5">
-                                        <span className="font-bold text-neutral-900 truncate">{chat.pushName || chat.remoteJid.split('@')[0]}</span>
+                                <div className="flex-1 text-left min-w-0">
+                                    <div className="flex justify-between items-center mb-0.5 gap-2">
+                                        <span className="font-bold text-neutral-900 text-sm block truncate tracking-tight">
+                                            {chat.pushName || chat.remoteJid.split('@')[0]}
+                                        </span>
+                                        {chat.unreadCount > 0 && (
+                                            <span className="bg-pink-800 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full shadow-sm shrink-0">
+                                                {chat.unreadCount}
+                                            </span>
+                                        )}
                                     </div>
-                                    <p className="text-xs text-neutral-500 truncate">
+                                    <p className="text-[10px] font-medium text-neutral-400 block truncate tracking-wide">
                                         {chat.remoteJid.split('@')[0]}
                                     </p>
                                 </div>
-                                {chat.unreadCount > 0 && (
-                                    <span className="bg-neutral-900 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                                        {chat.unreadCount}
-                                    </span>
-                                )}
                             </button>
-                        ))
-                    )}
+                        ))}
+                    </div>
                 </div>
             </div>
 
             {/* Main Area: Conversation */}
-            <div className="flex-1 flex flex-col bg-white">
+            <div className={`${!showContactList || selectedChat ? 'flex' : 'hidden md:flex'} flex-1 flex-col bg-white relative min-w-0`}>
                 {selectedChat ? (
                     <>
                         {/* Chat Header */}
-                        <div className="p-4 border-b border-neutral-200 flex items-center justify-between bg-white z-10 shadow-sm">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-neutral-100 rounded-full flex items-center justify-center text-neutral-400">
-                                    <User size={20} />
+                        <div className="px-4 md:px-6 py-3 md:py-4 border-b border-neutral-100 flex items-center justify-between bg-white/80 backdrop-blur-md z-20 sticky top-0 min-w-0">
+                            <div className="flex items-center gap-4 min-w-0 flex-1">
+                                <button 
+                                    onClick={() => setShowContactList(true)}
+                                    className="md:hidden p-2 -ml-2 hover:bg-neutral-50 rounded-xl text-neutral-500 transition-colors shrink-0"
+                                >
+                                    <ArrowLeft size={24} />
+                                </button>
+                                <div className="w-10 h-10 md:w-12 md:h-12 bg-neutral-50 rounded-full flex items-center justify-center text-neutral-300 border border-neutral-100 shrink-0">
+                                    <User size={24} />
                                 </div>
-                                <div>
-                                    <h3 className="font-bold text-neutral-900 leading-none">{selectedChat.pushName || 'Contato'}</h3>
-                                    <span className="text-xs text-neutral-400">{selectedChat.remoteJid.split('@')[0]}</span>
+                                <div className="min-w-0 flex-1">
+                                    <h3 className="font-black text-neutral-900 leading-tight tracking-tight truncate">
+                                        {selectedChat.pushName || 'Contato'}
+                                    </h3>
+                                    <div className="flex items-center gap-1.5">
+                                        <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse shrink-0" />
+                                        <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest truncate">Online</span>
+                                    </div>
                                 </div>
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex gap-1 md:gap-2 shrink-0">
                                 <button 
                                     onClick={() => fetchMessages(selectedChat.remoteJid)}
-                                    className="p-2 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-50 rounded-lg transition-colors"
-                                    title="Sincronizar mensagens"
+                                    className="p-3 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-50 rounded-2xl transition-all active:scale-95"
+                                    title="Sincronizar"
                                 >
-                                    <RefreshCw size={20} className={loadingMessages ? 'animate-spin' : ''} />
+                                    <RefreshCw size={22} className={loadingMessages ? 'animate-spin text-pink-800' : ''} />
+                                </button>
+                                <button className="p-3 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-50 rounded-2xl transition-all active:scale-95">
+                                    <MoreVertical size={22} />
                                 </button>
                             </div>
                         </div>
 
                         {/* Messages Area */}
-                        <div className="flex-1 overflow-y-auto p-6 bg-neutral-50/30 space-y-4">
+                        <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-[#f8f9fb] space-y-6 no-scrollbar">
                             {loadingMessages && messages.length === 0 ? (
                                 <div className="flex items-center justify-center h-full">
-                                    <Loader2 className="animate-spin text-neutral-300" size={40} />
+                                    <Loader2 className="animate-spin text-neutral-200" size={48} />
                                 </div>
                             ) : (
-                                messages.map((msg) => (
-                                    <div 
-                                        key={msg.id} 
-                                        className={`flex ${msg.fromMe ? 'justify-end' : 'justify-start'}`}
-                                    >
-                                        <div 
-                                            className={`max-w-[70%] p-3 rounded-2xl text-sm shadow-sm ${
-                                                msg.fromMe 
-                                                ? 'bg-neutral-900 text-white rounded-tr-none' 
-                                                : 'bg-white border border-neutral-200 text-neutral-800 rounded-tl-none'
-                                            }`}
-                                        >
-                                            <p className="whitespace-pre-wrap">{msg.content}</p>
-                                            <div className={`text-[10px] mt-1 text-right ${msg.fromMe ? 'text-neutral-400' : 'text-neutral-400'}`}>
-                                                {new Date(msg.messageTimestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                <div className="flex flex-col gap-4">
+                                    {messages.map((msg, index) => {
+                                        const prevMsg = messages[index - 1];
+                                        const showAvatar = !msg.fromMe && (!prevMsg || prevMsg.fromMe);
+                                        
+                                        return (
+                                            <div 
+                                                key={msg.id} 
+                                                className={`flex items-end gap-2 ${msg.fromMe ? 'justify-end' : 'justify-start'}`}
+                                            >
+                                                {!msg.fromMe && (
+                                                    <div className="w-8 h-8 rounded-full bg-neutral-200 flex-shrink-0 flex items-center justify-center text-[10px] font-bold text-neutral-400 mb-1">
+                                                        {showAvatar ? <User size={14} /> : ''}
+                                                    </div>
+                                                )}
+                                                <div 
+                                                    className={`max-w-[85%] md:max-w-[70%] px-4 py-2.5 rounded-xl text-sm shadow-sm relative transition-all hover:shadow-md ${
+                                                        msg.fromMe 
+                                                        ? 'bg-neutral-900 text-white rounded-br-none' 
+                                                        : 'bg-white border border-neutral-100 text-neutral-800 rounded-bl-none'
+                                                    }`}
+                                                >
+                                                    <p className="whitespace-pre-wrap break-words leading-relaxed font-medium">{msg.content}</p>
+                                                    <div className={`flex items-center justify-end gap-1.5 mt-1.5 text-[9px] font-black uppercase tracking-tighter ${msg.fromMe ? 'text-neutral-400' : 'text-neutral-300'}`}>
+                                                        {new Date(msg.messageTimestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                        {msg.fromMe && <CheckCheck size={12} className="text-pink-400" />}
+                                                    </div>
+                                                </div>
                                             </div>
-                                        </div>
-                                    </div>
-                                ))
+                                        );
+                                    })}
+                                </div>
                             )}
                             <div ref={messagesEndRef} />
                         </div>
 
                         {/* Input Area */}
-                        <form onSubmit={handleSendMessage} className="p-4 border-t border-neutral-200 bg-white">
-                            <div className="flex gap-2">
-                                <input
-                                    type="text"
-                                    placeholder="Digite sua mensagem..."
-                                    className="flex-1 px-4 py-3 bg-neutral-100 border-none rounded-xl text-sm focus:ring-2 focus:ring-neutral-900 transition-all outline-none"
-                                    value={newMessage}
-                                    onChange={(e) => setNewMessage(e.target.value)}
-                                />
+                        <div className="p-4 bg-white border-t border-neutral-100">
+                            <form onSubmit={handleSendMessage} className="flex gap-3 items-center">
+                                <div className="flex-1 relative group">
+                                    <input
+                                        type="text"
+                                        placeholder="Sua mensagem aqui..."
+                                        className="w-full pl-6 pr-6 py-3 bg-neutral-100 border-none rounded-xl text-sm font-medium focus:ring-2 focus:ring-neutral-900 transition-all outline-none placeholder:text-neutral-400"
+                                        value={newMessage}
+                                        onChange={(e) => setNewMessage(e.target.value)}
+                                    />
+                                </div>
                                 <button 
                                     type="submit"
                                     disabled={!newMessage.trim()}
-                                    className="p-3 bg-neutral-900 text-white rounded-xl hover:bg-neutral-800 transition-all disabled:opacity-50 disabled:hover:bg-neutral-900"
+                                    className="p-3 bg-neutral-900 text-white rounded-xl hover:bg-black transition-all disabled:opacity-20 active:scale-95 shadow-lg shadow-neutral-200"
                                 >
-                                    <Send size={20} />
+                                    <Send size={20} strokeWidth={2.5} />
                                 </button>
-                            </div>
-                        </form>
+                            </form>
+                            <p className="text-center text-[9px] font-bold text-neutral-300 uppercase tracking-wider mt-4">Conectado via Renda Café Evolution API</p>
+                        </div>
                     </>
                 ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center text-neutral-400 gap-4">
-                        <div className="w-20 h-20 bg-neutral-50 rounded-full flex items-center justify-center">
-                            <MessageSquare size={40} className="text-neutral-200" />
+                    <div className="flex-1 flex flex-col items-center justify-center text-center p-4 md:p-12">
+                        <div className="w-24 h-24 md:w-32 md:h-32 bg-neutral-50 rounded-full flex items-center justify-center mb-6 md:mb-8 relative">
+                            <div className="absolute inset-0 bg-neutral-100 rounded-full animate-ping opacity-20" />
+                            <MessageSquare size={48} className="text-neutral-200 md:size-56" strokeWidth={1} />
                         </div>
-                        <p className="text-sm font-medium">Selecione uma conversa para começar</p>
+                        <h2 className="text-xl md:text-2xl font-black text-neutral-900 mb-2 tracking-tight px-4">Central de Atendimento</h2>
+                        <p className="text-neutral-400 max-w-xs font-medium leading-relaxed px-6 text-sm">Selecione uma conversa ao lado para responder suas clientes em tempo real.</p>
+                        
+                        <div className="mt-8 md:mt-12 grid grid-cols-2 gap-3 md:gap-4 w-full max-w-sm px-4">
+                            <div className="p-3 md:p-4 bg-neutral-50 rounded-2xl md:rounded-3xl border border-neutral-100">
+                                <p className="text-[9px] md:text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-1">Status</p>
+                                <p className="font-black text-neutral-900 text-xs md:text-base">Conectado</p>
+                            </div>
+                            <div className="p-3 md:p-4 bg-neutral-50 rounded-2xl md:rounded-3xl border border-neutral-100">
+                                <p className="text-[9px] md:text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-1">Sincronia</p>
+                                <p className="font-black text-neutral-900 text-xs md:text-base">100%</p>
+                            </div>
+                        </div>
                     </div>
                 )}
             </div>
         </div>
+    </div>
     );
 }
 
 export default function ChatPage() {
     return (
         <Suspense fallback={
-            <div className="flex items-center justify-center h-[calc(100vh-140px)] bg-white rounded-2xl border border-neutral-200">
-                <Loader2 className="animate-spin text-neutral-300" size={40} />
+            <div className="flex flex-col items-center justify-center h-[calc(100vh-140px)] bg-white rounded-[40px] border border-neutral-100 shadow-sm">
+                <Loader2 className="animate-spin text-pink-800" size={48} />
+                <p className="mt-4 text-[10px] font-black text-neutral-400 uppercase tracking-widest">Iniciando Central de Chat...</p>
             </div>
         }>
             <ChatContent />
