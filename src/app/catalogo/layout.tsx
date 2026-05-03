@@ -18,10 +18,6 @@ function CatalogLayoutContent({ children }: { children: React.ReactNode }) {
     return (
         <div className="min-h-screen bg-neutral-50 flex flex-col" style={{ fontFamily: "'Inter', sans-serif" }}>
 
-            {/* Top Bar */}
-            <div className="hidden md:block text-center text-xs py-2 text-white font-medium" style={{ background: '#5c1a35' }}>
-                📦 Peças exclusivas • Entrega para todo o Brasil • Atendimento via WhatsApp
-            </div>
 
             <main className="flex-1">
                 {children}

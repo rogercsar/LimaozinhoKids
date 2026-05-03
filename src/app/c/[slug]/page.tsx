@@ -35,7 +35,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                 if (catalogData.product_ids && catalogData.product_ids.length > 0) {
                     const { data: productsData, error: productsError } = await supabase
                         .from('products')
-                        .select('*, categories(name)')
+                        .select('*, categories(name), colors(name), sizes(name)')
                         .in('id', catalogData.product_ids);
 
                     if (productsError) throw productsError;
@@ -76,23 +76,6 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
     return (
         <div className="min-h-screen bg-neutral-50 pb-32" style={{ fontFamily: "'Outfit', sans-serif" }}>
             
-            {/* Minimal Header */}
-            <header className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-neutral-100 py-4">
-                <div className="max-w-5xl mx-auto px-6 flex items-center justify-between">
-                    <img src="/logo.png" alt="Renda Café" className="h-8" />
-                    <button
-                        onClick={() => setCartOpen(true)}
-                        className="relative p-2 text-neutral-900 bg-neutral-100 rounded-xl active:scale-95 transition-all"
-                    >
-                        <ShoppingBag size={22} />
-                        {cart.length > 0 && (
-                            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                                {cart.length}
-                            </span>
-                        )}
-                    </button>
-                </div>
-            </header>
 
             {/* Banner Section */}
             <section className="relative pt-24 pb-16 px-6 overflow-hidden bg-neutral-900">
@@ -169,6 +152,19 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                                         {product.name}
                                     </h3>
                                     
+                                    <div className="flex items-center gap-1 flex-wrap mb-4">
+                                        <span className="text-[9px] font-bold text-neutral-400 bg-neutral-50 border border-neutral-100 px-1.5 py-0.5 rounded uppercase">
+                                            {product.sizes?.name || product.size || 'UN'}
+                                        </span>
+                                        {(product.colors?.name || product.color) && (
+                                            <span className="text-[9px] font-bold text-neutral-400 bg-neutral-50 border border-neutral-100 px-1.5 py-0.5 rounded uppercase">
+                                                {product.colors?.name || product.color}
+                                            </span>
+                                        )}
+                                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase ${product.quantity > 0 ? 'text-neutral-400 bg-neutral-50 border border-neutral-100' : 'text-red-500 bg-red-50 border border-red-100'}`}>
+                                            Qtd: {product.quantity}
+                                        </span>
+                                    </div>
                                     <div className="mt-auto">
                                         <p className="text-xl font-black text-neutral-900 mb-4">
                                             R$ {Number(product.sale_price).toFixed(2)}

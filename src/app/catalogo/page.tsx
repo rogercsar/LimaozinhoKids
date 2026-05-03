@@ -65,38 +65,34 @@ export default function CatalogPage() {
         <div className="min-h-screen bg-neutral-50 pb-24" style={{ fontFamily: "'Outfit', sans-serif" }}>
             
             {/* Modern Header (Sticky & Glassmorphism) */}
-            <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-                isScrolled ? 'bg-white/80 backdrop-blur-md shadow-sm py-2' : 'bg-transparent py-4'
-            }`}>
-                <div className="max-w-5xl mx-auto px-4 flex items-center justify-between">
+            <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md shadow-sm border-b border-neutral-100">
+                <div className="hidden md:block text-center text-[10px] py-1.5 text-white/90 font-bold uppercase tracking-widest" style={{ background: '#4a152b' }}>
+                    📦 Peças exclusivas • Entrega para todo o Brasil • Atendimento via WhatsApp
+                </div>
+                <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <img 
                             src="/logo.png" 
                             alt="Renda Café" 
-                            className={`transition-all duration-300 ${isScrolled ? 'h-8' : 'h-12'}`} 
+                            className="h-14 w-auto object-contain" 
                         />
-                        {!isScrolled && (
-                            <span className="text-white font-bold tracking-tight hidden sm:block">RENDA CAFÉ</span>
-                        )}
                     </div>
 
                     <div className="flex items-center gap-2">
                         <a 
                             href="https://www.instagram.com/rendacafe/" 
-                            target="_blank" 
-                            className={`p-2 rounded-full transition-colors ${isScrolled ? 'text-neutral-600 hover:bg-neutral-100' : 'text-white/80 hover:bg-white/20'}`}
+                            target="_blank"
+                            className="p-2 rounded-full transition-colors text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
                         >
                             <Instagram size={20} />
                         </a>
                         <button
                             onClick={() => setCartOpen(true)}
-                            className={`relative p-2 rounded-full transition-all active:scale-95 ${
-                                isScrolled ? 'text-neutral-900 bg-neutral-100' : 'text-white bg-white/20'
-                            }`}
+                            className="relative p-2 rounded-xl transition-all active:scale-95 text-neutral-900 bg-neutral-100 hover:bg-neutral-200"
                         >
                             <ShoppingBag size={22} />
                             {cart.length > 0 && (
-                                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center animate-bounce">
+                                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
                                     {cart.length}
                                 </span>
                             )}
@@ -192,10 +188,10 @@ export default function CatalogPage() {
                         {filtered.map(product => (
                             <div
                                 key={product.id}
-                                className="group bg-white rounded-2xl overflow-hidden border border-neutral-100 flex flex-col shadow-sm hover:shadow-xl transition-all duration-300"
+                                className="group bg-white rounded-3xl overflow-hidden border border-neutral-100 flex flex-col shadow-sm hover:shadow-xl transition-all duration-300"
                             >
                                 {/* Image Wrapper */}
-                                <Link href={`/catalogo/${product.id}`} className="relative aspect-[4/5] overflow-hidden bg-neutral-100">
+                                <Link href={`/catalogo/${product.id}`} className="relative aspect-[4/5] overflow-hidden bg-neutral-50">
                                     {product.image_url ? (
                                         <img
                                             src={product.image_url}
@@ -210,15 +206,15 @@ export default function CatalogPage() {
                                     )}
                                     
                                     {/* Badges */}
-                                    <div className="absolute top-2 left-2 flex flex-col gap-1">
+                                    <div className="absolute top-3 left-3 flex flex-col gap-1">
                                         {(product.categories?.name || product.category) && (
-                                            <span className="px-2 py-1 bg-white/90 backdrop-blur shadow-sm text-[9px] font-black uppercase rounded-lg text-neutral-900">
+                                            <span className="bg-white/90 backdrop-blur px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest text-neutral-900 shadow-sm">
                                                 {product.categories?.name || product.category}
                                             </span>
                                         )}
                                     </div>
                                     
-                                    {product.quantity <= 3 && (
+                                    {product.quantity <= 3 && product.quantity > 0 && (
                                         <div className="absolute bottom-2 right-2">
                                             <span className="px-2 py-1 bg-red-500 text-white text-[9px] font-black uppercase rounded-lg shadow-lg">
                                                 Últimas peças!
@@ -228,37 +224,47 @@ export default function CatalogPage() {
                                 </Link>
 
                                 {/* Info */}
-                                <div className="p-3 flex flex-col flex-1">
-                                    <h3 className="text-sm font-bold text-neutral-900 line-clamp-1 mb-1 group-hover:text-pink-900 transition-colors">
+                                <div className="p-4 flex flex-col flex-1">
+                                    <h3 className="text-sm font-bold text-neutral-900 line-clamp-1 mb-3 group-hover:text-pink-900 transition-colors">
                                         {product.name}
                                     </h3>
-                                    <div className="flex items-center gap-1.5 mb-3">
-                                        <span className="text-[10px] font-bold text-neutral-400 bg-neutral-100 px-1.5 py-0.5 rounded uppercase">
+                                    
+                                    <div className="flex items-center gap-1 flex-wrap mb-4">
+                                        <span className="text-[9px] font-bold text-neutral-400 bg-neutral-50 border border-neutral-100 px-1.5 py-0.5 rounded uppercase">
                                             {product.sizes?.name || product.size || 'UN'}
+                                        </span>
+                                        {(product.colors?.name || product.color) && (
+                                            <span className="text-[9px] font-bold text-neutral-400 bg-neutral-50 border border-neutral-100 px-1.5 py-0.5 rounded uppercase">
+                                                {product.colors?.name || product.color}
+                                            </span>
+                                        )}
+                                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase ${product.quantity > 0 ? 'text-neutral-400 bg-neutral-50 border border-neutral-100' : 'text-red-500 bg-red-50 border border-red-100'}`}>
+                                            Qtd: {product.quantity}
                                         </span>
                                     </div>
                                     
                                     <div className="mt-auto">
-                                        <div className="flex items-end justify-between mb-3">
-                                            <p className="text-base font-black text-neutral-900">
-                                                R$ {Number(product.sale_price).toFixed(2)}
-                                            </p>
+                                        <p className="text-xl font-black text-neutral-900 mb-4">
+                                            R$ {Number(product.sale_price).toFixed(2)}
+                                        </p>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <Link 
+                                                href={`/catalogo/${product.id}`}
+                                                className="flex items-center justify-center py-2.5 bg-neutral-50 text-neutral-900 text-[10px] font-black uppercase rounded-xl hover:bg-neutral-100 active:scale-95 transition-all"
+                                            >
+                                                Detalhes
+                                            </Link>
+                                            <button
+                                                onClick={() => handleAddToCart(product)}
+                                                className={`flex items-center justify-center py-2.5 text-[10px] font-black uppercase rounded-xl active:scale-95 transition-all ${
+                                                    addedId === product.id 
+                                                    ? 'bg-green-500 text-white' 
+                                                    : 'bg-neutral-900 text-white hover:bg-black'
+                                                }`}
+                                            >
+                                                {addedId === product.id ? '✓ OK' : 'Comprar'}
+                                            </button>
                                         </div>
-                                        
-                                        <button
-                                            onClick={() => handleAddToCart(product)}
-                                            className={`w-full py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 ${
-                                                addedId === product.id
-                                                    ? 'bg-green-500 text-white scale-95'
-                                                    : 'bg-neutral-900 text-white active:scale-95'
-                                            }`}
-                                        >
-                                            {addedId === product.id ? (
-                                                <>✓ Adicionado</>
-                                            ) : (
-                                                <><ShoppingBag size={14} /> Colocar na Sacola</>
-                                            )}
-                                        </button>
                                     </div>
                                 </div>
                             </div>

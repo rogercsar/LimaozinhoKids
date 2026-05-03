@@ -1,5 +1,5 @@
 'use client';
-import { ShoppingBag, MessageCircle } from 'lucide-react';
+import { ShoppingBag, MessageCircle, Instagram } from 'lucide-react';
 import { CartProvider, useCart } from '@/components/providers/CartProvider';
 import FloatingWhatsApp from '@/components/catalogo/FloatingWhatsApp';
 
@@ -19,15 +19,24 @@ function CustomCatalogLayoutContent({ children }: { children: React.ReactNode })
     return (
         <div className="min-h-screen bg-neutral-50 flex flex-col">
             <header className="bg-white shadow-sm sticky top-0 z-20">
-                <div className="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
-                    <img src="/logo.png" alt="Renda Café Logo" className="h-10 object-contain" />
-                    <div className="relative">
-                        <ShoppingBag className="text-neutral-700" />
-                        {cart.length > 0 && (
-                            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                                {cart.length}
-                            </span>
-                        )}
+                <div className="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+                    <img src="/logo.png" alt="Renda Café Logo" className="h-14 w-auto object-contain" />
+                    <div className="flex items-center gap-4">
+                        <a 
+                            href="https://www.instagram.com/rendacafe/" 
+                            target="_blank"
+                            className="p-2 text-neutral-400 hover:text-pink-800 transition-colors"
+                        >
+                            <Instagram size={22} />
+                        </a>
+                        <div className="relative">
+                            <ShoppingBag className="text-neutral-700" size={24} />
+                            {cart.length > 0 && (
+                                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                                    {cart.length}
+                                </span>
+                            )}
+                        </div>
                     </div>
                 </div>
             </header>
