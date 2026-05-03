@@ -28,7 +28,7 @@ export function ProductList() {
 
             const { data, error, count } = await supabase
                 .from('products')
-                .select('*', { count: 'exact' })
+                .select('*, categories(name), colors(name), sizes(name)', { count: 'exact' })
                 .order('created_at', { ascending: false })
                 .range(from, to);
 
@@ -80,9 +80,9 @@ export function ProductList() {
                         {products.map((product: any) => (
                             <tr key={product.id}>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">{product.name}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{product.category}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{product.color}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{product.size}</td>
+                                <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{product.categories?.name || product.category}</td>
+                                <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{product.colors?.name || product.color}</td>
+                                <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{product.sizes?.name || product.size}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900 font-bold">{product.quantity}</td>
                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900">R$ {product.sale_price}</td>
                                 <td className="px-6 py-4 whitespace-nowrap flex justify-center">
@@ -116,7 +116,9 @@ export function ProductList() {
                         <div className="flex justify-between items-start">
                             <div>
                                 <h3 className="font-bold text-neutral-900">{product.name}</h3>
-                                <p className="text-sm text-neutral-500">{product.category} • Cor: {product.color} • Tam: {product.size}</p>
+                                <p className="text-sm text-neutral-500">
+                                    {product.categories?.name || product.category} • Cor: {product.colors?.name || product.color} • Tam: {product.sizes?.name || product.size}
+                                </p>
                             </div>
                             <div className="flex gap-2">
                                 <Link href={`/dashboard/inventory/${product.id}`} className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100">

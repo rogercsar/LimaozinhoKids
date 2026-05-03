@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Loader2, Save, Plus, ImagePlus, X } from 'lucide-react';
 
 import { SupplierModal } from '@/components/suppliers/SupplierModal';
+import { QuickAddModal } from './QuickAddModal';
 
 interface ProductFormProps {
     initialData?: any;
@@ -14,19 +15,23 @@ export function ProductForm({ initialData }: ProductFormProps) {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [suppliers, setSuppliers] = useState<any[]>([]);
-    const [categories, setCategories] = useState<string[]>([]);
-    const [sizes, setSizes] = useState<string[]>([]);
-    const [colors, setColors] = useState<string[]>([]);
+    const [categories, setCategories] = useState<any[]>([]);
+    const [sizes, setSizes] = useState<any[]>([]);
+    const [colors, setColors] = useState<any[]>([]);
     const [isSupplierModalOpen, setIsSupplierModalOpen] = useState(false);
+    const [quickAdd, setQuickAdd] = useState<{ open: boolean, type: 'category' | 'size' | 'color' }>({ open: false, type: 'category' });
     
     // Novo estado de adição de estoque
     const [addedQuantity, setAddedQuantity] = useState<number | ''>('');
 
     const [formData, setFormData] = useState({
         name: '',
-        category: '',
-        size: '',
-        color: '',
+        category: '', // Nome para o input
+        size: '',     // Nome para o input
+        color: '',    // Nome para o input
+        category_id: null as string | null,
+        size_id: null as string | null,
+        color_id: null as string | null,
         barcode: '',
         cost_price: 0 as number | '',
         sale_price: 0 as number | '',
@@ -59,6 +64,9 @@ export function ProductForm({ initialData }: ProductFormProps) {
         if (initialData) {
             setFormData({
                 ...initialData,
+                category: initialData.categories?.name || initialData.category || '',
+                color: initialData.colors?.name || initialData.color || '',
+                size: initialData.sizes?.name || initialData.size || '',
                 image_url_2: initialData.image_url_2 || '',
                 image_url_3: initialData.image_url_3 || ''
             });
@@ -73,28 +81,23 @@ export function ProductForm({ initialData }: ProductFormProps) {
     };
 
     const fetchDynamicOptions = async () => {
-        const { data } = await supabase.from('products').select('category, size, color');
-        if (data) {
-            const uniqueCategories = Array.from(new Set(data.map((p: any) => p.category).filter(Boolean)));
-            const uniqueSizes = Array.from(new Set(data.map((p: any) => p.size).filter(Boolean)));
-            const uniqueColors = Array.from(new Set(data.map((p: any) => p.color).filter(Boolean)));
-            setCategories(uniqueCategories as string[]);
-            setSizes(uniqueSizes as string[]);
-            setColors(uniqueColors as string[]);
-        }
+        const { data: catData } = await supabase.from('categories').select('*').order('name');
+        const { data: sizeData } = await supabase.from('sizes').select('*').order('name');
+        const { data: colData } = await supabase.from('colors').select('*').order('name');
+        
+        if (catData) setCategories(catData);
+        if (sizeData) setSizes(sizeData);
+        if (colData) setColors(colData);
     };
 
     const handleAddNew = (type: 'category' | 'size' | 'color') => {
-        const labels = { category: 'categoria', size: 'tamanho', color: 'cor' };
-        const newValue = prompt(`Digite a nova ${labels[type]}:`);
-        if (newValue && newValue.trim() !== '') {
-            const trimmed = newValue.trim();
-            if (type === 'category') setCategories(prev => Array.from(new Set([...prev, trimmed])));
-            if (type === 'size') setSizes(prev => Array.from(new Set([...prev, trimmed])));
-            if (type === 'color') setColors(prev => Array.from(new Set([...prev, trimmed])));
-            
-            setFormData(prev => ({ ...prev, [type]: trimmed }));
-        }
+        setQuickAdd({ open: true, type });
+    };
+
+    const handleQuickAddSuccess = (newValue: string) => {
+        const type = quickAdd.type;
+        setFormData(prev => ({ ...prev, [type]: newValue }));
+        fetchDynamicOptions(); // Refresh lists
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -111,6 +114,25 @@ export function ProductForm({ initialData }: ProductFormProps) {
         setLoading(true);
 
         try {
+            // Função para garantir que a opção existe e retornar o ID
+            const getOrCreateOptionId = async (table: string, value: string) => {
+                if (!value || value.trim() === '') return null;
+                const trimmed = value.trim();
+                
+                // Primeiro busca se já existe
+                const { data } = await supabase.from(table).select('id').eq('name', trimmed).maybeSingle();
+                if (data) return data.id;
+
+                // Se não existe, cria
+                const { data: newData, error } = await supabase.from(table).insert([{ name: trimmed }]).select('id').single();
+                if (error) throw error;
+                return newData.id;
+            };
+
+            const catId = await getOrCreateOptionId('categories', formData.category);
+            const sizeId = await getOrCreateOptionId('sizes', formData.size);
+            const colorId = await getOrCreateOptionId('colors', formData.color);
+
             const uploadFile = async (file: File) => {
                 const fileExt = file.name.split('.').pop();
                 const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
@@ -130,13 +152,18 @@ export function ProductForm({ initialData }: ProductFormProps) {
 
             let finalQuantity = formData.quantity === '' ? 0 : Number(formData.quantity) || 0;
             
-            // Se estiver editando e digitou quantidade adicional, soma.
             if (initialData?.id && addedQuantity !== '') {
                 finalQuantity = finalQuantity + (Number(addedQuantity) || 0);
             }
 
             const dataToSave = { 
-                ...formData, 
+                name: formData.name,
+                category: formData.category, // Mantemos por segurança/histórico
+                color: formData.color,
+                size: formData.size,
+                category_id: catId,
+                color_id: colorId,
+                size_id: sizeId,
                 barcode: formData.barcode?.trim() || null,
                 quantity: finalQuantity,
                 cost_price: formData.cost_price === '' ? 0 : Number(formData.cost_price) || 0,
@@ -144,7 +171,8 @@ export function ProductForm({ initialData }: ProductFormProps) {
                 image_url: currentImageUrl1,
                 image_url_2: currentImageUrl2,
                 image_url_3: currentImageUrl3,
-                supplier_id: formData.supplier_id || null 
+                supplier_id: formData.supplier_id || null,
+                description: formData.description
             };
 
             let error;
@@ -233,15 +261,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                             </button>
                         </div>
                         <datalist id="categories-list">
-                            {categories.map(c => <option key={c} value={c} />)}
-                            {!categories.length && (
-                                <>
-                                    <option value="Vestido" />
-                                    <option value="Blusa" />
-                                    <option value="Calça" />
-                                    <option value="Acessório" />
-                                </>
-                            )}
+                            {categories.map(c => <option key={c.id} value={c.name} />)}
                         </datalist>
                     </div>
                     <div>
@@ -284,7 +304,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                             </button>
                         </div>
                         <datalist id="sizes-list">
-                            {sizes.map(s => <option key={s} value={s} />)}
+                            {sizes.map(s => <option key={s.id} value={s.name} />)}
                         </datalist>
                     </div>
                     <div>
@@ -308,7 +328,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                             </button>
                         </div>
                         <datalist id="colors-list">
-                            {colors.map(c => <option key={c} value={c} />)}
+                            {colors.map(c => <option key={c.id} value={c.name} />)}
                         </datalist>
                     </div>
                     <div>
@@ -391,6 +411,12 @@ export function ProductForm({ initialData }: ProductFormProps) {
                 isOpen={isSupplierModalOpen}
                 onClose={() => setIsSupplierModalOpen(false)}
                 onSuccess={handleSupplierCreated}
+            />
+            <QuickAddModal 
+                isOpen={quickAdd.open}
+                type={quickAdd.type}
+                onClose={() => setQuickAdd(prev => ({ ...prev, open: false }))}
+                onSuccess={handleQuickAddSuccess}
             />
         </>
     );

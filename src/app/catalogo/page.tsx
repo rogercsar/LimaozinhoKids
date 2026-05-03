@@ -21,7 +21,7 @@ export default function CatalogPage() {
                 console.log('Catálogo: Iniciando busca de produtos...');
                 const { data, error } = await supabase
                     .from('products')
-                    .select('*')
+                    .select('*, categories(name), colors(name), sizes(name)')
                     .order('name');
                 
                 if (error) {
@@ -45,11 +45,12 @@ export default function CatalogPage() {
         fetchProducts();
     }, []);
 
-    const categories = ['Todos', ...Array.from(new Set(products.map(p => p.category).filter(Boolean)))];
+    const categories = ['Todos', ...Array.from(new Set(products.map(p => p.categories?.name || p.category).filter(Boolean)))];
 
     const filtered = products.filter(p => {
         const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesCategory = selectedCategory === 'Todos' || p.category === selectedCategory;
+        const catName = p.categories?.name || p.category;
+        const matchesCategory = selectedCategory === 'Todos' || catName === selectedCategory;
         return matchesSearch && matchesCategory;
     });
 
@@ -200,10 +201,10 @@ export default function CatalogPage() {
                                             </div>
                                         )}
                                         {/* Category badge */}
-                                        {product.category && (
+                                        {(product.categories?.name || product.category) && (
                                             <div className="absolute top-2 left-2">
                                                 <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full text-white" style={{ background: 'rgba(92,26,53,0.85)', backdropFilter: 'blur(4px)' }}>
-                                                    {product.category}
+                                                    {product.categories?.name || product.category}
                                                 </span>
                                             </div>
                                         )}
@@ -223,8 +224,8 @@ export default function CatalogPage() {
                                     <Link href={`/catalogo/${product.id}`}>
                                         <h3 className="font-semibold text-neutral-900 text-sm leading-tight line-clamp-2 hover:underline mb-1">{product.name}</h3>
                                     </Link>
-                                    {product.size && (
-                                        <p className="text-xs text-neutral-400 mb-2">Tamanho: {product.size}</p>
+                                    {(product.sizes?.name || product.size) && (
+                                        <p className="text-xs text-neutral-400 mb-2">Tamanho: {product.sizes?.name || product.size}</p>
                                     )}
                                     <div className="mt-auto pt-2">
                                         <p className="text-lg font-bold mb-2" style={{ color: '#5c1a35' }}>

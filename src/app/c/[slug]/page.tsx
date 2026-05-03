@@ -32,7 +32,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                 if (catalogData.product_ids && catalogData.product_ids.length > 0) {
                     const { data: productsData, error: productsError } = await supabase
                         .from('products')
-                        .select('*')
+                        .select('*, categories(name)')
                         .in('id', catalogData.product_ids);
 
                     if (productsError) throw productsError;
@@ -132,7 +132,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                                     <Link href={`/catalogo/${product.id}`} className="block">
                                         <h3 className="font-medium text-neutral-900 line-clamp-1 hover:underline">{product.name}</h3>
                                     </Link>
-                                    <p className="text-sm text-neutral-500 mb-2">{product.category}</p>
+                                    <p className="text-sm text-neutral-500 mb-2">{product.categories?.name || product.category}</p>
                                     <div className="mt-auto flex flex-col gap-3">
                                         <span className="font-bold text-lg text-neutral-900">R$ {product.sale_price}</span>
                                         <div className="grid grid-cols-2 gap-2">

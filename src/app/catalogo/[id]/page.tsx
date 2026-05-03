@@ -20,7 +20,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
             try {
                 const { data, error } = await supabase
                     .from('products')
-                    .select('*')
+                    .select('*, categories(name), colors(name), sizes(name)')
                     .eq('id', id)
                     .single();
                 if (error) throw error;
@@ -87,9 +87,9 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                                         <span className="mt-4 font-bold tracking-widest uppercase">Sem Foto</span>
                                     </div>
                                 )}
-                                {product.category && (
+                                {(product.categories?.name || product.category) && (
                                     <span className="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider text-neutral-800 shadow-sm">
-                                        {product.category}
+                                        {product.categories?.name || product.category}
                                     </span>
                                 )}
                             </div>
@@ -146,11 +146,11 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                                     </p>
                                 </div>
 
-                                {product.size && (
+                                {(product.sizes?.name || product.size) && (
                                     <div>
                                         <h3 className="text-sm font-bold uppercase tracking-widest text-neutral-400 mb-3">Tamanho Disponível</h3>
                                         <div className="w-12 h-12 rounded-xl border-2 border-neutral-900 flex items-center justify-center font-bold text-neutral-900 shadow-sm shadow-neutral-100">
-                                            {product.size}
+                                            {product.sizes?.name || product.size}
                                         </div>
                                     </div>
                                 )}
