@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { useCart } from '@/components/providers/CartProvider';
 import { ArrowLeft, Share2, ShoppingCart, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
+import FloatingWhatsApp from '@/components/catalogo/FloatingWhatsApp';
 
 export default function ProductDetailsPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = React.use(params);
@@ -184,6 +185,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                     </div>
                 </div>
             </div>
+            <FloatingWhatsApp />
         </div>
     );
 }

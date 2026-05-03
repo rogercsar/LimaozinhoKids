@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { useCart } from '@/components/providers/CartProvider';
 import Link from 'next/link';
 import { Search, ShoppingBag, Tag, Sparkles, X, Instagram } from 'lucide-react';
+import FloatingWhatsApp from '@/components/catalogo/FloatingWhatsApp';
 
 export default function CatalogPage() {
     const [products, setProducts] = useState<any[]>([]);
@@ -79,7 +80,7 @@ export default function CatalogPage() {
                         <Instagram size={20} />
                     </a>
                     <a
-                        href="https://wa.me/5565990086582"
+                        href="https://wa.me/5565999086582"
                         target="_blank"
                         rel="noreferrer"
                         title="WhatsApp"
@@ -308,7 +309,7 @@ export default function CatalogPage() {
                                     onClick={() => {
                                         const itemsList = cart.map((p: any) => `- ${p.name} (R$ ${Number(p.sale_price).toFixed(2)})`).join('%0A');
                                         const text = `Olá! Gostaria de fazer um pedido:%0A%0A${itemsList}%0A%0ATotal estimado: R$ ${cartTotal.toFixed(2)}%0A%0APor favor, me confirme disponibilidade! 😊`;
-                                        window.open(`https://wa.me/5565990086582?text=${text}`, '_blank');
+                                        window.open(`https://wa.me/5565999086582?text=${text}`, '_blank');
                                     }}
                                     className="w-full text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-lg"
                                     style={{ background: '#16a34a' }}
@@ -321,6 +322,7 @@ export default function CatalogPage() {
                     </div>
                 </>
             )}
+            <FloatingWhatsApp />
         </div>
     );
 }

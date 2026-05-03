@@ -176,7 +176,7 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
                         <div className="font-mono text-xs leading-tight">
                             <div className="text-center mb-6">
                                 <h2 className="font-bold text-sm uppercase tracking-wider mb-1">Renda Cafe</h2>
-                                <p className="text-[10px] text-neutral-500">CNPJ: 00.000.000/0001-00</p>
+                                <p className="text-[10px] text-neutral-500">CNPJ: 30.062.786/0001-32</p>
                                 <p className="text-[10px] text-neutral-500">Rua 24 de Outubro, 566 - Centro Norte</p>
                                 <p className="text-[10px] text-neutral-500">Cuiabá - MT, 78032-005</p>
                                 <p className="text-[10px] text-neutral-500">Tel: (65) 99908-6582</p>
@@ -232,7 +232,7 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
                                 <div>
                                     <h1 className="text-3xl font-bold text-neutral-900 uppercase tracking-tight mb-2">Renda Cafe</h1>
                                     <div className="text-neutral-500 space-y-0.5 text-xs">
-                                        <p>CNPJ: 00.000.000/0001-00</p>
+                                        <p>CNPJ: 30.062.786/0001-32</p>
                                         <p>Inscrição Estadual: 000.000.000-0</p>
                                         <p>Rua 24 de Outubro, 566, Centro Norte - Cuiabá/MT</p>
                                         <p>contato@rendacafe.com | (65) 99908-6582</p>

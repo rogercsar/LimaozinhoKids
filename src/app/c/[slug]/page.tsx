@@ -72,10 +72,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
 
     return (
         <div className="flex flex-col">
-            {/* Header / Logo */}
-            <header className="bg-white px-4 py-3 border-b border-neutral-100 flex justify-center sticky top-0 z-50 shadow-sm">
-                <img src="/logo.png" alt="Renda Café Logo" className="h-10 object-contain" />
-            </header>
+            {/* Banner Section */}
 
             {/* Banner Section */}
             <div className="w-full relative bg-neutral-900 h-64 md:h-80 lg:h-96">

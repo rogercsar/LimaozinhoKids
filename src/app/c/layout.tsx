@@ -1,6 +1,7 @@
 'use client';
 import { ShoppingBag, MessageCircle } from 'lucide-react';
 import { CartProvider, useCart } from '@/components/providers/CartProvider';
+import FloatingWhatsApp from '@/components/catalogo/FloatingWhatsApp';
 
 function CustomCatalogLayoutContent({ children }: { children: React.ReactNode }) {
     const { cart, cartTotal } = useCart();
@@ -11,15 +12,15 @@ function CustomCatalogLayoutContent({ children }: { children: React.ReactNode })
         const itemsList = cart.map(p => `- ${p.name} (R$ ${p.sale_price})`).join('%0A');
         const text = `Olá! Gostaria de fazer um pedido pelo Catálogo Exclusivo:%0A%0A${itemsList}%0A%0ATotal: R$ ${cartTotal.toFixed(2)}`;
 
-        // Mock phone number
-        window.open(`https://wa.me/5511999999999?text=${text}`, '_blank');
+        // Corrected phone number
+        window.open(`https://wa.me/5565999086582?text=${text}`, '_blank');
     };
 
     return (
         <div className="min-h-screen bg-neutral-50 flex flex-col">
             <header className="bg-white shadow-sm sticky top-0 z-20">
                 <div className="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
-                    <h1 className="text-xl font-bold tracking-tight text-neutral-900">Renda Café</h1>
+                    <img src="/logo.png" alt="Renda Café Logo" className="h-10 object-contain" />
                     <div className="relative">
                         <ShoppingBag className="text-neutral-700" />
                         {cart.length > 0 && (
@@ -56,6 +57,7 @@ function CustomCatalogLayoutContent({ children }: { children: React.ReactNode })
                     </button>
                 </div>
             )}
+            <FloatingWhatsApp />
         </div>
     );
 }
