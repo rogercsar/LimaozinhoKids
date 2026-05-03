@@ -9,8 +9,21 @@ function CustomCatalogLayoutContent({ children }: { children: React.ReactNode })
     const sendOrder = () => {
         if (cart.length === 0) return;
 
-        const itemsList = cart.map(p => `- ${p.name} (R$ ${p.sale_price})`).join('%0A');
-        const text = `Olá! Gostaria de fazer um pedido pelo Catálogo Exclusivo:%0A%0A${itemsList}%0A%0ATotal: R$ ${cartTotal.toFixed(2)}`;
+        const grouped = cart.reduce((acc: any, item: any) => {
+            const key = `${item.id}-${item.sizes?.name || item.size}-${item.colors?.name || item.color}`;
+            if (!acc[key]) {
+                acc[key] = { ...item, cartQuantity: 1 };
+            } else {
+                acc[key].cartQuantity += 1;
+            }
+            return acc;
+        }, {});
+
+        const itemsList = Object.values(grouped).map((p: any) => 
+            `• ${p.cartQuantity}x ${p.name} (${p.sizes?.name || p.size || 'UN'} | ${p.colors?.name || p.color || 'Padrão'}) - R$ ${(p.cartQuantity * Number(p.sale_price)).toFixed(2)}`
+        ).join('%0A');
+
+        const text = `✨ *Novo Pedido - Catálogo Exclusivo* ✨%0A%0A${itemsList}%0A%0A💰 *Total: R$ ${cartTotal.toFixed(2)}*%0A%0AOlá! Gostaria de finalizar meu pedido destas peças exclusivas! 😊`;
 
         // Corrected phone number
         window.open(`https://wa.me/5565999086582?text=${text}`, '_blank');

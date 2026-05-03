@@ -339,7 +339,20 @@ export default function CatalogPage() {
                                 </div>
                                 <button
                                     onClick={() => {
-                                        const itemsList = cart.map((p: any) => `• ${p.name} (${p.sizes?.name || p.size || 'UN'}) - R$ ${Number(p.sale_price).toFixed(2)}`).join('%0A');
+                                        const grouped = cart.reduce((acc: any, item: any) => {
+                                            const key = `${item.id}-${item.sizes?.name || item.size}-${item.colors?.name || item.color}`;
+                                            if (!acc[key]) {
+                                                acc[key] = { ...item, cartQuantity: 1 };
+                                            } else {
+                                                acc[key].cartQuantity += 1;
+                                            }
+                                            return acc;
+                                        }, {});
+
+                                        const itemsList = Object.values(grouped).map((p: any) => 
+                                            `• ${p.cartQuantity}x ${p.name} (${p.sizes?.name || p.size || 'UN'} | ${p.colors?.name || p.color || 'Padrão'}) - R$ ${(p.cartQuantity * Number(p.sale_price)).toFixed(2)}`
+                                        ).join('%0A');
+                                        
                                         const text = `✨ *Novo Pedido - Renda Café* ✨%0A%0A${itemsList}%0A%0A💰 *Total: R$ ${cartTotal.toFixed(2)}*%0A%0AOlá! Gostaria de verificar a disponibilidade destas peças! 😊`;
                                         window.open(`https://wa.me/5565999086582?text=${text}`, '_blank');
                                     }}
