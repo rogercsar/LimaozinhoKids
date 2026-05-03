@@ -6,6 +6,8 @@ import { Loader2, Save, Plus, ImagePlus, X } from 'lucide-react';
 
 import { SupplierModal } from '@/components/suppliers/SupplierModal';
 import { QuickAddModal } from './QuickAddModal';
+import AttributeSelect from './AttributeSelect';
+import { Tag, Palette, Maximize2, Truck } from 'lucide-react';
 
 interface ProductFormProps {
     initialData?: any;
@@ -240,97 +242,43 @@ export function ProductForm({ initialData }: ProductFormProps) {
                         <label className="block text-sm font-medium text-neutral-700">Nome</label>
                         <input required name="name" value={formData.name} className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" onChange={handleChange} />
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-neutral-700">Categoria</label>
-                        <div className="flex gap-2">
-                            <input 
-                                name="category" 
-                                list="categories-list" 
-                                value={formData.category} 
-                                onChange={handleChange} 
-                                placeholder="Selecione ou digite nova..."
-                                className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" 
-                            />
-                            <button
-                                type="button"
-                                onClick={() => handleAddNew('category')}
-                                className="mt-1 p-2 bg-neutral-100 rounded-md border border-neutral-300 hover:bg-neutral-200 shrink-0"
-                                title="Nova Categoria"
-                            >
-                                <Plus size={20} className="text-neutral-700" />
-                            </button>
-                        </div>
-                        <datalist id="categories-list">
-                            {categories.map(c => <option key={c.id} value={c.name} />)}
-                        </datalist>
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-neutral-700">Fornecedor</label>
-                        <div className="flex gap-2">
-                            <select name="supplier_id" value={formData.supplier_id} className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" onChange={handleChange}>
-                                <option value="">Selecione</option>
-                                {suppliers.map(s => (
-                                    <option key={s.id} value={s.id}>{s.name}</option>
-                                ))}
-                            </select>
-                            <button
-                                type="button"
-                                onClick={() => setIsSupplierModalOpen(true)}
-                                className="mt-1 p-2 bg-neutral-100 rounded-md border border-neutral-300 hover:bg-neutral-200 shrink-0"
-                                title="Novo Fornecedor"
-                            >
-                                <Plus size={20} className="text-neutral-700" />
-                            </button>
-                        </div>
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-neutral-700">Tamanho</label>
-                        <div className="flex gap-2">
-                            <input 
-                                name="size" 
-                                list="sizes-list" 
-                                value={formData.size} 
-                                onChange={handleChange} 
-                                placeholder="Selecione ou digite novo..."
-                                className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" 
-                            />
-                            <button
-                                type="button"
-                                onClick={() => handleAddNew('size')}
-                                className="mt-1 p-2 bg-neutral-100 rounded-md border border-neutral-300 hover:bg-neutral-200 shrink-0"
-                                title="Novo Tamanho"
-                            >
-                                <Plus size={20} className="text-neutral-700" />
-                            </button>
-                        </div>
-                        <datalist id="sizes-list">
-                            {sizes.map(s => <option key={s.id} value={s.name} />)}
-                        </datalist>
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-neutral-700">Cor</label>
-                        <div className="flex gap-2">
-                            <input 
-                                name="color" 
-                                list="colors-list" 
-                                value={formData.color} 
-                                onChange={handleChange} 
-                                placeholder="Selecione ou digite nova..."
-                                className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" 
-                            />
-                            <button
-                                type="button"
-                                onClick={() => handleAddNew('color')}
-                                className="mt-1 p-2 bg-neutral-100 rounded-md border border-neutral-300 hover:bg-neutral-200 shrink-0"
-                                title="Nova Cor"
-                            >
-                                <Plus size={20} className="text-neutral-700" />
-                            </button>
-                        </div>
-                        <datalist id="colors-list">
-                            {colors.map(c => <option key={c.id} value={c.name} />)}
-                        </datalist>
-                    </div>
+                    <AttributeSelect 
+                        label="Categoria"
+                        options={categories}
+                        value={formData.category}
+                        onChange={(val) => setFormData(prev => ({ ...prev, category: val }))}
+                        onAddNew={() => handleAddNew('category')}
+                        placeholder="Selecione ou digite nova..."
+                        icon={<Tag size={18} />}
+                    />
+                    <AttributeSelect 
+                        label="Fornecedor"
+                        options={suppliers}
+                        value={formData.supplier_id}
+                        valueType="id"
+                        onChange={(val) => setFormData(prev => ({ ...prev, supplier_id: val }))}
+                        onAddNew={() => setIsSupplierModalOpen(true)}
+                        placeholder="Selecione o fornecedor"
+                        icon={<Truck size={18} />}
+                    />
+                    <AttributeSelect 
+                        label="Tamanho"
+                        options={sizes}
+                        value={formData.size}
+                        onChange={(val) => setFormData(prev => ({ ...prev, size: val }))}
+                        onAddNew={() => handleAddNew('size')}
+                        placeholder="Selecione ou digite novo..."
+                        icon={<Maximize2 size={18} />}
+                    />
+                    <AttributeSelect 
+                        label="Cor"
+                        options={colors}
+                        value={formData.color}
+                        onChange={(val) => setFormData(prev => ({ ...prev, color: val }))}
+                        onAddNew={() => handleAddNew('color')}
+                        placeholder="Selecione ou digite nova..."
+                        icon={<Palette size={18} />}
+                    />
                     <div>
                         <label className="block text-sm font-medium text-neutral-700">Código de Barras</label>
                         <input name="barcode" value={formData.barcode} placeholder="(Opcional)" className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" onChange={handleChange} />
