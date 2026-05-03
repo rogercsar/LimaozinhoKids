@@ -14,7 +14,12 @@ interface Product {
     sale_price: number;
     quantity: number;
     barcode: string;
-
+    category?: string;
+    color?: string;
+    size?: string;
+    categories?: { name: string };
+    colors?: { name: string };
+    sizes?: { name: string };
     image_url?: string;
 }
 
@@ -74,7 +79,7 @@ export default function POSPage() {
                 // Fetch Products
                 const { data: productsData, error: productsError } = await supabase
                     .from('products')
-                    .select('*')
+                    .select('*, categories(name), colors(name), sizes(name)')
                     .gt('quantity', 0);
 
                 
@@ -354,7 +359,7 @@ export default function POSPage() {
             setSaleSource('loja');
 
             // Refresh products to show updated stock
-            const { data: updatedProducts } = await supabase.from('products').select('*').gt('quantity', 0);
+            const { data: updatedProducts } = await supabase.from('products').select('*, categories(name), colors(name), sizes(name)').gt('quantity', 0);
 
             if (updatedProducts) setProducts(updatedProducts);
 
@@ -455,8 +460,17 @@ export default function POSPage() {
                                 )}
                             </div>
                             <div className="flex flex-col flex-1 min-w-0 w-full">
-                                <span className="font-medium text-sm line-clamp-2 text-neutral-900">{product.name}</span>
-                                <span className="font-bold text-neutral-900 mt-0.5">R$ {product.sale_price}</span>
+                                <span className="font-medium text-sm line-clamp-2 text-neutral-900 leading-tight mb-1">{product.name}</span>
+                                <div className="flex flex-wrap gap-x-2 text-[10px] text-neutral-500 mb-1">
+                                    {(product.colors?.name || product.color) && <span>Cor: {product.colors?.name || product.color}</span>}
+                                    {(product.sizes?.name || product.size) && <span>Tam: {product.sizes?.name || product.size}</span>}
+                                </div>
+                                <div className="flex items-center justify-between mt-auto pt-1 border-t border-neutral-50">
+                                    <span className="font-bold text-neutral-900">R$ {product.sale_price}</span>
+                                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${product.quantity <= 3 ? 'bg-amber-100 text-amber-700' : 'bg-neutral-100 text-neutral-600'}`}>
+                                        Estq: {product.quantity}
+                                    </span>
+                                </div>
                             </div>
                         </button>
                     ))}
