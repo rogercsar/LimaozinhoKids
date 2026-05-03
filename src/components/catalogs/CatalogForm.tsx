@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import { Loader2, Save, ImagePlus, X, Search, Check } from 'lucide-react';
+import { Loader2, Save, ImagePlus, X, Search, Check, ShoppingBag } from 'lucide-react';
 
 export function CatalogForm({ initialData }: { initialData?: any }) {
     const router = useRouter();
