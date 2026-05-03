@@ -94,12 +94,12 @@ export default function AttributeManager({ isEditing }: { isEditing: boolean }) 
             </div>
 
             {/* Sub-tabs Selection */}
-            <div className="flex gap-2 p-1 bg-neutral-50 rounded-xl w-fit border border-neutral-100">
+            <div className="flex gap-1 md:gap-2 p-1 bg-neutral-50 rounded-xl w-fit border border-neutral-100">
                 {(Object.keys(tables) as Array<keyof typeof tables>).map((key) => (
                     <button
                         key={key}
                         onClick={() => setActiveSubTab(key)}
-                        className={`px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all ${
+                        className={`px-3 md:px-4 py-2 rounded-lg text-xs md:text-sm font-bold flex items-center gap-1.5 md:gap-2 transition-all ${
                             activeSubTab === key 
                             ? 'bg-white text-neutral-900 shadow-sm border border-neutral-200' 
                             : 'text-neutral-400 hover:text-neutral-600'
@@ -125,10 +125,10 @@ export default function AttributeManager({ isEditing }: { isEditing: boolean }) 
                 <button
                     onClick={handleAdd}
                     disabled={saving || !newValue.trim() || !isEditing}
-                    className="px-4 py-2 bg-neutral-900 text-white rounded-lg font-bold text-sm hover:bg-neutral-800 disabled:opacity-50 flex items-center gap-2"
+                    className="px-3 md:px-4 py-2 bg-neutral-900 text-white rounded-lg font-bold text-sm hover:bg-neutral-800 disabled:opacity-50 flex items-center gap-2 shrink-0"
                 >
                     {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
-                    Adicionar
+                    <span className="hidden md:inline">Adicionar</span>
                 </button>
             </div>
 
