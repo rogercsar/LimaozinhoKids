@@ -168,7 +168,7 @@ export default function AttributeManager({ isEditing }: { isEditing: boolean }) 
                                     <td className="px-6 py-4 whitespace-nowrap text-right">
                                         <div className="flex justify-end gap-2">
                                             {!isEditing ? (
-                                                <Lock size={16} className="text-neutral-300" title="Modo de edição desativado" />
+                                                <Lock size={16} className="text-neutral-300" />
                                             ) : editingId === item.id ? (
                                                 <>
                                                     <button onClick={() => handleUpdate(item.id)} className="p-1.5 text-green-600 hover:bg-green-50 rounded-md"><Check size={16} /></button>
