@@ -86,6 +86,7 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
         text_color: '#ffffff',
         background_color: '#fafafa',
         background_image_url: '',
+        logo_url: '',
         banner_url: '',
         font_family: 'Outfit'
     });

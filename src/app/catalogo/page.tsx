@@ -108,7 +108,17 @@ export default function CatalogPage() {
 
                 {/* Top Integrated Bar */}
                 <div className="absolute top-0 left-0 right-0 z-20">
-                    <div className="max-w-5xl mx-auto px-6 py-8 flex items-center justify-end">
+                    <div className="max-w-5xl mx-auto px-6 py-8 flex items-center justify-between">
+                        {theme?.logo_url ? (
+                            <Link href="/catalogo" className="flex items-center gap-3 group">
+                                <div className="w-12 h-12 bg-white rounded-2xl p-1.5 shadow-xl transition-transform group-hover:scale-110">
+                                    <img src={theme.logo_url} alt="Logo" className="w-full h-full object-contain" />
+                                </div>
+                                <span className="font-black text-white uppercase tracking-tighter text-xl hidden sm:block">Renda Café</span>
+                            </Link>
+                        ) : (
+                            <div />
+                        )}
 
                         <div className="flex items-center gap-4">
                             <a 

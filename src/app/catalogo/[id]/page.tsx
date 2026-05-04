@@ -99,12 +99,20 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                 {/* Controls */}
                 <div className="absolute top-0 left-0 right-0 z-20">
                     <div className="max-w-5xl mx-auto px-6 py-8 flex items-center justify-between">
-                        <Link 
-                            href="/catalogo" 
-                            className="p-2.5 rounded-full bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all border border-white/10"
-                        >
-                            <ArrowLeft size={22} />
-                        </Link>
+                        <div className="flex items-center gap-4">
+                            <Link 
+                                href="/catalogo" 
+                                className="p-2.5 rounded-full bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all border border-white/10"
+                            >
+                                <ArrowLeft size={22} />
+                            </Link>
+                            
+                            {theme?.logo_url && (
+                                <Link href="/catalogo" className="w-10 h-10 bg-white rounded-xl p-1 shadow-lg transition-transform hover:scale-110">
+                                    <img src={theme.logo_url} alt="Logo" className="w-full h-full object-contain" />
+                                </Link>
+                            )}
+                        </div>
 
                         <div className="flex items-center gap-4">
                             <a 

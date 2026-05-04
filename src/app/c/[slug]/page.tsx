@@ -120,6 +120,13 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                 )}
                 
                 <div className="relative z-10 max-w-3xl mx-auto text-center pt-8">
+                    {theme?.logo_url && (
+                        <div className="flex justify-center mb-6">
+                            <div className="w-20 h-20 bg-white rounded-[24px] p-2 shadow-2xl transition-transform hover:scale-110">
+                                <img src={theme.logo_url} alt="Logo" className="w-full h-full object-contain" />
+                            </div>
+                        </div>
+                    )}
                     <div className="flex items-center justify-center gap-2 mb-4" style={{ color: theme?.secondary_color || '#f9a8d4' }}>
                         <Star size={16} fill="currentColor" />
                         <span className="text-[10px] font-black uppercase tracking-[0.3em]">Vitrine Exclusiva</span>
