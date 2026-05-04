@@ -2,7 +2,10 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useCart } from '@/components/providers/CartProvider';
-import { ShoppingBag, X, Search, ArrowRight, Instagram, Trash2, Tag, Star } from 'lucide-react';
+import { 
+    Search, ShoppingBag, Star, X, Trash2, 
+    ChevronRight, ArrowRight 
+} from 'lucide-react';
 import Link from 'next/link';
 import FloatingWhatsApp from '@/components/catalogo/FloatingWhatsApp';
 
@@ -15,6 +18,21 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
     const [cartOpen, setCartOpen] = useState(false);
     const [addedId, setAddedId] = useState<string | null>(null);
     const { addToCart, cart, removeFromCart, cartTotal } = useCart();
+    const [theme, setTheme] = useState<any>(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 12;
+
+    useEffect(() => {
+        const fetchTheme = async () => {
+            const { data } = await supabase
+                .from('company_themes')
+                .select('*')
+                .eq('id', '00000000-0000-0000-0000-000000000001')
+                .single();
+            if (data) setTheme(data);
+        };
+        fetchTheme();
+    }, []);
 
     useEffect(() => {
         const fetchCatalogAndProducts = async () => {
@@ -60,8 +78,11 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
     }, [slug]);
 
     if (loading) return (
-        <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-neutral-900"></div>
+        <div className="min-h-screen flex items-center justify-center bg-white">
+            <div className="flex flex-col items-center">
+                <div className="w-12 h-12 border-4 border-neutral-100 border-t-neutral-900 rounded-full animate-spin"></div>
+                <p className="mt-4 text-neutral-400 font-bold uppercase tracking-widest text-[10px]">Carregando Vitrine...</p>
+            </div>
         </div>
     );
 
@@ -73,24 +94,33 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
         </div>
     );
 
-    return (
-        <div className="min-h-screen bg-neutral-50 pb-32" style={{ fontFamily: "'Outfit', sans-serif" }}>
-            
+    // Pagination logic
+    const totalPages = Math.ceil(products.length / itemsPerPage);
+    const paginatedProducts = products.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
+    return (
+        <div className="min-h-screen pb-32" style={{ 
+            fontFamily: theme?.font_family ? `'${theme.font_family}', sans-serif` : "'Outfit', sans-serif",
+            backgroundColor: theme?.background_color || '#fafafa'
+        }}>
+            
             {/* Banner Section */}
             <section className="relative pt-24 pb-16 px-6 overflow-hidden bg-neutral-900">
-                {catalog.theme_image_url ? (
-                    <img 
-                        src={catalog.theme_image_url} 
-                        alt={catalog.name} 
-                        className="absolute inset-0 w-full h-full object-cover opacity-40"
-                    />
+                {catalog.theme_image_url || theme?.banner_url ? (
+                    <div className="absolute inset-0 z-0 pointer-events-none">
+                        <img 
+                            src={catalog.theme_image_url || theme?.banner_url} 
+                            alt={catalog.name} 
+                            className="w-full h-full object-cover opacity-60"
+                        />
+                        <div className="absolute inset-0 bg-black/60" />
+                    </div>
                 ) : (
-                    <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 to-neutral-950" />
+                    <div className="absolute inset-0" style={{ background: `linear-gradient(to bottom right, ${theme?.primary_color || '#262626'}, ${theme?.secondary_color || '#0a0a0a'})` }} />
                 )}
                 
                 <div className="relative z-10 max-w-3xl mx-auto text-center pt-8">
-                    <div className="flex items-center justify-center gap-2 text-pink-300 mb-4">
+                    <div className="flex items-center justify-center gap-2 mb-4" style={{ color: theme?.secondary_color || '#f9a8d4' }}>
                         <Star size={16} fill="currentColor" />
                         <span className="text-[10px] font-black uppercase tracking-[0.3em]">Vitrine Exclusiva</span>
                         <Star size={16} fill="currentColor" />
@@ -111,7 +141,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                 <div className="flex items-center justify-between mb-10 px-3">
                     <div>
                         <h2 className="text-2xl font-black text-neutral-900">Nossa Seleção</h2>
-                        <div className="h-1 w-12 bg-pink-800 mt-2 rounded-full" />
+                        <div className="h-1 w-12 mt-2 rounded-full" style={{ backgroundColor: theme?.primary_color || '#4a152b' }} />
                     </div>
                     <span className="text-xs font-bold text-neutral-400 bg-white px-3 py-1.5 rounded-full border border-neutral-100 shadow-sm uppercase tracking-widest">
                         {products.length} Peças
@@ -125,7 +155,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                     </div>
                 ) : (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
-                        {products.map(product => (
+                        {paginatedProducts.map(product => (
                             <div key={product.id} className="group bg-white rounded-3xl overflow-hidden border border-neutral-100 flex flex-col shadow-sm hover:shadow-xl transition-all duration-300">
                                 <Link href={`/catalogo/${product.id}`} className="relative aspect-[4/5] overflow-hidden bg-neutral-50">
                                     {product.image_url ? (
@@ -185,8 +215,12 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                                                 className={`flex items-center justify-center py-2.5 text-[10px] font-black uppercase rounded-xl active:scale-95 transition-all ${
                                                     addedId === product.id 
                                                     ? 'bg-green-500 text-white' 
-                                                    : 'bg-neutral-900 text-white hover:bg-black'
+                                                    : 'text-white hover:opacity-90'
                                                 }`}
+                                                style={{ 
+                                                    backgroundColor: addedId === product.id ? '#22c55e' : (theme?.primary_color || '#171717'),
+                                                    color: theme?.text_color || '#ffffff'
+                                                }}
                                             >
                                                 {addedId === product.id ? '✓ OK' : 'Comprar'}
                                             </button>
@@ -198,6 +232,62 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                     </div>
                 )}
             </main>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 mt-16 mb-12">
+                    <button
+                        disabled={currentPage === 1}
+                        onClick={() => {setCurrentPage(p => p - 1); window.scrollTo({ top: 300, behavior: 'smooth' });}}
+                        className="p-3 rounded-xl bg-white border border-neutral-100 text-neutral-900 disabled:opacity-30 transition-all hover:bg-neutral-50 active:scale-95 shadow-sm"
+                    >
+                        <ArrowRight className="rotate-180" size={20} />
+                    </button>
+                    
+                    <div className="flex items-center gap-1">
+                        {(() => {
+                            const pages = [];
+                            if (totalPages <= 5) {
+                                for (let i = 1; i <= totalPages; i++) pages.push(i);
+                            } else {
+                                pages.push(1);
+                                if (currentPage > 3) pages.push('...');
+                                const start = Math.max(2, currentPage - 1);
+                                const end = Math.min(totalPages - 1, currentPage + 1);
+                                for (let i = start; i <= end; i++) pages.push(i);
+                                if (currentPage < totalPages - 2) pages.push('...');
+                                pages.push(totalPages);
+                            }
+                            return pages.map((p, i) => (
+                                p === '...' ? (
+                                    <span key={`sep-${i}`} className="px-2 text-neutral-400 font-bold">...</span>
+                                ) : (
+                                    <button
+                                        key={p}
+                                        onClick={() => {setCurrentPage(Number(p)); window.scrollTo({ top: 300, behavior: 'smooth' });}}
+                                        className={`w-10 h-10 rounded-xl font-bold text-sm transition-all active:scale-95 shadow-sm ${
+                                            currentPage === p 
+                                            ? 'text-white' 
+                                            : 'bg-white border border-neutral-100 text-neutral-400 hover:text-neutral-900'
+                                        }`}
+                                        style={{ backgroundColor: currentPage === p ? (theme?.primary_color || '#4a152b') : undefined }}
+                                    >
+                                        {p}
+                                    </button>
+                                )
+                            ));
+                        })()}
+                    </div>
+
+                    <button
+                        disabled={currentPage === totalPages}
+                        onClick={() => {setCurrentPage(p => p + 1); window.scrollTo({ top: 300, behavior: 'smooth' });}}
+                        className="p-3 rounded-xl bg-white border border-neutral-100 text-neutral-900 disabled:opacity-30 transition-all hover:bg-neutral-50 active:scale-95 shadow-sm"
+                    >
+                        <ArrowRight size={20} />
+                    </button>
+                </div>
+            )}
 
             {/* Cart Drawer */}
             {cartOpen && (
@@ -237,7 +327,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                                         </div>
                                         <div className="flex-1 min-w-0 pr-6">
                                             <p className="font-bold text-neutral-900 text-sm truncate">{item.name}</p>
-                                            <p className="text-base font-black text-pink-900 mt-2">R$ {Number(item.sale_price).toFixed(2)}</p>
+                                            <p className="text-base font-black mt-2" style={{ color: theme?.primary_color || '#701c42' }}>R$ {Number(item.sale_price).toFixed(2)}</p>
                                         </div>
                                         <button
                                             onClick={() => removeFromCart(item.id)}

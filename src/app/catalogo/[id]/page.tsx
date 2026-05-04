@@ -14,6 +14,19 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
     const [added, setAdded] = useState(false);
     const [cartOpen, setCartOpen] = useState(false);
     const { addToCart, cart, cartTotal, removeFromCart } = useCart();
+    const [theme, setTheme] = useState<any>(null);
+
+    useEffect(() => {
+        const fetchTheme = async () => {
+            const { data } = await supabase
+                .from('company_themes')
+                .select('*')
+                .eq('id', '00000000-0000-0000-0000-000000000001')
+                .single();
+            if (data) setTheme(data);
+        };
+        fetchTheme();
+    }, []);
 
     useEffect(() => {
         const fetchProduct = async () => {
@@ -63,53 +76,63 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
     );
 
     return (
-        <div className="min-h-screen bg-white pb-32" style={{ fontFamily: "'Outfit', sans-serif" }}>
-            {/* Unified Header */}
-            <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md shadow-sm border-b border-neutral-100">
-                <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <div className="w-10" /> {/* Spacer for back button on mobile */}
+        <div className="min-h-screen pb-32" style={{ 
+            fontFamily: theme?.font_family ? `'${theme.font_family}', sans-serif` : "'Outfit', sans-serif",
+            backgroundColor: theme?.background_color || '#ffffff'
+        }}>
+            {/* Immersive Top Bar */}
+            <div className="relative h-48 overflow-hidden flex items-center justify-center" style={{ 
+                background: `linear-gradient(135deg, ${theme?.primary_color || '#4a152b'} 0%, ${theme?.secondary_color || '#701c42'} 100%)` 
+            }}>
+                {/* Blurred Background Image */}
+                {theme?.banner_url && (
+                    <div className="absolute inset-0 z-0 pointer-events-none">
                         <img 
-                            src="/logo.png" 
-                            alt="Renda Café" 
-                            className="h-12 w-auto object-contain" 
+                            src={theme.banner_url} 
+                            alt="" 
+                            className="w-full h-full object-cover blur-[2px] scale-105 opacity-60"
                         />
+                        <div className="absolute inset-0 bg-black/60" />
                     </div>
+                )}
 
-                    <div className="flex items-center gap-2">
-                        <a 
-                            href="https://www.instagram.com/rendacafe/" 
-                            target="_blank"
-                            className="p-2 rounded-full transition-colors text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
+                {/* Controls */}
+                <div className="absolute top-0 left-0 right-0 z-20">
+                    <div className="max-w-5xl mx-auto px-6 py-8 flex items-center justify-between">
+                        <Link 
+                            href="/catalogo" 
+                            className="p-2.5 rounded-full bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all border border-white/10"
                         >
-                            <Instagram size={20} />
-                        </a>
-                        <button 
-                            onClick={() => setCartOpen(true)}
-                            className="relative p-2 rounded-xl transition-all active:scale-95 text-neutral-900 bg-neutral-100 hover:bg-neutral-200"
-                        >
-                            <ShoppingBag size={22} />
-                            {cart.length > 0 && (
-                                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                                    {cart.length}
-                                </span>
-                            )}
-                        </button>
+                            <ArrowLeft size={22} />
+                        </Link>
+
+                        <div className="flex items-center gap-4">
+                            <a 
+                                href="https://www.instagram.com/rendacafe/" 
+                                target="_blank"
+                                className="p-2.5 rounded-full bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all border border-white/10"
+                            >
+                                <Instagram size={22} />
+                            </a>
+                            <button 
+                                onClick={() => setCartOpen(true)}
+                                className="relative p-2.5 rounded-2xl bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all border border-white/10"
+                            >
+                                <ShoppingBag size={24} />
+                                {cart.length > 0 && (
+                                    <span className="absolute -top-1 -right-1 bg-white text-neutral-900 text-[10px] font-black rounded-full w-5 h-5 flex items-center justify-center shadow-lg">
+                                        {cart.length}
+                                    </span>
+                                )}
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </header>
 
-            {/* Floating Back Button (Original Position) */}
-            <div className="fixed top-[18px] left-4 z-[60]">
-                <Link 
-                    href="/catalogo" 
-                    className="p-2.5 bg-white shadow-lg border border-neutral-100 rounded-xl flex items-center justify-center text-neutral-900 active:scale-90 transition-transform"
-                >
-                    <ArrowLeft size={22} />
-                </Link>
+                {/* Product Title in Hero (Optional, keeping it clean for now) */}
             </div>
 
-            <main className="max-w-5xl mx-auto pt-28">
+            <main className="max-w-5xl mx-auto pt-10">
                 <div className="flex flex-col md:flex-row gap-8">
                     {/* Image Gallery Section */}
                     <div className="w-full md:w-1/2 md:p-4">
@@ -147,8 +170,9 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                                             key={idx}
                                             onClick={() => setMainImage(imgUrl)}
                                             className={`relative w-20 aspect-square rounded-xl overflow-hidden shrink-0 border-2 transition-all ${
-                                                mainImage === imgUrl ? 'border-pink-800 scale-95 shadow-lg' : 'border-transparent opacity-60'
+                                                mainImage === imgUrl ? 'scale-95 shadow-lg' : 'border-transparent opacity-60'
                                             }`}
+                                            style={{ borderColor: mainImage === imgUrl ? (theme?.primary_color || '#4a152b') : 'transparent' }}
                                         >
                                             <img src={imgUrl} alt="Thumbnail" className="w-full h-full object-cover" />
                                         </button>
@@ -169,7 +193,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                         </h1>
 
                         <div className="flex items-baseline gap-4 mb-8">
-                            <span className="text-4xl font-black text-pink-900">
+                            <span className="text-4xl font-black" style={{ color: theme?.primary_color || '#831843' }}>
                                 R$ {Number(product.sale_price).toFixed(2)}
                             </span>
                             {product.quantity > 0 && product.quantity <= 3 && (
@@ -213,8 +237,12 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                                     ? 'bg-green-500 text-white shadow-2xl shadow-green-200 scale-95' 
                                     : product.quantity <= 0
                                         ? 'bg-neutral-100 text-neutral-400 cursor-not-allowed'
-                                        : 'bg-neutral-900 text-white hover:bg-black hover:shadow-2xl hover:shadow-neutral-300 active:scale-95'
+                                        : 'text-white hover:opacity-90 hover:shadow-2xl active:scale-95'
                                 }`}
+                                style={{ 
+                                    backgroundColor: added ? '#22c55e' : (product.quantity <= 0 ? '#f5f5f5' : (theme?.primary_color || '#171717')),
+                                    color: theme?.text_color || '#ffffff'
+                                }}
                             >
                                 <div className="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
                                 {added ? (
@@ -244,8 +272,12 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                         ? 'bg-green-500 text-white shadow-xl shadow-green-200' 
                         : product.quantity <= 0
                             ? 'bg-neutral-100 text-neutral-400 cursor-not-allowed'
-                            : 'bg-neutral-900 text-white shadow-2xl shadow-neutral-300'
+                            : 'text-white shadow-2xl'
                     }`}
+                    style={{ 
+                        backgroundColor: added ? '#22c55e' : (product.quantity <= 0 ? '#f5f5f5' : (theme?.primary_color || '#171717')),
+                        color: theme?.text_color || '#ffffff'
+                    }}
                 >
                     {added ? (
                         <>
@@ -302,7 +334,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                                         <div className="flex-1 min-w-0 pr-6">
                                             <p className="font-bold text-neutral-900 text-sm truncate">{item.name}</p>
                                             <p className="text-[10px] text-neutral-400 font-bold uppercase mt-1">{item.sizes?.name || item.size || 'UN'}</p>
-                                            <p className="text-base font-black text-pink-900 mt-2">R$ {Number(item.sale_price).toFixed(2)}</p>
+                                            <p className="text-base font-black mt-2" style={{ color: theme?.primary_color || '#701c42' }}>R$ {Number(item.sale_price).toFixed(2)}</p>
                                         </div>
                                         <button
                                             onClick={() => removeFromCart(item.id)}

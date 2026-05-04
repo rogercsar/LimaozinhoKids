@@ -1,0 +1,400 @@
+'use client';
+import { useState, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
+import { 
+    Palette, Save, RefreshCw, Image as ImageIcon, 
+    Type, Layout, Check, Globe, Gift, Heart, Sun, Leaf, Upload, X as XIcon
+} from 'lucide-react';
+import Select from '@/components/ui/Select';
+
+const PREDEFINED_TEMPLATES = [
+    {
+        id: 'default',
+        name: 'Padrão Premium',
+        icon: <Palette size={18} />,
+        colors: {
+            primary_color: '#4a152b',
+            secondary_color: '#701c42',
+            text_color: '#ffffff',
+            background_color: '#fafafa',
+        }
+    },
+    {
+        id: 'world_cup',
+        name: 'Copa do Mundo',
+        icon: <Globe size={18} />,
+        colors: {
+            primary_color: '#006437',
+            secondary_color: '#FFDF00',
+            text_color: '#ffffff',
+            background_color: '#f0fdf4',
+        }
+    },
+    {
+        id: 'easter',
+        name: 'Páscoa',
+        icon: <Gift size={18} />,
+        colors: {
+            primary_color: '#FFD1DC',
+            secondary_color: '#B2CEFE',
+            text_color: '#4a152b',
+            background_color: '#fffaff',
+        }
+    },
+    {
+        id: 'christmas',
+        name: 'Natal',
+        icon: <Heart size={18} />,
+        colors: {
+            primary_color: '#8B0000',
+            secondary_color: '#D4AF37',
+            text_color: '#ffffff',
+            background_color: '#fef2f2',
+        }
+    },
+    {
+        id: 'autumn',
+        name: 'Estações (Outono)',
+        icon: <Leaf size={18} />,
+        colors: {
+            primary_color: '#D2691E',
+            secondary_color: '#8B4513',
+            text_color: '#ffffff',
+            background_color: '#fff7ed',
+        }
+    },
+    {
+        id: 'summer',
+        name: 'Estações (Verão)',
+        icon: <Sun size={18} />,
+        colors: {
+            primary_color: '#0ea5e9',
+            secondary_color: '#facc15',
+            text_color: '#ffffff',
+            background_color: '#f0f9ff',
+        }
+    }
+];
+
+export default function CatalogThemeManager({ isEditing }: { isEditing: boolean }) {
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [theme, setTheme] = useState({
+        template_name: 'default',
+        primary_color: '#4a152b',
+        secondary_color: '#701c42',
+        text_color: '#ffffff',
+        background_color: '#fafafa',
+        background_image_url: '',
+        banner_url: '',
+        font_family: 'Outfit'
+    });
+
+    useEffect(() => {
+        fetchTheme();
+    }, []);
+
+    async function fetchTheme() {
+        try {
+            setLoading(true);
+            const { data, error } = await supabase
+                .from('company_themes')
+                .select('*')
+                .single();
+
+            if (error && error.code !== 'PGRST116') throw error;
+            if (data) {
+                setTheme(data);
+            }
+        } catch (error) {
+            console.error('Erro ao buscar tema:', error);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    const handleApplyTemplate = (template: typeof PREDEFINED_TEMPLATES[0]) => {
+        if (!isEditing) return;
+        setTheme(prev => ({
+            ...prev,
+            template_name: template.id,
+            ...template.colors
+        }));
+    };
+
+    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'banner' | 'logo' = 'banner') => {
+        if (!e.target.files || !e.target.files[0]) return;
+        
+        try {
+            setSaving(true);
+            const file = e.target.files[0];
+            const fileExt = file.name.split('.').pop();
+            const fileName = `${type}-${Date.now()}.${fileExt}`;
+            const filePath = `themes/${fileName}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from('catalogs')
+                .upload(filePath, file);
+
+            if (uploadError) throw uploadError;
+
+            const { data: { publicUrl } } = supabase.storage
+                .from('catalogs')
+                .getPublicUrl(filePath);
+
+            if (type === 'logo') {
+                setTheme({ ...theme, logo_url: publicUrl });
+            } else {
+                setTheme({ ...theme, banner_url: publicUrl });
+            }
+            alert('Imagem carregada com sucesso!');
+        } catch (error: any) {
+            alert('Erro ao carregar imagem: ' + error.message);
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleSave = async () => {
+        try {
+            setSaving(true);
+            const { error } = await supabase
+                .from('company_themes')
+                .upsert({
+                    id: '00000000-0000-0000-0000-000000000001', // Fixed ID for global theme
+                    ...theme,
+                    updated_at: new Date().toISOString()
+                });
+
+            if (error) throw error;
+            alert('Tema do catálogo atualizado com sucesso!');
+        } catch (error: any) {
+            alert('Erro ao salvar tema: ' + error.message);
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    if (loading) {
+        return (
+            <div className="flex flex-col items-center justify-center p-12">
+                <RefreshCw className="animate-spin text-neutral-400 mb-4" size={32} />
+                <p className="text-sm font-medium text-neutral-500">Carregando configurações de design...</p>
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {/* Header Area */}
+            <div className="flex items-center gap-3 pb-4 border-b border-neutral-100">
+                <div className="p-2 bg-neutral-900 text-white rounded-xl shadow-lg">
+                    <Layout size={20} />
+                </div>
+                <div>
+                    <h2 className="text-xl font-black text-neutral-900 uppercase tracking-tight">Design do Catálogo</h2>
+                    <p className="text-xs font-bold text-neutral-400 uppercase tracking-widest">Personalize a cara do seu negócio para os clientes</p>
+                </div>
+            </div>
+
+            {/* Templates Grid */}
+            <section>
+                <h3 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-4 ml-1 flex items-center gap-2">
+                    <Check size={14} className="text-green-500" /> Templates Temáticos
+                </h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                    {PREDEFINED_TEMPLATES.map((t) => (
+                        <button
+                            key={t.id}
+                            disabled={!isEditing}
+                            onClick={() => handleApplyTemplate(t)}
+                            className={`flex flex-col items-center gap-3 p-4 rounded-2xl border-2 transition-all active:scale-95 ${
+                                theme.template_name === t.id 
+                                ? 'border-neutral-900 bg-neutral-50 shadow-md' 
+                                : 'border-neutral-100 bg-white hover:border-neutral-300 opacity-90 hover:opacity-100'
+                            } disabled:opacity-50 disabled:cursor-not-allowed`}
+                        >
+                            <div className="w-10 h-10 rounded-full flex items-center justify-center shadow-sm" style={{ backgroundColor: t.colors.primary_color, color: t.colors.text_color }}>
+                                {t.icon}
+                            </div>
+                            <span className="text-[10px] font-black uppercase text-center tracking-tight leading-tight text-neutral-900">
+                                {t.name}
+                            </span>
+                        </button>
+                    ))}
+                </div>
+            </section>
+
+            {/* Manual Customization */}
+            <div className="grid md:grid-cols-2 gap-8">
+                {/* Colors Section */}
+                <div className="space-y-6">
+                    <h3 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1 flex items-center gap-2">
+                        <Palette size={14} /> Cores da Identidade
+                    </h3>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-neutral-600 ml-1">Cor Primária</label>
+                            <div className="flex items-center gap-2 p-2 bg-neutral-50 border border-neutral-100 rounded-xl">
+                                <input 
+                                    type="color" 
+                                    disabled={!isEditing}
+                                    value={theme.primary_color}
+                                    onChange={(e) => setTheme({...theme, primary_color: e.target.value, template_name: 'custom'})}
+                                    className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-none"
+                                />
+                                <span className="text-xs font-mono font-bold text-neutral-400 uppercase">{theme.primary_color}</span>
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-neutral-600 ml-1">Cor Secundária</label>
+                            <div className="flex items-center gap-2 p-2 bg-neutral-50 border border-neutral-100 rounded-xl">
+                                <input 
+                                    type="color" 
+                                    disabled={!isEditing}
+                                    value={theme.secondary_color}
+                                    onChange={(e) => setTheme({...theme, secondary_color: e.target.value, template_name: 'custom'})}
+                                    className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-none"
+                                />
+                                <span className="text-xs font-mono font-bold text-neutral-400 uppercase">{theme.secondary_color}</span>
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-neutral-600 ml-1">Cor do Texto (Botões)</label>
+                            <div className="flex items-center gap-2 p-2 bg-neutral-50 border border-neutral-100 rounded-xl">
+                                <input 
+                                    type="color" 
+                                    disabled={!isEditing}
+                                    value={theme.text_color}
+                                    onChange={(e) => setTheme({...theme, text_color: e.target.value, template_name: 'custom'})}
+                                    className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-none"
+                                />
+                                <span className="text-xs font-mono font-bold text-neutral-400 uppercase">{theme.text_color}</span>
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-neutral-600 ml-1">Cor de Fundo</label>
+                            <div className="flex items-center gap-2 p-2 bg-neutral-50 border border-neutral-100 rounded-xl">
+                                <input 
+                                    type="color" 
+                                    disabled={!isEditing}
+                                    value={theme.background_color}
+                                    onChange={(e) => setTheme({...theme, background_color: e.target.value, template_name: 'custom'})}
+                                    className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-none"
+                                />
+                                <span className="text-xs font-mono font-bold text-neutral-400 uppercase">{theme.background_color}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Imagery Section */}
+                <div className="space-y-6">
+                    <h3 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1 flex items-center gap-2">
+                        <ImageIcon size={14} /> Imagens e Tipografia
+                    </h3>
+
+                    <div className="grid md:grid-cols-2 gap-8">
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-neutral-600 ml-1">Logo da Loja</label>
+                            
+                            {theme.logo_url ? (
+                                <div className="relative group w-32 h-32 rounded-2xl overflow-hidden border border-neutral-100 shadow-sm bg-neutral-50">
+                                    <img src={theme.logo_url} alt="Logo Preview" className="w-full h-full object-contain p-2" />
+                                    {isEditing && (
+                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                            <label className="cursor-pointer bg-white text-neutral-900 p-2 rounded-lg shadow-xl active:scale-95 transition-all">
+                                                <RefreshCw size={16} />
+                                                <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(e, 'logo')} />
+                                            </label>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <label className={`
+                                    flex flex-col items-center justify-center gap-2 w-32 h-32 bg-neutral-50 border-2 border-dashed border-neutral-200 rounded-2xl transition-all
+                                    ${isEditing ? 'cursor-pointer hover:border-neutral-900 hover:bg-neutral-100' : 'opacity-50'}
+                                `}>
+                                    <Upload size={20} className="text-neutral-300" />
+                                    <span className="text-[9px] font-black text-neutral-400 uppercase">Logo</span>
+                                    {isEditing && <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(e, 'logo')} />}
+                                </label>
+                            )}
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-neutral-600 ml-1">Banner Principal do Catálogo</label>
+                            
+                            {theme.banner_url ? (
+                                <div className="relative group aspect-video rounded-2xl overflow-hidden border border-neutral-100 shadow-sm">
+                                    <img src={theme.banner_url} alt="Banner Preview" className="w-full h-full object-cover" />
+                                    {isEditing && (
+                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                                            <label className="cursor-pointer bg-white text-neutral-900 px-4 py-2 rounded-xl font-bold text-xs shadow-xl active:scale-95 transition-all">
+                                                Trocar
+                                                <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(e, 'banner')} />
+                                            </label>
+                                            <button 
+                                                onClick={() => setTheme({...theme, banner_url: ''})}
+                                                className="bg-red-500 text-white p-2 rounded-xl shadow-xl hover:bg-red-600 transition-colors"
+                                            >
+                                                <XIcon size={18} />
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <label className={`
+                                    flex flex-col items-center justify-center gap-3 p-8 bg-neutral-50 border-2 border-dashed border-neutral-200 rounded-2xl transition-all
+                                    ${isEditing ? 'cursor-pointer hover:border-neutral-900 hover:bg-neutral-100' : 'opacity-50'}
+                                `}>
+                                    <div className="p-3 bg-white rounded-full shadow-sm text-neutral-300">
+                                        <Upload size={24} />
+                                    </div>
+                                    <div className="text-center">
+                                        <p className="text-[10px] font-black text-neutral-900 uppercase tracking-tight">Upload do Banner</p>
+                                        <p className="text-[9px] font-bold text-neutral-400 uppercase tracking-widest mt-1">1200x450px</p>
+                                    </div>
+                                    {isEditing && <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(e, 'banner')} />}
+                                </label>
+                            )}
+                        </div>
+                    </div>
+
+                        <div className="space-y-1">
+                            <Select
+                                label="Fonte do Catálogo"
+                                options={[
+                                    { id: 'Outfit', name: 'Outfit (Moderna/Padrão)' },
+                                    { id: 'Inter', name: 'Inter (Clean/Minimalista)' },
+                                    { id: 'Playfair Display', name: 'Playfair (Sofisticada/Serifada)' },
+                                    { id: 'Montserrat', name: 'Montserrat (Geométrica)' }
+                                ]}
+                                value={theme.font_family}
+                                valueType="id"
+                                onChange={(val) => setTheme({...theme, font_family: val})}
+                                placeholder="Selecione uma fonte"
+                                icon={<Type size={18} />}
+                                className={!isEditing ? 'opacity-60 pointer-events-none' : ''}
+                            />
+                    </div>
+                </div>
+            </div>
+
+            {/* Save Button (Individual) */}
+            {isEditing && (
+                <div className="pt-6 border-t border-neutral-50 flex justify-end">
+                    <button 
+                        onClick={handleSave}
+                        disabled={saving}
+                        className="flex items-center gap-2 bg-neutral-900 text-white px-8 py-3 rounded-2xl hover:bg-black shadow-xl shadow-neutral-200 transition-all active:scale-95 font-black uppercase tracking-widest text-[10px] disabled:opacity-50"
+                    >
+                        {saving ? <RefreshCw className="animate-spin" size={16} /> : <Save size={16} />}
+                        Salvar Design do Catálogo
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}

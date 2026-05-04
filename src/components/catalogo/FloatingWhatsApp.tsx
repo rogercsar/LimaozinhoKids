@@ -22,13 +22,6 @@ export default function FloatingWhatsApp() {
 
     return (
         <div className="fixed bottom-6 right-6 z-[100] flex flex-col items-end gap-3 pointer-events-none">
-            {/* Tooltip/Label */}
-            <div className="bg-white px-4 py-2 rounded-2xl shadow-xl border border-neutral-100 animate-in fade-in slide-in-from-right-4 duration-500 pointer-events-auto group cursor-pointer" onClick={handleWhatsAppClick}>
-                <p className="text-[11px] font-bold text-neutral-400 uppercase tracking-widest leading-none mb-1">Dúvidas?</p>
-                <p className="text-sm font-bold text-neutral-900 flex items-center gap-2">
-                    Fale conosco <span className="text-[#16a34a]">agora</span>
-                </p>
-            </div>
 
             {/* Main Floating Button */}
             <button

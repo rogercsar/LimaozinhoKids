@@ -15,6 +15,21 @@ export default function CatalogPage() {
     const [addedId, setAddedId] = useState<string | null>(null);
     const [cartOpen, setCartOpen] = useState(false);
     const [isScrolled, setIsScrolled] = useState(false);
+    const [theme, setTheme] = useState<any>(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 12;
+
+    useEffect(() => {
+        const fetchTheme = async () => {
+            const { data } = await supabase
+                .from('company_themes')
+                .select('*')
+                .eq('id', '00000000-0000-0000-0000-000000000001')
+                .single();
+            if (data) setTheme(data);
+        };
+        fetchTheme();
+    }, []);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -55,6 +70,14 @@ export default function CatalogPage() {
         return matchesSearch && matchesCategory;
     });
 
+    // Pagination logic
+    const totalPages = Math.ceil(filtered.length / itemsPerPage);
+    const paginatedProducts = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+    useEffect(() => {
+        setCurrentPage(1); // Reset to page 1 when filters change
+    }, [searchTerm, selectedCategory]);
+
     const handleAddToCart = (product: any) => {
         addToCart(product);
         setAddedId(product.id);
@@ -62,75 +85,84 @@ export default function CatalogPage() {
     };
 
     return (
-        <div className="min-h-screen bg-neutral-50 pb-24" style={{ fontFamily: "'Outfit', sans-serif" }}>
+        <div className="min-h-screen pb-24" style={{ 
+            fontFamily: theme?.font_family ? `'${theme.font_family}', sans-serif` : "'Outfit', sans-serif",
+            backgroundColor: theme?.background_color || '#fafafa'
+        }}>
             
-            {/* Modern Header (Sticky & Glassmorphism) */}
-            <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md shadow-sm border-b border-neutral-100">
-                <div className="hidden md:block text-center text-[10px] py-1.5 text-white/90 font-bold uppercase tracking-widest" style={{ background: '#4a152b' }}>
-                    📦 Peças exclusivas • Entrega para todo o Brasil • Atendimento via WhatsApp
-                </div>
-                <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
+            {/* Immersive Hero Section */}
+            <section className="relative pt-8 pb-24 px-4 overflow-hidden min-h-[500px] flex flex-col items-center justify-center" style={{ 
+                background: `linear-gradient(135deg, ${theme?.primary_color || '#4a152b'} 0%, ${theme?.secondary_color || '#701c42'} 100%)` 
+            }}>
+                {/* Blurred Background Image */}
+                {theme?.banner_url && (
+                    <div className="absolute inset-0 z-0 pointer-events-none">
                         <img 
-                            src="/logo.png" 
-                            alt="Renda Café" 
-                            className="h-14 w-auto object-contain" 
+                            src={theme.banner_url} 
+                            alt="" 
+                            className="w-full h-full object-cover blur-[2px] scale-105 opacity-60"
                         />
+                        <div className="absolute inset-0 bg-black/60" />
                     </div>
+                )}
 
-                    <div className="flex items-center gap-2">
-                        <a 
-                            href="https://www.instagram.com/rendacafe/" 
-                            target="_blank"
-                            className="p-2 rounded-full transition-colors text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
-                        >
-                            <Instagram size={20} />
-                        </a>
-                        <button
-                            onClick={() => setCartOpen(true)}
-                            className="relative p-2 rounded-xl transition-all active:scale-95 text-neutral-900 bg-neutral-100 hover:bg-neutral-200"
-                        >
-                            <ShoppingBag size={22} />
-                            {cart.length > 0 && (
-                                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                                    {cart.length}
-                                </span>
-                            )}
-                        </button>
+                {/* Top Integrated Bar */}
+                <div className="absolute top-0 left-0 right-0 z-20">
+                    <div className="max-w-5xl mx-auto px-6 py-8 flex items-center justify-end">
+
+                        <div className="flex items-center gap-4">
+                            <a 
+                                href="https://www.instagram.com/rendacafe/" 
+                                target="_blank"
+                                className="p-2.5 rounded-full bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all border border-white/10"
+                            >
+                                <Instagram size={22} />
+                            </a>
+                            <button 
+                                onClick={() => setCartOpen(true)}
+                                className="relative p-2.5 rounded-2xl bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all border border-white/10"
+                            >
+                                <ShoppingBag size={24} />
+                                {cart.length > 0 && (
+                                    <span className="absolute -top-1 -right-1 bg-white text-neutral-900 text-[10px] font-black rounded-full w-5 h-5 flex items-center justify-center shadow-lg">
+                                        {cart.length}
+                                    </span>
+                                )}
+                            </button>
+                        </div>
                     </div>
                 </div>
-            </header>
 
-            {/* Premium Hero Section */}
-            <section className="relative pt-32 pb-20 px-4 overflow-hidden" style={{ background: 'linear-gradient(135deg, #4a152b 0%, #701c42 100%)' }}>
-                <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
-                    <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-white rounded-full blur-[100px]" />
-                    <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] bg-pink-300 rounded-full blur-[100px]" />
+                {/* Decorative Blobs */}
+                <div className="absolute top-0 left-0 w-full h-full opacity-20 pointer-events-none">
+                    <div className="absolute top-[-10%] right-[-10%] w-[60%] h-[60%] bg-white rounded-full blur-[120px]" />
+                    <div className="absolute bottom-[-10%] left-[-10%] w-[60%] h-[60%] bg-pink-300 rounded-full blur-[120px]" />
                 </div>
 
-                <div className="max-w-2xl mx-auto text-center relative z-10">
-                    <h1 className="text-3xl md:text-5xl font-bold text-white mb-4 leading-tight">
-                        Elegância em cada <span className="text-pink-300">detalhe</span>.
+                {/* Hero Content */}
+                <div className="max-w-2xl mx-auto text-center relative z-10 mt-16">
+                    <h1 className="text-4xl md:text-6xl font-black text-white mb-6 leading-tight tracking-tight">
+                        Elegância em cada <span style={{ color: theme?.secondary_color === '#FFDF00' ? '#FFDF00' : '#f9a8d4' }}>detalhe</span>.
                     </h1>
-                    <p className="text-white/70 text-base md:text-lg mb-8">
-                        Descubra nossa coleção exclusiva de lingerie e acessórios.
+                    <p className="text-white/80 text-lg md:text-xl mb-10 font-medium">
+                        Descubra nossa coleção exclusiva de lingerie e acessórios que celebram sua beleza única.
                     </p>
 
-                    {/* Enhanced Search */}
+                    {/* Search Bar - Glassmorphism */}
                     <div className="relative group max-w-lg mx-auto">
-                        <div className="absolute inset-0 bg-white/20 blur-xl group-focus-within:bg-white/30 transition-all rounded-full" />
-                        <div className="relative flex items-center bg-white rounded-2xl shadow-xl overflow-hidden border border-white/10">
-                            <Search className="ml-4 text-neutral-400" size={20} />
-                            <input
-                                type="text"
-                                placeholder="O que você procura hoje?"
+                        <div className="absolute inset-0 bg-white/20 blur-2xl group-focus-within:bg-white/30 transition-all rounded-[32px]"></div>
+                        <div className="relative flex items-center bg-white/95 backdrop-blur-xl rounded-[28px] shadow-2xl overflow-hidden border border-white/20">
+                            <Search size={20} className="ml-6 text-neutral-400" />
+                            <input 
+                                type="text" 
+                                placeholder="O que você procura hoje?" 
                                 value={searchTerm}
-                                onChange={e => setSearchTerm(e.target.value)}
-                                className="w-full px-4 py-4 text-neutral-900 outline-none text-sm font-medium"
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="w-full px-5 py-5 text-neutral-900 outline-none text-base font-bold placeholder:text-neutral-400 bg-transparent"
                             />
                             {searchTerm && (
                                 <button onClick={() => setSearchTerm('')} className="mr-4 p-1 text-neutral-400 hover:text-neutral-600">
-                                    <X size={16} />
+                                    <X size={20} />
                                 </button>
                             )}
                         </div>
@@ -178,18 +210,19 @@ export default function CatalogPage() {
                         <p className="text-neutral-500 mt-2">Não encontramos nada para sua busca.</p>
                         <button 
                             onClick={() => {setSearchTerm(''); setSelectedCategory('Todos');}}
-                            className="mt-6 text-pink-800 font-bold hover:underline"
+                            className="mt-6 font-bold hover:underline"
+                            style={{ color: theme?.primary_color || '#4a152b' }}
                         >
                             Ver todos os produtos
                         </button>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
-                        {filtered.map(product => (
-                            <div
-                                key={product.id}
-                                className="group bg-white rounded-3xl overflow-hidden border border-neutral-100 flex flex-col shadow-sm hover:shadow-xl transition-all duration-300"
-                            >
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8">
+                    {paginatedProducts.map((product) => (
+                        <div 
+                            key={product.id}
+                            className="group bg-white rounded-[32px] border border-neutral-100 overflow-hidden hover:shadow-2xl hover:shadow-neutral-200 transition-all duration-500 flex flex-col h-full"
+                        >
                                 {/* Image Wrapper */}
                                 <Link href={`/catalogo/${product.id}`} className="relative aspect-[4/5] overflow-hidden bg-neutral-50">
                                     {product.image_url ? (
@@ -259,8 +292,12 @@ export default function CatalogPage() {
                                                 className={`flex items-center justify-center py-2.5 text-[10px] font-black uppercase rounded-xl active:scale-95 transition-all ${
                                                     addedId === product.id 
                                                     ? 'bg-green-500 text-white' 
-                                                    : 'bg-neutral-900 text-white hover:bg-black'
+                                                    : 'text-white hover:opacity-90'
                                                 }`}
+                                                style={{ 
+                                                    backgroundColor: addedId === product.id ? '#22c55e' : (theme?.primary_color || '#171717'),
+                                                    color: theme?.text_color || '#ffffff'
+                                                }}
                                             >
                                                 {addedId === product.id ? '✓ OK' : 'Comprar'}
                                             </button>
@@ -318,7 +355,7 @@ export default function CatalogPage() {
                                         <div className="flex-1 min-w-0 pr-6">
                                             <p className="font-bold text-neutral-900 text-sm truncate">{item.name}</p>
                                             <p className="text-[10px] text-neutral-400 font-bold uppercase mt-1">{item.sizes?.name || item.size || 'UN'}</p>
-                                            <p className="text-base font-black text-pink-900 mt-2">R$ {Number(item.sale_price).toFixed(2)}</p>
+                                            <p className="text-base font-black mt-2" style={{ color: theme?.primary_color || '#701c42' }}>R$ {Number(item.sale_price).toFixed(2)}</p>
                                         </div>
                                         <button
                                             onClick={() => removeFromCart(item.id)}
@@ -368,6 +405,62 @@ export default function CatalogPage() {
                         )}
                     </div>
                 </>
+            )}
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+                    <div className="flex items-center justify-center gap-2 mt-16">
+                        <button
+                            disabled={currentPage === 1}
+                            onClick={() => {setCurrentPage(p => p - 1); window.scrollTo({ top: 400, behavior: 'smooth' });}}
+                            className="p-3 rounded-xl bg-white border border-neutral-100 text-neutral-900 disabled:opacity-30 transition-all hover:bg-neutral-50 active:scale-95 shadow-sm"
+                        >
+                            <ArrowRight className="rotate-180" size={20} />
+                        </button>
+                        
+                        <div className="flex items-center gap-1">
+                            {(() => {
+                                const pages = [];
+                                if (totalPages <= 5) {
+                                    for (let i = 1; i <= totalPages; i++) pages.push(i);
+                                } else {
+                                    pages.push(1);
+                                    if (currentPage > 3) pages.push('...');
+                                    const start = Math.max(2, currentPage - 1);
+                                    const end = Math.min(totalPages - 1, currentPage + 1);
+                                    for (let i = start; i <= end; i++) pages.push(i);
+                                    if (currentPage < totalPages - 2) pages.push('...');
+                                    pages.push(totalPages);
+                                }
+                                return pages.map((p, i) => (
+                                    p === '...' ? (
+                                        <span key={`sep-${i}`} className="px-2 text-neutral-400 font-bold">...</span>
+                                    ) : (
+                                        <button
+                                            key={p}
+                                            onClick={() => {setCurrentPage(Number(p)); window.scrollTo({ top: 400, behavior: 'smooth' });}}
+                                            className={`w-10 h-10 rounded-xl font-bold text-sm transition-all active:scale-95 shadow-sm ${
+                                                currentPage === p 
+                                                ? 'text-white' 
+                                                : 'bg-white border border-neutral-100 text-neutral-400 hover:text-neutral-900'
+                                            }`}
+                                            style={{ backgroundColor: currentPage === p ? (theme?.primary_color || '#4a152b') : undefined }}
+                                        >
+                                            {p}
+                                        </button>
+                                    )
+                                ));
+                            })()}
+                        </div>
+
+                        <button
+                            disabled={currentPage === totalPages}
+                            onClick={() => {setCurrentPage(p => p + 1); window.scrollTo({ top: 400, behavior: 'smooth' });}}
+                            className="p-3 rounded-xl bg-white border border-neutral-100 text-neutral-900 disabled:opacity-30 transition-all hover:bg-neutral-50 active:scale-95 shadow-sm"
+                        >
+                            <ArrowRight size={20} />
+                        </button>
+                    </div>
             )}
 
             {/* Sticky Mobile Cart Button */}

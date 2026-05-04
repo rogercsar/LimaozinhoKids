@@ -1,12 +1,26 @@
 'use client';
 import { ShoppingBag, MessageCircle, X, Trash2, Instagram, Phone } from 'lucide-react';
 import { CartProvider, useCart } from '@/components/providers/CartProvider';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
 
 function CatalogLayoutContent({ children }: { children: React.ReactNode }) {
     const { cart, cartTotal, removeFromCart } = useCart();
     const [cartOpen, setCartOpen] = useState(false);
+    const [theme, setTheme] = useState<any>(null);
+
+    useEffect(() => {
+        const fetchTheme = async () => {
+            const { data } = await supabase
+                .from('company_themes')
+                .select('*')
+                .eq('id', '00000000-0000-0000-0000-000000000001')
+                .single();
+            if (data) setTheme(data);
+        };
+        fetchTheme();
+    }, []);
 
     const sendOrder = () => {
         if (cart.length === 0) return;
@@ -27,7 +41,7 @@ function CatalogLayoutContent({ children }: { children: React.ReactNode }) {
             <footer className="bg-neutral-900 text-white mt-16">
                 <div className="max-w-5xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-8">
                     <div>
-                        <img src="/logo.png" alt="Renda Café" className="h-12 object-contain mb-4 brightness-0 invert opacity-80" />
+                        <img src={theme?.logo_url || "/logo.png"} alt="Renda Café" className="h-12 object-contain mb-4 opacity-90" />
                         <p className="text-neutral-400 text-sm leading-relaxed">Lingerie e feminices com elegância, delicadeza e muito estilo.</p>
                     </div>
                     <div>
