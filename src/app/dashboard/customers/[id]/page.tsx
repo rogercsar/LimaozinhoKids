@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { 
     ArrowLeft, User, Mail, Phone, MessageCircle, 
     MapPin, Calendar, Cake, Heart, Edit, 
-    Trash2, ShoppingBag, ArrowRight, Notebook
+    Trash2, ShoppingBag, ArrowRight, Notebook, AlertCircle
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -94,18 +94,60 @@ export default function CustomerDetailsPage() {
                         <div className="flex items-center gap-2 text-sm text-neutral-500 mb-1">
                             <User size={14} /> Cliente
                         </div>
-                        <h1 className="text-2xl font-bold text-neutral-900">{customer.name}</h1>
+                        <h1 className="text-2xl font-bold text-neutral-900 flex items-center gap-3">
+                            {customer.name}
+                            {(customer.is_active === false || customer.status === 'inactive') && (
+                                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold uppercase bg-red-100 text-red-700">
+                                    <AlertCircle size={14} /> Inativo
+                                </span>
+                            )}
+                        </h1>
                     </div>
                 </div>
                 <div className="flex gap-2">
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-neutral-200 rounded-lg text-sm font-bold text-neutral-700 hover:bg-neutral-50 transition-colors">
+                    <Link href={`/dashboard/customers/${params.id}/edit`} className="flex items-center gap-2 px-4 py-2 bg-white border border-neutral-200 rounded-lg text-sm font-bold text-neutral-700 hover:bg-neutral-50 transition-colors">
                         <Edit size={18} /> Editar
-                    </button>
+                    </Link>
                     <button onClick={handleDelete} className="flex items-center gap-2 px-4 py-2 bg-red-50 border border-red-100 rounded-lg text-sm font-bold text-red-600 hover:bg-red-100 transition-colors">
                         <Trash2 size={18} /> Excluir
                     </button>
                 </div>
             </div>
+
+            {/* Inactivity Summary Banner */}
+            {(() => {
+                const lastSale = sales[0];
+                if (lastSale) {
+                    const diffTime = Math.abs(new Date().getTime() - new Date(lastSale.created_at).getTime());
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    if (diffDays > 30) {
+                        return (
+                            <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl flex items-center gap-4">
+                                <div className="p-2 bg-amber-100 text-amber-700 rounded-lg">
+                                    <AlertCircle size={20} />
+                                </div>
+                                <div>
+                                    <p className="text-sm font-bold text-amber-900">Cliente Ausente</p>
+                                    <p className="text-xs text-amber-700">Última compra realizada há <strong>{diffDays} dias</strong> ({new Date(lastSale.created_at).toLocaleDateString('pt-BR')}).</p>
+                                </div>
+                            </div>
+                        );
+                    }
+                } else {
+                    return (
+                        <div className="bg-blue-50 border border-blue-200 p-4 rounded-xl flex items-center gap-4">
+                            <div className="p-2 bg-blue-100 text-blue-700 rounded-lg">
+                                <ShoppingBag size={20} />
+                            </div>
+                            <div>
+                                <p className="text-sm font-bold text-blue-900">Novo Cliente</p>
+                                <p className="text-xs text-blue-700">Ainda não realizou nenhuma compra no sistema.</p>
+                            </div>
+                        </div>
+                    );
+                }
+                return null;
+            })()}
 
             <div className="grid lg:grid-cols-3 gap-6">
                 {/* Main Content */}
@@ -216,25 +258,32 @@ export default function CustomerDetailsPage() {
                             Canais de Contato
                         </div>
                         <div className="p-6 space-y-4">
-                            <a href={`tel:${customer.phone}`} className="flex items-center gap-4 p-3 bg-neutral-50 rounded-lg hover:bg-neutral-100 transition-colors group">
-                                <div className="p-2 bg-neutral-900 text-white rounded-md">
-                                    <Phone size={18} />
-                                </div>
-                                <div>
-                                    <p className="text-xs font-bold text-neutral-500 uppercase">Telefone</p>
-                                    <p className="text-neutral-900 font-bold">{customer.phone || 'Não informado'}</p>
-                                </div>
-                            </a>
+                            {(() => {
+                                const contactPhone = customer.whatsapp || (customer.phone && !customer.phone.includes('Calcinha:') ? customer.phone : null);
+                                return (
+                                    <>
+                                        <a href={`tel:${contactPhone || ''}`} className={`flex items-center gap-4 p-3 rounded-lg transition-colors group border ${contactPhone ? 'bg-neutral-50 hover:bg-neutral-100 border-neutral-100' : 'bg-neutral-50 opacity-50 cursor-not-allowed'}`} onClick={e => !contactPhone && e.preventDefault()}>
+                                            <div className={`p-2 rounded-md ${contactPhone ? 'bg-neutral-900 text-white' : 'bg-neutral-400 text-white'}`}>
+                                                <Phone size={18} />
+                                            </div>
+                                            <div>
+                                                <p className="text-xs font-bold text-neutral-500 uppercase">Telefone</p>
+                                                <p className="text-neutral-900 font-bold">{contactPhone || 'Não informado'}</p>
+                                            </div>
+                                        </a>
 
-                            <a href={`https://wa.me/55${customer.phone?.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="flex items-center gap-4 p-3 bg-green-50 rounded-lg hover:bg-green-100 transition-colors group border border-green-100">
-                                <div className="p-2 bg-green-600 text-white rounded-md">
-                                    <MessageCircle size={18} />
-                                </div>
-                                <div>
-                                    <p className="text-xs font-bold text-green-700 uppercase">WhatsApp</p>
-                                    <p className="text-green-900 font-bold">Enviar Mensagem</p>
-                                </div>
-                            </a>
+                                        <a href={`https://wa.me/55${contactPhone?.replace(/\D/g, '') || ''}`} target="_blank" rel="noreferrer" className={`flex items-center gap-4 p-3 rounded-lg transition-colors group border ${contactPhone ? 'bg-green-50 hover:bg-green-100 border-green-100' : 'bg-neutral-50 opacity-50 cursor-not-allowed'}`} onClick={e => !contactPhone && e.preventDefault()}>
+                                            <div className={`p-2 rounded-md ${contactPhone ? 'bg-green-600 text-white' : 'bg-neutral-400 text-white'}`}>
+                                                <MessageCircle size={18} />
+                                            </div>
+                                            <div>
+                                                <p className={`text-xs font-bold uppercase ${contactPhone ? 'text-green-700' : 'text-neutral-500'}`}>WhatsApp</p>
+                                                <p className={`font-bold ${contactPhone ? 'text-green-900' : 'text-neutral-700'}`}>{contactPhone ? 'Enviar Mensagem' : 'Não informado'}</p>
+                                            </div>
+                                        </a>
+                                    </>
+                                );
+                            })()}
 
                             <a href={`mailto:${customer.email}`} className={`flex items-center gap-4 p-3 rounded-lg transition-colors group border ${customer.email ? 'bg-blue-50 border-blue-100 hover:bg-blue-100' : 'bg-neutral-50 opacity-50 cursor-not-allowed'}`} onClick={e => !customer.email && e.preventDefault()}>
                                 <div className={`p-2 rounded-md ${customer.email ? 'bg-blue-600 text-white' : 'bg-neutral-400 text-white'}`}>
@@ -247,6 +296,38 @@ export default function CustomerDetailsPage() {
                             </a>
                         </div>
                     </div>
+
+                    {/* Measurements Card */}
+                    {(customer.measurements || (customer.phone && customer.phone.includes('Calcinha:'))) && (
+                        <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+                            <div className="p-4 bg-pink-50 border-b border-pink-100 font-bold text-pink-900 flex items-center gap-2">
+                                <Heart size={18} /> Medidas / Numeração
+                            </div>
+                            <div className="p-6">
+                                <div className="grid grid-cols-2 gap-4">
+                                    {(() => {
+                                        const text = customer.measurements || customer.phone;
+                                        const match = text.match(/Calcinha: (.*)cm \| Sutiã: (.*)cm/);
+                                        if (match) {
+                                            return (
+                                                <>
+                                                    <div className="bg-pink-50/50 p-3 rounded-lg border border-pink-100">
+                                                        <p className="text-[10px] font-bold text-pink-700 uppercase">Calcinha</p>
+                                                        <p className="text-lg font-bold text-pink-900">{match[1]}<span className="text-xs ml-0.5">cm</span></p>
+                                                    </div>
+                                                    <div className="bg-pink-50/50 p-3 rounded-lg border border-pink-100">
+                                                        <p className="text-[10px] font-bold text-pink-700 uppercase">Sutiã</p>
+                                                        <p className="text-lg font-bold text-pink-900">{match[2]}<span className="text-xs ml-0.5">cm</span></p>
+                                                    </div>
+                                                </>
+                                            );
+                                        }
+                                        return <p className="col-span-2 text-sm text-neutral-500 italic">{text}</p>;
+                                    })()}
+                                </div>
+                            </div>
+                        </div>
+                    )}
 
                     {/* Notes Card */}
                     <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">

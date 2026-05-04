@@ -57,8 +57,12 @@ export default function CustomersPage() {
 
                 const enrichedCustomers = customersData.map((c: any) => {
                     const lastSaleDate = latestSales.get(c.id);
-                    const isInactive = !lastSaleDate || lastSaleDate < ninetyDaysAgo;
-                    return { ...c, lastSaleDate, isInactive };
+                    let daysSinceLastPurchase = null;
+                    if (lastSaleDate) {
+                        const diffTime = Math.abs(new Date().getTime() - lastSaleDate.getTime());
+                        daysSinceLastPurchase = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    }
+                    return { ...c, lastSaleDate, daysSinceLastPurchase };
                 });
 
                 setCustomers(enrichedCustomers);
@@ -122,32 +126,47 @@ export default function CustomersPage() {
                                         <div className="flex flex-col">
                                             <span className="text-sm font-medium text-neutral-900 flex items-center gap-2">
                                                 {c.name}
-                                                {c.isInactive && (
-                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-red-100 text-red-700" title="Mais de 90 dias sem compras">
+                                                {c.status === 'inactive' || c.is_active === false && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-red-100 text-red-700">
                                                         <AlertCircle size={10} /> Inativo
                                                     </span>
                                                 )}
                                             </span>
-                                            {c.lastSaleDate && (
-                                                <span className="text-xs text-neutral-500 mt-1">Últ. compra: {c.lastSaleDate.toLocaleDateString('pt-BR')}</span>
-                                            )}
+                                            <div className="flex flex-col mt-1">
+                                                {c.lastSaleDate ? (
+                                                    <span className="text-xs text-neutral-500">Última compra: {c.lastSaleDate.toLocaleDateString('pt-BR')} ({c.daysSinceLastPurchase} dias)</span>
+                                                ) : (
+                                                    <span className="text-xs text-amber-500 font-medium">Sem compras registradas</span>
+                                                )}
+                                            </div>
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <div className="flex items-center justify-between gap-4">
                                             <div className="flex flex-col">
-                                                {c.phone && <span className="text-sm font-medium text-neutral-900">{c.phone}</span>}
+                                                {(() => {
+                                                    const displayPhone = c.whatsapp || (c.phone && !c.phone.includes('Calcinha:') ? c.phone : null);
+                                                    return displayPhone ? (
+                                                        <span className="text-sm font-medium text-neutral-900">{displayPhone}</span>
+                                                    ) : (
+                                                        <span className="text-xs text-neutral-400 italic">Sem telefone</span>
+                                                    );
+                                                })()}
                                                 {c.email && <span className="text-xs text-neutral-500">{c.email}</span>}
                                             </div>
                                             <div className="flex items-center gap-1.5">
-                                                {c.phone && (
-                                                    <a href={`tel:${c.phone}`} title="Ligar" className="p-1.5 bg-neutral-100 text-neutral-600 rounded-md hover:bg-neutral-200 transition-colors">
-                                                        <Phone size={14} />
-                                                    </a>
-                                                )}
-                                                {c.phone && (
-                                                    <WhatsAppActionMenu phone={c.phone} name={c.name} />
-                                                )}
+                                                {(() => {
+                                                    const contactPhone = c.whatsapp || (c.phone && !c.phone.includes('Calcinha:') ? c.phone : null);
+                                                    if (!contactPhone) return null;
+                                                    return (
+                                                        <>
+                                                            <a href={`tel:${contactPhone}`} title="Ligar" className="p-1.5 bg-neutral-100 text-neutral-600 rounded-md hover:bg-neutral-200 transition-colors">
+                                                                <Phone size={14} />
+                                                            </a>
+                                                            <WhatsAppActionMenu phone={contactPhone} name={c.name} />
+                                                        </>
+                                                    );
+                                                })()}
                                                 {c.email && (
                                                     <a href={`mailto:${c.email}`} title="Email" className="p-1.5 bg-blue-100 text-blue-700 rounded-md hover:bg-blue-200 transition-colors">
                                                         <Mail size={14} />
@@ -162,7 +181,9 @@ export default function CustomersPage() {
                                             <Link href={`/dashboard/customers/${c.id}`} title="Ver Detalhes" className="text-blue-600 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg transition-colors">
                                                 <Eye size={16} />
                                             </Link>
-                                            <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
+                                            <Link href={`/dashboard/customers/${c.id}/edit`} className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors">
+                                            <Edit size={16} />
+                                        </Link>
                                             <button onClick={() => handleDelete(c.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
                                         </div>
 
@@ -183,24 +204,35 @@ export default function CustomersPage() {
                                 <div>
                                     <h3 className="font-bold text-neutral-900 flex items-center flex-wrap gap-2">
                                         {c.name}
-                                        {c.isInactive && (
+                                        {(c.status === 'inactive' || c.is_active === false) && (
                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-red-100 text-red-700">
                                                 <AlertCircle size={10} /> Inativo
                                             </span>
                                         )}
                                     </h3>
-                                    {c.lastSaleDate && (
-                                        <p className="text-xs text-neutral-500 mt-1">Últ. compra: {c.lastSaleDate.toLocaleDateString('pt-BR')}</p>
-                                    )}
-                                    {c.email && <p className="text-xs text-neutral-500 mt-1">{c.email}</p>}
-                                    {c.phone && <p className="text-sm font-medium text-neutral-700 mt-1">{c.phone}</p>}
+                                    <div className="mt-1 space-y-0.5">
+                                        {c.lastSaleDate ? (
+                                            <p className="text-[10px] text-neutral-500">Última compra: {c.lastSaleDate.toLocaleDateString('pt-BR')} ({c.daysSinceLastPurchase} dias)</p>
+                                        ) : (
+                                            <p className="text-[10px] text-amber-500 font-bold uppercase">Sem compras</p>
+                                        )}
+                                        {c.email && <p className="text-xs text-neutral-500">{c.email}</p>}
+                                        {(() => {
+                                            const contactPhone = c.whatsapp || (c.phone && !c.phone.includes('Calcinha:') ? c.phone : null);
+                                            return contactPhone ? (
+                                                <p className="text-sm font-medium text-neutral-700">{contactPhone}</p>
+                                            ) : null;
+                                        })()}
+                                    </div>
                                 </div>
                                 <div className="flex flex-col items-end gap-2">
                                     <div className="flex gap-2">
                                         <Link href={`/dashboard/customers/${c.id}`} className="text-blue-600 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg transition-colors">
                                             <Eye size={16} />
                                         </Link>
-                                        <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
+                                        <Link href={`/dashboard/customers/${c.id}/edit`} className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors">
+                                            <Edit size={16} />
+                                        </Link>
                                         <button onClick={() => handleDelete(c.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
                                     </div>
                                 </div>
@@ -216,10 +248,18 @@ export default function CustomersPage() {
                             )}
 
                             <div className="grid grid-cols-3 gap-2 pt-2">
-                                <a href={`tel:${c.phone}`} className="flex items-center justify-center gap-1.5 py-2 bg-neutral-100 text-neutral-700 rounded-lg text-xs font-bold hover:bg-neutral-200 transition-colors">
-                                    <Phone size={14} /> Ligar
-                                </a>
-                                <WhatsAppActionMenu phone={c.phone} variant="button" />
+                                {(() => {
+                                    const contactPhone = c.whatsapp || (c.phone && !c.phone.includes('Calcinha:') ? c.phone : null);
+                                    if (!contactPhone) return <div className="col-span-2 text-xs text-neutral-400 italic flex items-center justify-center bg-neutral-50 rounded-lg">Sem telefone</div>;
+                                    return (
+                                        <>
+                                            <a href={`tel:${contactPhone}`} className="flex items-center justify-center gap-1.5 py-2 bg-neutral-100 text-neutral-700 rounded-lg text-xs font-bold hover:bg-neutral-200 transition-colors">
+                                                <Phone size={14} /> Ligar
+                                            </a>
+                                            <WhatsAppActionMenu phone={contactPhone} variant="button" />
+                                        </>
+                                    );
+                                })()}
                                 <a href={`mailto:${c.email || ''}`} className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-colors ${c.email ? 'bg-blue-100 text-blue-700 hover:bg-blue-200' : 'bg-neutral-50 text-neutral-400 cursor-not-allowed'}`} onClick={(e) => !c.email && e.preventDefault()}>
                                     <Mail size={14} /> E-mail
                                 </a>

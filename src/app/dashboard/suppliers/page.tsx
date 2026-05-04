@@ -121,7 +121,9 @@ export default function SuppliersPage() {
                                             <Link href={`/dashboard/suppliers/${s.id}`} title="Ver Detalhes" className="text-blue-600 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg transition-colors">
                                                 <Eye size={16} />
                                             </Link>
-                                            <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
+                                            <Link href={`/dashboard/suppliers/${s.id}/edit`} className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors">
+                                            <Edit size={16} />
+                                        </Link>
                                             <button onClick={() => handleDelete(s.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
                                         </div>
                                     </td>
@@ -151,7 +153,9 @@ export default function SuppliersPage() {
                                         <Link href={`/dashboard/suppliers/${s.id}`} title="Ver Detalhes" className="text-blue-600 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg transition-colors">
                                             <Eye size={16} />
                                         </Link>
-                                        <button className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors"><Edit size={16} /></button>
+                                        <Link href={`/dashboard/suppliers/${s.id}/edit`} className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors">
+                                            <Edit size={16} />
+                                        </Link>
                                         <button onClick={() => handleDelete(s.id)} className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors"><Trash2 size={16} /></button>
                                     </div>
                                 </div>

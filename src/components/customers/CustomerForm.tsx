@@ -14,6 +14,7 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
         whatsapp: '',
         birth_date: '',
         gender: '',
+        is_active: true,
         address: '',
         notes: ''
     });
@@ -27,7 +28,9 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
     const [sizes, setSizes] = useState({ calcinha: '', sutia: '' });
 
     useEffect(() => {
-        if (initialData?.phone) {
+        if (initialData?.measurements) {
+            setSizes(parsePhoneToSizes(initialData.measurements));
+        } else if (initialData?.phone) {
             setSizes(parsePhoneToSizes(initialData.phone));
         }
     }, [initialData]);
@@ -47,18 +50,28 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
         try {
             const dataToSave = { 
                 ...formData,
-                phone: `Calcinha: ${sizes.calcinha || 'N/A'}cm | Sutiã: ${sizes.sutia || 'N/A'}cm`,
+                phone: formData.whatsapp || formData.phone, // Telefone real
+                measurements: `Calcinha: ${sizes.calcinha || 'N/A'}cm | Sutiã: ${sizes.sutia || 'N/A'}cm`,
                 birth_date: formData.birth_date || null,
                 email: formData.email || null,
                 gender: formData.gender || null
             };
 
-            const { data, error } = await supabase
-                .from('customers')
-                .insert([dataToSave])
-                .select()
-                .single();
-
+            let error;
+            if (formData.id) {
+                // Update
+                const { error: updateError } = await supabase
+                    .from('customers')
+                    .update(dataToSave)
+                    .eq('id', formData.id);
+                error = updateError;
+            } else {
+                // Insert
+                const { error: insertError } = await supabase
+                    .from('customers')
+                    .insert([dataToSave]);
+                error = insertError;
+            }
 
             if (error) throw error;
 
@@ -138,6 +151,21 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
                 <div className="md:col-span-2">
                     <label className="block text-sm font-medium text-neutral-700">Observações</label>
                     <textarea name="notes" value={formData.notes} onChange={handleChange} className={inputClassName} rows={3} />
+                </div>
+                <div className="md:col-span-2">
+                    <label className="flex items-center gap-3 p-4 bg-neutral-50 rounded-xl border border-neutral-200 cursor-pointer hover:bg-neutral-100 transition-colors">
+                        <input 
+                            type="checkbox" 
+                            name="is_active" 
+                            checked={formData.is_active} 
+                            onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
+                            className="w-5 h-5 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900" 
+                        />
+                        <div>
+                            <p className="text-sm font-bold text-neutral-900">Cliente Ativo</p>
+                            <p className="text-xs text-neutral-500">Desative para ocultar o cliente de buscas rápidas ou marcar como inativo.</p>
+                        </div>
+                    </label>
                 </div>
             </div>
             <div className="flex justify-end pt-4">
