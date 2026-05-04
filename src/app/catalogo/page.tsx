@@ -64,9 +64,33 @@ export default function CatalogPage() {
     const categories = ['Todos', ...Array.from(new Set(products.map(p => p.categories?.name || p.category).filter(Boolean)))];
 
     const filtered = products.filter(p => {
-        const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
-        const catName = p.categories?.name || p.category;
-        const matchesCategory = selectedCategory === 'Todos' || catName === selectedCategory;
+        const searchWords = searchTerm.toLowerCase().split(/\s+/).filter(w => w.length > 0);
+        if (searchWords.length === 0) return selectedCategory === 'Todos' || (p.categories?.name || p.category) === selectedCategory;
+
+        // Helper to get text from related fields (handles both object and array)
+        const getRelatedText = (field: any) => {
+            if (!field) return '';
+            if (Array.isArray(field)) return field.map(f => f.name || '').join(' ');
+            return field.name || '';
+        };
+
+        const searchableText = [
+            p.name,
+            p.category,
+            getRelatedText(p.categories),
+            p.color,
+            getRelatedText(p.colors),
+            p.size,
+            getRelatedText(p.sizes),
+            p.description,
+            p.reference
+        ].filter(Boolean).join(' ').toLowerCase();
+
+        const matchesSearch = searchWords.every(word => searchableText.includes(word));
+
+        const currentCat = p.categories?.name || p.category;
+        const matchesCategory = selectedCategory === 'Todos' || currentCat === selectedCategory;
+        
         return matchesSearch && matchesCategory;
     });
 
