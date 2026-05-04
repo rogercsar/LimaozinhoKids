@@ -304,11 +304,18 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                                 <div className="relative group w-32 h-32 rounded-2xl overflow-hidden border border-neutral-100 shadow-sm bg-neutral-50">
                                     <img src={theme.logo_url} alt="Logo Preview" className="w-full h-full object-contain p-2" />
                                     {isEditing && (
-                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                            <label className="cursor-pointer bg-white text-neutral-900 p-2 rounded-lg shadow-xl active:scale-95 transition-all">
+                                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center gap-2 transition-all">
+                                            <label className="cursor-pointer bg-white text-neutral-900 p-2 rounded-lg shadow-xl active:scale-95 transition-all" title="Trocar Logo">
                                                 <RefreshCw size={16} />
                                                 <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(e, 'logo')} />
                                             </label>
+                                            <button 
+                                                onClick={() => setTheme({...theme, logo_url: ''})}
+                                                className="bg-red-500 text-white p-2 rounded-lg shadow-xl hover:bg-red-600 transition-colors"
+                                                title="Apagar Logo"
+                                            >
+                                                <XIcon size={16} />
+                                            </button>
                                         </div>
                                     )}
                                 </div>
@@ -331,14 +338,16 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                                 <div className="relative group aspect-video rounded-2xl overflow-hidden border border-neutral-100 shadow-sm">
                                     <img src={theme.banner_url} alt="Banner Preview" className="w-full h-full object-cover" />
                                     {isEditing && (
-                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                                            <label className="cursor-pointer bg-white text-neutral-900 px-4 py-2 rounded-xl font-bold text-xs shadow-xl active:scale-95 transition-all">
-                                                Trocar
+                                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center gap-3 transition-all">
+                                            <label className="cursor-pointer bg-white text-neutral-900 px-4 py-2 rounded-xl font-black uppercase tracking-widest text-[10px] shadow-xl active:scale-95 transition-all flex items-center gap-2">
+                                                <RefreshCw size={14} />
+                                                Trocar Banner
                                                 <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(e, 'banner')} />
                                             </label>
                                             <button 
                                                 onClick={() => setTheme({...theme, banner_url: ''})}
-                                                className="bg-red-500 text-white p-2 rounded-xl shadow-xl hover:bg-red-600 transition-colors"
+                                                className="bg-red-500 text-white p-2.5 rounded-xl shadow-xl hover:bg-red-600 transition-colors"
+                                                title="Apagar Banner"
                                             >
                                                 <XIcon size={18} />
                                             </button>
