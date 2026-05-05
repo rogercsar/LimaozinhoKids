@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { WhatsAppService } from '@/services/whatsapp/WhatsAppService';
+import { ZApiService } from '@/services/whatsapp/ZApiService';
 
-const whatsappService = new WhatsAppService();
+const zapiService = new ZApiService();
 
 export async function POST(request: Request) {
   try {
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
 
     // 2. Chama o Service (que já sanitiza o número internamente)
     console.log(`[API /send] Recebida requisição para enviar mensagem a ${to}`);
-    await whatsappService.sendMessage(to, message);
+    await zapiService.sendMessage(to, message);
 
     return NextResponse.json(
       { success: true, message: 'Mensagem enviada com sucesso.' },

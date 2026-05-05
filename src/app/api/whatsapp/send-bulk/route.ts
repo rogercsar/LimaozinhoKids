@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { WhatsAppService } from '@/services/whatsapp/WhatsAppService';
+import { ZApiService } from '@/services/whatsapp/ZApiService';
 
-const whatsappService = new WhatsAppService();
+const zapiService = new ZApiService();
 
 export async function POST(request: Request) {
   try {
@@ -38,13 +38,13 @@ export async function POST(request: Request) {
     // 2. Chama o Service para envio em lote
     console.log(`[API /send-bulk] Recebida requisição para envio em massa de ${messages.length} mensagens`);
     
-    await whatsappService.sendBulkMessages(messages);
+    await zapiService.sendBulkMessages(messages);
 
     return NextResponse.json(
       { 
         success: true, 
         message: 'Lote processado.', 
-        note: 'As mensagens foram encaminhadas para a Evolution API.' 
+        note: 'As mensagens foram encaminhadas para o Z-API.' 
       },
       { status: 200 }
     );

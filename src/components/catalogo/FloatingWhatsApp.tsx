@@ -2,23 +2,59 @@
 
 import { MessageCircle, ShoppingBag } from 'lucide-react';
 import { useCart } from '@/components/providers/CartProvider';
+import { supabase } from '@/lib/supabase';
+import { useState, useEffect } from 'react';
 
-export default function FloatingWhatsApp() {
+export default function FloatingWhatsApp({ isVisible = true }: { isVisible?: boolean }) {
     const { cart, cartTotal } = useCart();
-    const phoneNumber = '5565999086582';
+    const [phoneNumber, setPhoneNumber] = useState('5565999086582');
+
+    useEffect(() => {
+        const fetchConfig = async () => {
+            const { data } = await supabase
+                .from('company_themes')
+                .select('zapi_recipient')
+                .eq('id', '00000000-0000-0000-0000-000000000001')
+                .single();
+            
+            if (data?.zapi_recipient) {
+                setPhoneNumber(data.zapi_recipient.replace(/\D/g, ''));
+            }
+        };
+        fetchConfig();
+    }, []);
 
     const handleWhatsAppClick = () => {
         let message = '';
         
         if (cart.length > 0) {
-            const itemsList = cart.map((p: any) => `- ${p.name} (R$ ${Number(p.sale_price).toFixed(2)})`).join('%0A');
-            message = `Olá! Tenho itens no meu carrinho e gostaria de tirar uma dúvida ou finalizar meu pedido:%0A%0A${itemsList}%0A%0ATotal: R$ ${cartTotal.toFixed(2)}%0A%0APoderia me ajudar? 😊`;
+            // Group items to show quantities
+            const grouped = cart.reduce((acc: any, item: any) => {
+                const key = `${item.id}-${item.sizes?.name || item.size}-${item.colors?.name || item.color}`;
+                if (!acc[key]) {
+                    acc[key] = { ...item, cartQuantity: 1 };
+                } else {
+                    acc[key].cartQuantity += 1;
+                }
+                return acc;
+            }, {});
+
+            const itemsList = Object.values(grouped).map((p: any) => 
+                `• ${p.cartQuantity}x ${p.name} (${p.sizes?.name || p.size || 'UN'} | ${p.colors?.name || p.color || 'Padrão'}) - R$ ${(p.cartQuantity * Number(p.sale_price)).toFixed(2)}`
+            ).join('\n');
+
+            message = `Olá! Tenho itens no meu carrinho e gostaria de tirar uma dúvida ou finalizar meu pedido:\n\n${itemsList}\n\n*Total: R$ ${cartTotal.toFixed(2)}*\n\nPoderia me ajudar? 😊`;
+            
+            // Send Z-API notification in background
+            import('@/lib/zapi').then(m => m.sendZApiMessage(message));
         } else {
             message = `Olá! Gostaria de tirar uma dúvida sobre as peças do catálogo. 😊`;
         }
 
-        window.open(`https://wa.me/${phoneNumber}?text=${message}`, '_blank');
+        window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, '_blank');
     };
+
+    if (!isVisible) return null;
 
     return (
         <div className="fixed bottom-6 right-6 z-[100] flex flex-col items-end gap-3 pointer-events-none">

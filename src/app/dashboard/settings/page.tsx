@@ -10,6 +10,7 @@ import {
 import WhatsAppConnectionManager from './WhatsAppConnectionManager';
 import AttributeManager from './AttributeManager';
 import CatalogThemeManager from './CatalogThemeManager';
+import ZApiSettings from './ZApiSettings';
 import Select from '@/components/ui/Select';
 
 const APP_MODULES = [
@@ -529,16 +530,29 @@ export default function SettingsPage() {
                         )}
 
                         {activeTab === 'whatsapp' && (
-                            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                                <div className="flex items-center gap-3 pb-4 border-b border-neutral-100">
-                                    <div className="p-2 bg-green-100 rounded-lg"><MessageCircle className="text-green-600" /></div>
-                                    <div>
-                                        <h2 className="text-lg font-bold">Conexão WhatsApp</h2>
-                                        <p className="text-xs text-neutral-500">Conecte seu aparelho para habilitar envios automáticos e recibos.</p>
+                                <div className="space-y-12">
+                                    <div className="space-y-6">
+                                        <div className="flex items-center gap-3 pb-4 border-b border-neutral-100">
+                                            <div className="p-2 bg-green-100 rounded-lg"><MessageCircle className="text-green-600" /></div>
+                                            <div>
+                                                <h2 className="text-lg font-bold text-neutral-900">Z-API (Envio Automático)</h2>
+                                                <p className="text-xs text-neutral-500">Notificações diretas e mensagens programadas.</p>
+                                            </div>
+                                        </div>
+                                        <ZApiSettings isEditing={isEditing} />
+                                    </div>
+
+                                    <div className="space-y-6 opacity-60">
+                                        <div className="flex items-center gap-3 pb-4 border-b border-neutral-100">
+                                            <div className="p-2 bg-neutral-100 rounded-lg"><QrCode className="text-neutral-900" /></div>
+                                            <div>
+                                                <h2 className="text-lg font-bold text-neutral-900">Evolution API (QR Code)</h2>
+                                                <p className="text-xs text-neutral-500">Conexão direta via pareamento de aparelho.</p>
+                                            </div>
+                                        </div>
+                                        <WhatsAppConnectionManager />
                                     </div>
                                 </div>
-                                <WhatsAppConnectionManager />
-                            </div>
                         )}
 
                         {activeTab === 'attributes' && (

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { WhatsAppService } from '@/services/whatsapp/WhatsAppService';
+import { ZApiService } from '@/services/whatsapp/ZApiService';
 
-const whatsappService = new WhatsAppService();
+const zapiService = new ZApiService();
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60; // 60 seconds
@@ -17,7 +17,7 @@ export async function POST(request: Request) {
       );
     }
 
-    await whatsappService.sendMedia(to, image, 'comprovante.png', caption);
+    await zapiService.sendImage(to, image, caption);
 
     return NextResponse.json({ 
       success: true, 

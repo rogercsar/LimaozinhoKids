@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
-import { WhatsAppService } from '@/services/whatsapp/WhatsAppService';
+import { ZApiService } from '@/services/whatsapp/ZApiService';
 
-const whatsappService = new WhatsAppService();
+const zapiService = new ZApiService();
 
 // Chave de segurança simples para evitar chamadas maliciosas
 const CRON_SECRET = process.env.CRON_SECRET || 'renda_cafe_secret_123';
@@ -25,7 +25,6 @@ export async function GET(request: Request) {
     console.log(`[Birthday Cron] Iniciando checagem para ${todayMD}`);
 
     // 2. Buscar clientes que fazem aniversário hoje
-    // No Postgres, podemos extrair o mês e dia da data
     const { data: customers, error } = await supabase
       .from('customers')
       .select('id, name, whatsapp, birth_date')
@@ -52,7 +51,7 @@ export async function GET(request: Request) {
       const message = `Olá *${firstName}*! 🥳\n\nToda a equipe da *Renda Café* passa por aqui para te desejar um *Feliz Aniversário!* 🎂☕\n\nQue seu dia seja repleto de alegrias e momentos especiais. Como presente, você ganhou um café por nossa conta na sua próxima visita! 🎁\n\nTenha um dia maravilhoso! ✨`;
 
       try {
-        await whatsappService.sendMessage(person.whatsapp, message);
+        await zapiService.sendMessage(person.whatsapp, message);
         results.push({ name: person.name, status: 'success' });
       } catch (err: any) {
         results.push({ name: person.name, status: 'error', error: err.message });

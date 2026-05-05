@@ -5,6 +5,7 @@ import { useCart } from '@/components/providers/CartProvider';
 import Link from 'next/link';
 import { Search, ShoppingBag, Tag, Sparkles, X, Instagram, ArrowRight, Filter } from 'lucide-react';
 import FloatingWhatsApp from '@/components/catalogo/FloatingWhatsApp';
+import { sendZApiMessage } from '@/lib/zapi';
 
 export default function CatalogPage() {
     const [products, setProducts] = useState<any[]>([]);
@@ -388,8 +389,14 @@ export default function CatalogPage() {
                                         </div>
                                         <div className="flex-1 min-w-0 pr-6">
                                             <p className="font-bold text-neutral-900 text-sm truncate">{item.name}</p>
-                                            <p className="text-[10px] text-neutral-400 font-bold uppercase mt-1">{item.sizes?.name || item.size || 'UN'}</p>
-                                            <p className="text-base font-black mt-2" style={{ color: theme?.primary_color || '#701c42' }}>R$ {Number(item.sale_price).toFixed(2)}</p>
+                                            <div className="flex items-center gap-2 mt-1">
+                                                <span className="text-[10px] text-neutral-400 font-bold uppercase">{item.sizes?.name || item.size || 'UN'}</span>
+                                                <span className="text-[10px] text-neutral-300">|</span>
+                                                <span className="text-[10px] text-neutral-400 font-bold uppercase">{item.colors?.name || item.color || 'Padrão'}</span>
+                                            </div>
+                                            <p className="text-base font-black mt-2" style={{ color: theme?.primary_color || '#701c42' }}>
+                                                R$ {Number(item.sale_price).toFixed(2)}
+                                            </p>
                                         </div>
                                         <button
                                             onClick={() => removeFromCart(item.id)}
@@ -410,6 +417,7 @@ export default function CatalogPage() {
                                 </div>
                                 <button
                                     onClick={() => {
+                                        // Agrupar itens iguais para a mensagem do WhatsApp
                                         const grouped = cart.reduce((acc: any, item: any) => {
                                             const key = `${item.id}-${item.sizes?.name || item.size}-${item.colors?.name || item.color}`;
                                             if (!acc[key]) {
@@ -421,11 +429,17 @@ export default function CatalogPage() {
                                         }, {});
 
                                         const itemsList = Object.values(grouped).map((p: any) => 
-                                            `• ${p.cartQuantity}x ${p.name} (${p.sizes?.name || p.size || 'UN'} | ${p.colors?.name || p.color || 'Padrão'}) - R$ ${(p.cartQuantity * Number(p.sale_price)).toFixed(2)}`
-                                        ).join('%0A');
+                                            `✅ *${p.cartQuantity}x* ${p.name}\n   🎨 Cor: ${p.colors?.name || p.color || 'Padrão'}\n   📏 Tam: ${p.sizes?.name || p.size || 'UN'}\n   💰 Subtotal: R$ ${(p.cartQuantity * Number(p.sale_price)).toFixed(2)}`
+                                        ).join('%0A%0A');
                                         
-                                        const text = `✨ *Novo Pedido - Renda Café* ✨%0A%0A${itemsList}%0A%0A💰 *Total: R$ ${cartTotal.toFixed(2)}*%0A%0AOlá! Gostaria de verificar a disponibilidade destas peças! 😊`;
-                                        window.open(`https://wa.me/5565999086582?text=${text}`, '_blank');
+                                        const text = `✨ *NOVO PEDIDO - RENDA CAFÉ* ✨%0A%0A${itemsList}%0A%0A━━━━━━━━━━━━━━%0A💵 *TOTAL: R$ ${cartTotal.toFixed(2)}*%0A━━━━━━━━━━━━━━%0A%0AOlá! Gostaria de verificar a disponibilidade destas peças! 😊`;
+                                        
+                                        // Enviar notificação Z-API em background
+                                        sendZApiMessage(text.replace(/%0A/g, '\n'));
+                                        
+                                        // Abrir WhatsApp para o cliente
+                                        const finalRecipient = theme?.zapi_recipient || '5565999086582';
+                                        window.open(`https://wa.me/${finalRecipient.replace(/\D/g, '')}?text=${text}`, '_blank');
                                     }}
                                     className="w-full bg-[#25D366] text-white font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all hover:scale-[1.02] active:scale-95 shadow-xl shadow-green-200"
                                 >
@@ -519,7 +533,7 @@ export default function CatalogPage() {
                 </div>
             )}
 
-            <FloatingWhatsApp />
+            <FloatingWhatsApp isVisible={!cartOpen} />
             
             {/* CSS to hide scrollbars but keep functionality */}
             <style jsx global>{`
