@@ -21,15 +21,17 @@ export default function CatalogPage() {
     const itemsPerPage = 12;
 
     useEffect(() => {
+        let isMounted = true;
         const fetchTheme = async () => {
             const { data } = await supabase
                 .from('company_themes')
                 .select('*')
                 .eq('id', '00000000-0000-0000-0000-000000000001')
                 .single();
-            if (data) setTheme(data);
+            if (data && isMounted) setTheme(data);
         };
         fetchTheme();
+        return () => { isMounted = false; };
     }, []);
 
     useEffect(() => {
@@ -41,6 +43,7 @@ export default function CatalogPage() {
     }, []);
 
     useEffect(() => {
+        let isMounted = true;
         const fetchProducts = async () => {
             try {
                 const { data, error } = await supabase
@@ -49,17 +52,22 @@ export default function CatalogPage() {
                     .order('name');
                 
                 if (error) throw error;
-                if (data) {
+                if (data && isMounted) {
                     const available = data.filter((p: any) => p.quantity > 0);
                     setProducts(available);
                 }
-            } catch (error) {
-                console.error('Erro ao carregar catálogo:', error);
+            } catch (error: any) {
+                if (isMounted) {
+                    console.error('Erro ao carregar catálogo:', error);
+                }
             } finally {
-                setLoading(false);
+                if (isMounted) {
+                    setLoading(false);
+                }
             }
         };
         fetchProducts();
+        return () => { isMounted = false; };
     }, []);
 
     const categories = ['Todos', ...Array.from(new Set(products.map(p => p.categories?.name || p.category).filter(Boolean)))];
