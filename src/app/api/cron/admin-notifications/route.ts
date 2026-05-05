@@ -38,7 +38,7 @@ export async function GET(request: Request) {
         const todayMD = `${(today.getMonth() + 1).toString().padStart(2, '0')}-${today.getDate().toString().padStart(2, '0')}`;
         
         const { data: allCustomers } = await supabase.from('customers').select('id, name, birth_date');
-        const birthdayCustomers = allCustomers?.filter(c => {
+        const birthdayCustomers = allCustomers?.filter((c: any) => {
             if (!c.birth_date) return false;
             const bDate = new Date(c.birth_date);
             const bMD = `${(bDate.getUTCMonth() + 1).toString().padStart(2, '0')}-${bDate.getUTCDate().toString().padStart(2, '0')}`;
@@ -55,14 +55,14 @@ export async function GET(request: Request) {
             .select('customer_id')
             .gte('created_at', ninetyDaysAgo.toISOString());
         
-        const activeCustomerIds = new Set(recentSales?.map(s => s.customer_id).filter(Boolean));
+        const activeCustomerIds = new Set(recentSales?.map((s: any) => s.customer_id).filter(Boolean));
         
         // Clientes que têm pelo menos uma venda (para não pegar clientes novos sem compra)
         // mas que NÃO estão no activeCustomerIds
         const { data: customersWithSales } = await supabase.from('sales').select('customer_id');
-        const totalCustomersWithSalesIds = new Set(customersWithSales?.map(s => s.customer_id).filter(Boolean));
+        const totalCustomersWithSalesIds = new Set(customersWithSales?.map((s: any) => s.customer_id).filter(Boolean));
         
-        const inactiveCustomers = allCustomers?.filter(c => 
+        const inactiveCustomers = allCustomers?.filter((c: any) => 
             totalCustomersWithSalesIds.has(c.id) && !activeCustomerIds.has(c.id)
         ) || [];
 
