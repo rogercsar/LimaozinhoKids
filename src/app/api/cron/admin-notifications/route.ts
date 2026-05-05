@@ -72,7 +72,7 @@ export async function GET(request: Request) {
         // Seção Aniversários
         message += `🥳 *Aniversariantes de Hoje:*\n`;
         if (birthdayCustomers.length > 0) {
-            birthdayCustomers.forEach(c => {
+            birthdayCustomers.forEach((c: any) => {
                 message += `• ${c.name}\n`;
             });
         } else {
@@ -82,7 +82,7 @@ export async function GET(request: Request) {
         // Seção Estoque
         message += `\n⚠️ *Atenção ao Estoque (<= 5):*\n`;
         if (lowStockProducts && lowStockProducts.length > 0) {
-            lowStockProducts.slice(0, 10).forEach(p => {
+            lowStockProducts.slice(0, 10).forEach((p: any) => {
                 message += `• ${p.name} (${p.size}/${p.color}): *${p.stock_quantity} un*\n`;
             });
             if (lowStockProducts.length > 10) message += `_...e mais ${lowStockProducts.length - 10} itens._\n`;
