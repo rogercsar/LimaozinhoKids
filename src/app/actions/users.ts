@@ -15,14 +15,28 @@ export async function createEmployee(employeeData: any) {
 
         if (authError) throw authError;
 
-        // 2. Create Profile
+        // 2. Map Role and Role ID
+        let dbRole = 'employee';
+        let roleId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a33'; // Default Funcionário
+
+        if (profileData.role === 'admin') {
+            dbRole = 'admin';
+            roleId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+        } else if (profileData.role === 'manager') {
+            dbRole = 'employee'; // Use employee for the legacy enum to avoid DB error
+            roleId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22';
+        }
+
+        // 3. Create Profile
         const { error: profileError } = await supabaseAdmin
             .from('profiles')
             .upsert([{
                 id: authData.user.id,
                 email,
                 full_name,
-                ...profileData
+                ...profileData,
+                role: dbRole,
+                role_id: roleId
             }]);
 
         if (profileError) throw profileError;
@@ -38,10 +52,25 @@ export async function updateEmployee(id: string, employeeData: any) {
     const { password, ...profileData } = employeeData;
     
     try {
-        // 1. Update Profile Data
+        // 1. Map Role and Role ID
+        let dbRole = 'employee';
+        let roleId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a33';
+
+        if (profileData.role === 'admin') {
+            dbRole = 'admin';
+            roleId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+        } else if (profileData.role === 'manager') {
+            dbRole = 'employee';
+            roleId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22';
+        }
+
         const { error: profileError } = await supabaseAdmin
             .from('profiles')
-            .update(profileData)
+            .update({
+                ...profileData,
+                role: dbRole,
+                role_id: roleId
+            })
             .eq('id', id);
 
         if (profileError) throw profileError;
