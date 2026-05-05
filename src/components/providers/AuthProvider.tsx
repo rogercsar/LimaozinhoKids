@@ -39,26 +39,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
-            async (_event: AuthChangeEvent, session: Session | null) => {
+            (_event: AuthChangeEvent, session: Session | null) => {
                 setSession(session);
                 setUser(session?.user ?? null);
-                
-                if (session?.user) {
-                    await fetchProfileAndPermissions(session.user.id);
-                } else {
+                if (!session?.user) {
                     setProfile(null);
                     setPermissions(null);
+                    setIsLoading(false);
                 }
-                
-                setIsLoading(false);
             }
         );
 
         return () => subscription.unsubscribe();
     }, []);
 
+    useEffect(() => {
+        if (user) {
+            fetchProfileAndPermissions(user.id);
+        }
+    }, [user]);
+
     async function fetchProfileAndPermissions(userId: string) {
         try {
+            setIsLoading(true);
             // Fetch profile - Using select('*') to be robust if migration hasn't run yet
             const { data: profileData } = await supabase
                 .from('profiles')
@@ -79,6 +82,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
         } catch (error) {
             console.error('Erro ao carregar perfil/permissões:', error);
+        } finally {
+            setIsLoading(false);
         }
     }
 
