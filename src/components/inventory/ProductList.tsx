@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Edit, Trash2, Eye, Loader2 } from 'lucide-react';
 import { Pagination } from '@/components/ui/Pagination';
+import { useAuth } from '@/components/providers/AuthProvider';
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import QRCode from 'react-qr-code';
 
 export function ProductList() {
+    const { hasPermission } = useAuth();
     const [products, setProducts] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
@@ -95,12 +97,16 @@ export function ProductList() {
                                         <Link href={`/dashboard/inventory/${product.id}`} title="Ver Detalhes" className="text-blue-600 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg transition-colors">
                                             <Eye size={16} />
                                         </Link>
-                                        <Link href={`/dashboard/inventory/new?id=${product.id}`} title="Editar" className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors">
-                                            <Edit size={16} />
-                                        </Link>
-                                        <button onClick={() => handleDelete(product.id)} title="Excluir" className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors">
-                                            <Trash2 size={16} />
-                                        </button>
+                                        {hasPermission('products', 'can_edit') && (
+                                            <Link href={`/dashboard/inventory/new?id=${product.id}`} title="Editar" className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors">
+                                                <Edit size={16} />
+                                            </Link>
+                                        )}
+                                        {hasPermission('products', 'can_delete') && (
+                                            <button onClick={() => handleDelete(product.id)} title="Excluir" className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors">
+                                                <Trash2 size={16} />
+                                            </button>
+                                        )}
                                     </div>
                                 </td>
                             </tr>
@@ -124,12 +130,16 @@ export function ProductList() {
                                 <Link href={`/dashboard/inventory/${product.id}`} className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100">
                                     <Eye size={16} />
                                 </Link>
-                                <Link href={`/dashboard/inventory/new?id=${product.id}`} className="p-2 bg-neutral-100 text-neutral-600 rounded-lg hover:bg-neutral-200">
-                                    <Edit size={16} />
-                                </Link>
-                                <button onClick={() => handleDelete(product.id)} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100">
-                                    <Trash2 size={16} />
-                                </button>
+                                {hasPermission('products', 'can_edit') && (
+                                    <Link href={`/dashboard/inventory/new?id=${product.id}`} className="p-2 bg-neutral-100 text-neutral-600 rounded-lg hover:bg-neutral-200">
+                                        <Edit size={16} />
+                                    </Link>
+                                )}
+                                {hasPermission('products', 'can_delete') && (
+                                    <button onClick={() => handleDelete(product.id)} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100">
+                                        <Trash2 size={16} />
+                                    </button>
+                                )}
                             </div>
                         </div>
 

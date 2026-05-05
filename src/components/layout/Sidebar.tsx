@@ -42,64 +42,29 @@ const navItems = [
 
 export function Sidebar({ className }: { className?: string }) {
     const pathname = usePathname();
-    const { user, signOut } = useAuth();
-    const [permissions, setPermissions] = useState<string[]>(['profile', 'dashboard']); // Mínimo garantido
-    const [loading, setLoading] = useState(true);
+    const { signOut, hasPermission, isLoading } = useAuth();
 
-    useEffect(() => {
-        if (user) {
-            fetchPermissions();
+    // Map Sidebar items to permission modules
+    const isVisible = (itemId: string) => {
+        switch (itemId) {
+            case 'dashboard': return true; // Always visible
+            case 'profile': return true;   // Always visible
+            case 'inventory': return hasPermission('products', 'can_view');
+            case 'catalogs': return hasPermission('products', 'can_view');
+            case 'pos': return hasPermission('sales', 'can_view');
+            case 'sales': return hasPermission('sales', 'can_view');
+            case 'finance': return hasPermission('finance', 'can_view');
+            case 'customers': return hasPermission('customers', 'can_view');
+            case 'suppliers': return hasPermission('suppliers', 'can_view');
+            case 'delivery': return hasPermission('sales', 'can_view');
+            case 'malinha': return hasPermission('sales', 'can_view');
+            case 'reports': return hasPermission('finance', 'can_view');
+            case 'team': return hasPermission('users', 'can_view');
+            case 'settings': return hasPermission('settings', 'can_view');
+            case 'chat': return hasPermission('settings', 'can_view');
+            default: return false;
         }
-    }, [user]);
-
-    async function fetchPermissions() {
-        setLoading(true);
-        try {
-            // 1. Pegar o cargo do usuário
-            const { data: profile, error: profileErr } = await supabase
-                .from('profiles')
-                .select('role')
-                .eq('id', user?.id)
-                .single();
-            
-            if (profileErr) throw profileErr;
-            
-            const role = profile?.role?.toLowerCase().trim() || 'employee';
-
-            // Se for admin, libera tudo
-            if (role === 'admin' || role === 'administrador') {
-                setPermissions(navItems.map(item => item.id));
-                setLoading(false);
-                return;
-            }
-
-            // 2. Pegar permissões do banco para esse cargo
-            // Usamos .select('*') para evitar problemas de 406 com colunas específicas
-            const { data: perms, error: permsErr } = await supabase
-                .from('access_permissions')
-                .select('*')
-                .eq('role', role);
-            
-            if (permsErr) throw permsErr;
-            
-            if (perms && perms.length > 0) {
-                const modules = perms[0].modules || [];
-                setPermissions([...modules, 'profile', 'dashboard', 'catalogs']);
-            } else {
-                // Fallback se não encontrar registro no banco
-                const defaultModules = role === 'manager' 
-                    ? ['pos', 'inventory', 'reports', 'customers', 'suppliers', 'finance']
-                    : ['pos', 'customers'];
-                setPermissions([...defaultModules, 'profile', 'dashboard', 'catalogs']);
-            }
-        } catch (error) {
-            console.error('Erro ao carregar permissões, usando padrão:', error);
-            // Fallback total em caso de erro de rede
-            setPermissions(['profile', 'dashboard', 'pos', 'customers', 'catalogs', 'chat']);
-        } finally {
-            setLoading(false);
-        }
-    }
+    };
 
     return (
         <aside className={cn("flex flex-col bg-white border-r border-neutral-200 h-full", className)}>
@@ -108,7 +73,7 @@ export function Sidebar({ className }: { className?: string }) {
             </div>
 
             <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
-                {!loading && navItems.filter(item => permissions.includes(item.id)).map((item) => {
+                {!isLoading && navItems.filter(item => isVisible(item.id)).map((item) => {
                     const Icon = item.icon;
                     const isActive = pathname === item.href;
                     return (
@@ -127,7 +92,7 @@ export function Sidebar({ className }: { className?: string }) {
                         </Link>
                     );
                 })}
-                {loading && <div className="p-4 text-xs text-neutral-400">Carregando menu...</div>}
+                {isLoading && <div className="p-4 text-xs text-neutral-400">Carregando menu...</div>}
             </nav>
 
             <div className="p-4 border-t border-neutral-200">

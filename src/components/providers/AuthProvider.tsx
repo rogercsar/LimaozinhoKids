@@ -8,17 +8,23 @@ import { useRouter } from 'next/navigation';
 interface AuthContextType {
     user: User | null;
     session: Session | null;
+    profile: any | null;
+    permissions: any[] | null;
     isLoading: boolean;
     signOut: () => Promise<void>;
     signInWithMock: () => void;
+    hasPermission: (module: string, action: 'can_view' | 'can_create' | 'can_edit' | 'can_delete' | 'can_manage') => boolean;
 }
 
 const AuthContext = createContext<AuthContextType>({
     user: null,
     session: null,
+    profile: null,
+    permissions: null,
     isLoading: true,
     signOut: async () => { },
     signInWithMock: () => { },
+    hasPermission: () => false,
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -26,14 +32,24 @@ export const useAuth = () => useContext(AuthContext);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [session, setSession] = useState<Session | null>(null);
+    const [profile, setProfile] = useState<any | null>(null);
+    const [permissions, setPermissions] = useState<any[] | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const router = useRouter();
 
     useEffect(() => {
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
-            (_event: AuthChangeEvent, session: Session | null) => {
+            async (_event: AuthChangeEvent, session: Session | null) => {
                 setSession(session);
                 setUser(session?.user ?? null);
+                
+                if (session?.user) {
+                    await fetchProfileAndPermissions(session.user.id);
+                } else {
+                    setProfile(null);
+                    setPermissions(null);
+                }
+                
                 setIsLoading(false);
             }
         );
@@ -41,10 +57,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return () => subscription.unsubscribe();
     }, []);
 
+    async function fetchProfileAndPermissions(userId: string) {
+        try {
+            // Fetch profile - Using select('*') to be robust if migration hasn't run yet
+            const { data: profileData } = await supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', userId)
+                .single();
+            
+            setProfile(profileData);
+
+            if (profileData?.role_id) {
+                // Fetch permissions for this role
+                const { data: permsData } = await supabase
+                    .from('permissions')
+                    .select('*')
+                    .eq('role_id', profileData.role_id);
+                
+                setPermissions(permsData || []);
+            }
+        } catch (error) {
+            console.error('Erro ao carregar perfil/permissões:', error);
+        }
+    }
+
+    const hasPermission = (module: string, action: 'can_view' | 'can_create' | 'can_edit' | 'can_delete' | 'can_manage'): boolean => {
+        // Admin bypass - Priority #1
+        const role = profile?.role?.toLowerCase().trim();
+        if (role === 'admin' || role === 'administrador') return true;
+
+        // If not admin and permissions haven't loaded yet, deny access
+        if (!permissions) return false;
+
+        const perm = permissions.find(p => p.module_name === module);
+        return perm ? !!perm[action] : false;
+    };
+
     const signOut = async () => {
         await supabase.auth.signOut();
         setUser(null);
         setSession(null);
+        setProfile(null);
+        setPermissions(null);
         router.push('/');
     };
 
@@ -67,11 +122,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             refresh_token: 'mock-refresh',
             user: mockUser,
         } as Session);
+        
+        // Mock data
+        setProfile({ role: 'admin', full_name: 'Admin Mock' });
+        setPermissions([]); // Admin bypass will handle it
+        
         router.push('/dashboard');
     };
 
     return (
-        <AuthContext.Provider value={{ user, session, isLoading, signOut, signInWithMock }}>
+        <AuthContext.Provider value={{ 
+            user, session, profile, permissions, isLoading, 
+            signOut, signInWithMock, hasPermission 
+        }}>
             {children}
         </AuthContext.Provider>
     );
