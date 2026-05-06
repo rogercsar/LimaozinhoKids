@@ -266,7 +266,7 @@ export default function POSPage() {
                 if (error) throw error;
                 
                 // Flatten items
-                const historyItems = data?.flatMap(sale => 
+                const historyItems = data?.flatMap((sale: any) => 
                     sale.sale_items.map((item: any) => ({
                         ...item.products,
                         sale_price: item.unit_price,

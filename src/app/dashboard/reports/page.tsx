@@ -71,16 +71,16 @@ export default function ReportsPage() {
 
             const { data: prods } = await supabase.from('products').select('category, size');
             if (prods) {
-                const cats = Array.from(new Set(prods.map(p => p.category).filter(Boolean)));
+                const cats = Array.from(new Set(prods.map((p: any) => p.category).filter(Boolean)));
                 setReportCategories(cats as string[]);
                 
-                const sizes = Array.from(new Set(prods.map(p => p.size).filter(Boolean)));
+                const sizes = Array.from(new Set(prods.map((p: any) => p.size).filter(Boolean)));
                 setReportSizes(sizes as string[]);
             }
 
             const { data: trans } = await supabase.from('financial_transactions').select('description');
             if (trans) {
-                const machines = Array.from(new Set(trans.map(t => {
+                const machines = Array.from(new Set(trans.map((t: any) => {
                     // Try to extract machine from "(Machine Name)" pattern at the end of description
                     const match = t.description?.match(/\(([^)]+)\)$/);
                     if (match) {
