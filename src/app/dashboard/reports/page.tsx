@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { FileBarChart, Download, FileText, Calendar, Filter, ChevronRight, PieChart, BarChart3, LineChart, Package, Users, DollarSign, Activity, X, Loader2 } from 'lucide-react';
 import Select from '@/components/ui/Select';
@@ -23,6 +23,7 @@ const ALL_REPORTS: Report[] = [
     { id: 5, category: 'Vendas', title: 'Ticket Médio por Cliente', description: 'Evolução do ticket médio associado aos clientes', type: 'XLS' },
     { id: 6, category: 'Vendas', title: 'Vendas por Produto', description: 'Ranking de produtos mais vendidos e curva ABC', type: 'CSV' },
     { id: 7, category: 'Vendas', title: 'Cancelamentos e Devoluções', description: 'Produtos devolvidos e motivos', type: 'CSV' },
+    { id: 22, category: 'Vendas', title: 'Relatório de Trocas', description: 'Detalhamento de produtos trocados, créditos e diferença de valores', type: 'CSV' },
 
     // Financeiro
     { id: 8, category: 'Financeiro', title: 'Relatório por Máquina', description: 'Taxas e recebimentos agrupados por máquina (Infinity Pay, Pagseguro, etc)', type: 'XLS' },
@@ -52,6 +53,62 @@ export default function ReportsPage() {
     const [isGenerating, setIsGenerating] = useState(false);
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
+    
+    const [selectedReportCategory, setSelectedReportCategory] = useState('Todas');
+    const [reportCustomers, setReportCustomers] = useState<any[]>([]);
+    const [reportCategories, setReportCategories] = useState<string[]>([]);
+    const [selectedReportCustomer, setSelectedReportCustomer] = useState('Todos');
+    const [reportMachines, setReportMachines] = useState<string[]>([]);
+    const [reportSizes, setReportSizes] = useState<string[]>([]);
+    const [selectedReportMachine, setSelectedReportMachine] = useState('Todas');
+    const [selectedReportSize, setSelectedReportSize] = useState('Todos');
+
+    // Fetch filters data
+    useEffect(() => {
+        const fetchFilterData = async () => {
+            const { data: custs } = await supabase.from('customers').select('id, name').order('name');
+            if (custs) setReportCustomers(custs);
+
+            const { data: prods } = await supabase.from('products').select('category, size');
+            if (prods) {
+                const cats = Array.from(new Set(prods.map(p => p.category).filter(Boolean)));
+                setReportCategories(cats as string[]);
+                
+                const sizes = Array.from(new Set(prods.map(p => p.size).filter(Boolean)));
+                setReportSizes(sizes as string[]);
+            }
+
+            const { data: trans } = await supabase.from('financial_transactions').select('description');
+            if (trans) {
+                const machines = Array.from(new Set(trans.map(t => {
+                    // Try to extract machine from "(Machine Name)" pattern at the end of description
+                    const match = t.description?.match(/\(([^)]+)\)$/);
+                    if (match) {
+                        const content = match[1];
+                        // If it contains " - ", it might be "Method - Machine"
+                        const parts = content.split(' - ');
+                        return parts.length > 1 ? parts[1] : content;
+                    }
+                    return null;
+                }).filter(Boolean)));
+                setReportMachines(machines as string[]);
+            }
+        };
+        fetchFilterData();
+    }, []);
+
+    const reportHasFilter = (reportId: number, filterType: 'customer' | 'category' | 'machine' | 'size') => {
+        const customerReports = [4, 5, 12, 13, 14, 15, 22];
+        const categoryReports = [2, 6, 12, 22, 19, 20];
+        const machineReports = [8];
+        const sizeReports = [3, 14];
+
+        if (filterType === 'customer') return customerReports.includes(reportId);
+        if (filterType === 'category') return categoryReports.includes(reportId);
+        if (filterType === 'machine') return machineReports.includes(reportId);
+        if (filterType === 'size') return sizeReports.includes(reportId);
+        return false;
+    };
 
     const handleGenerate = async () => {
         setIsGenerating(true);
@@ -70,13 +127,23 @@ export default function ReportsPage() {
 
             // Custom queries with joins for better data readability
             if (selectedReport?.category === 'Vendas') {
-                if (selectedReport.id === 1 || selectedReport.id === 4 || selectedReport.id === 5) { // Vendas gerais
+                if (selectedReport.id === 22) { // Relatório de Trocas
+                    query = supabase.from('sale_items')
+                        .select('quantity, unit_price, sales(created_at, payment_method, customers(id, name)), products(name, category, size, color)')
+                        .lt('quantity', 0);
+                    
+                    if (selectedReportCustomer !== 'Todos') {
+                        query = query.eq('sales.customer_id', selectedReportCustomer);
+                    }
+                    if (selectedReportCategory !== 'Todas') {
+                        query = query.eq('products.category', selectedReportCategory);
+                    }
+                    dateColumn = 'sales.created_at';
+                } else if (selectedReport.id === 1 || selectedReport.id === 4 || selectedReport.id === 5) { // Vendas gerais
                     query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone)');
                 } else { // Vendas por produto/tamanho/categoria
                     query = supabase.from('sale_items').select('quantity, unit_price, sales(created_at, payment_method, customers(name)), products(name, category, size, color)');
-                    dateColumn = 'sales.created_at'; // Filter would need to be applied differently, but we'll fetch all and filter in JS if needed, or ignore date filter for complex joins for now to keep it simple. Let's just use sales for simplicity, or we can use the main table date.
-                    // Actually, Supabase doesn't easily filter by joined table column simply. We'll use 'created_at' on sale_items since it usually inherits or we filter in memory.
-                    // sale_items usually has created_at. Let's assume it has created_at.
+                    dateColumn = 'sales.created_at';
                 }
             } else if (selectedReport?.category === 'Financeiro') {
                 query = supabase.from('financial_transactions').select('id, date, description, type, category, amount, status, paymentMethod, customerName');
@@ -99,6 +166,26 @@ export default function ReportsPage() {
             // Simple date filtering
             if (startDate) query = query.gte(dateColumn, startDate);
             if (endDate) query = query.lte(dateColumn, endDate + 'T23:59:59');
+
+            // Apply Dynamic Filters
+            if (selectedReport) {
+                if (reportHasFilter(selectedReport.id, 'customer') && selectedReportCustomer !== 'Todos') {
+                    if (selectedReport.category === 'Vendas') {
+                        query = query.eq(selectedReport.id === 22 ? 'sales.customer_id' : 'customer_id', selectedReportCustomer);
+                    } else if (selectedReport.category === 'Clientes') {
+                        query = query.eq('id', selectedReportCustomer);
+                    }
+                }
+                if (reportHasFilter(selectedReport.id, 'category') && selectedReportCategory !== 'Todas') {
+                    query = query.eq(selectedReport.category === 'Vendas' || selectedReport.category === 'Estoque' ? 'products.category' : 'category', selectedReportCategory);
+                }
+                if (reportHasFilter(selectedReport.id, 'machine') && selectedReportMachine !== 'Todas') {
+                    query = query.ilike('description', `%${selectedReportMachine}%`);
+                }
+                if (reportHasFilter(selectedReport.id, 'size') && selectedReportSize !== 'Todos') {
+                    query = query.eq(selectedReport.category === 'Vendas' ? 'products.size' : 'size', selectedReportSize);
+                }
+            }
 
             const { data, error } = await query.limit(2000);
             if (error) throw error;
@@ -385,6 +472,59 @@ export default function ReportsPage() {
                                         className="w-full p-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:outline-none text-neutral-900"
                                     />
                                 </div>
+
+                                {selectedReport && (
+                                    <>
+                                        {reportHasFilter(selectedReport.id, 'customer') && (
+                                            <div>
+                                                <label className="block text-sm font-medium text-neutral-700 mb-1">Cliente</label>
+                                                <Select
+                                                    options={[{ id: 'Todos', name: 'Todos os Clientes' }, ...reportCustomers]}
+                                                    value={selectedReportCustomer}
+                                                    valueType="id"
+                                                    onChange={(val) => setSelectedReportCustomer(val as string)}
+                                                    placeholder="Selecione o cliente"
+                                                />
+                                            </div>
+                                        )}
+                                        {reportHasFilter(selectedReport.id, 'category') && (
+                                            <div>
+                                                <label className="block text-sm font-medium text-neutral-700 mb-1">Categoria</label>
+                                                <Select
+                                                    options={[{ id: 'Todas', name: 'Todas as Categorias' }, ...reportCategories.map(c => ({ id: c, name: c }))]}
+                                                    value={selectedReportCategory}
+                                                    valueType="id"
+                                                    onChange={(val) => setSelectedReportCategory(val as string)}
+                                                    placeholder="Selecione a categoria"
+                                                />
+                                            </div>
+                                        )}
+                                        {reportHasFilter(selectedReport.id, 'machine') && (
+                                            <div>
+                                                <label className="block text-sm font-medium text-neutral-700 mb-1">Máquina</label>
+                                                <Select
+                                                    options={[{ id: 'Todas', name: 'Todas as Máquinas' }, ...reportMachines.map(m => ({ id: m, name: m }))]}
+                                                    value={selectedReportMachine}
+                                                    valueType="id"
+                                                    onChange={(val) => setSelectedReportMachine(val as string)}
+                                                    placeholder="Selecione a máquina"
+                                                />
+                                            </div>
+                                        )}
+                                        {reportHasFilter(selectedReport.id, 'size') && (
+                                            <div>
+                                                <label className="block text-sm font-medium text-neutral-700 mb-1">Tamanho</label>
+                                                <Select
+                                                    options={[{ id: 'Todos', name: 'Todos os Tamanhos' }, ...reportSizes.map(s => ({ id: s, name: s }))]}
+                                                    value={selectedReportSize}
+                                                    valueType="id"
+                                                    onChange={(val) => setSelectedReportSize(val as string)}
+                                                    placeholder="Selecione o tamanho"
+                                                />
+                                            </div>
+                                        )}
+                                    </>
+                                )}
                                 <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 mt-4">
                                     <p className="text-xs text-blue-800">
                                         Os dados brutos serão exportados em formato <strong>CSV</strong>. Você pode abri-los no Excel ou Google Sheets para aplicar filtros avançados, criar gráficos e somar colunas de acordo com sua necessidade.

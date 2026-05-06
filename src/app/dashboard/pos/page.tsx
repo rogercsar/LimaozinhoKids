@@ -64,6 +64,12 @@ export default function POSPage() {
     const [saleSource, setSaleSource] = useState('loja'); // 'loja' or malinha item ID
     const [dbCustomers, setDbCustomers] = useState<any[]>([]);
     const [userProfile, setUserProfile] = useState<any>(null);
+    const [operationMode, setOperationMode] = useState<'venda' | 'troca'>('venda');
+    const [returnedItem, setReturnedItem] = useState<any>(null);
+    const [customerHistory, setCustomerHistory] = useState<any[]>([]);
+    const [historyLoading, setHistoryLoading] = useState(false);
+    const [exchangeSearchTerm, setExchangeSearchTerm] = useState('');
+    const searchInputRef = { current: null as HTMLInputElement | null };
 
     useEffect(() => {
         const fetchData = async () => {
@@ -78,12 +84,11 @@ export default function POSPage() {
                     if (profileData) setUserProfile(profileData);
                 }
 
-                // Fetch Products
+                // Fetch Products (All products for exchange, filter for sale)
                 const { data: productsData, error: productsError } = await supabase
                     .from('products')
                     .select('*, categories(name), colors(name), sizes(name)')
-                    .gt('quantity', 0);
-
+                    .order('name');
                 
                 if (productsError) throw productsError;
                 if (productsData) setProducts(productsData);
@@ -111,6 +116,10 @@ export default function POSPage() {
     }, [user]);
 
     const addToCart = (product: Product) => {
+        if (operationMode === 'troca' && !returnedItem) {
+            setReturnedItem({ ...product, quantity: 1 });
+            return;
+        }
         setCart(prev => [
             ...prev,
             { ...product, quantity: 1, cart_id: Date.now().toString() + Math.random().toString(), isMimo: false }
@@ -136,13 +145,38 @@ export default function POSPage() {
     };
 
     const itemsTotal = cart.reduce((acc: number, item: any) => acc + (item.isMimo ? 0 : item.sale_price * item.quantity), 0);
+    const returnedTotal = returnedItem ? returnedItem.sale_price * (returnedItem.quantity || 1) : 0;
 
-    const total = itemsTotal + deliveryFee;
+    const total = Math.max(0, itemsTotal + deliveryFee - returnedTotal);
 
-    const filteredProducts = products.filter(p =>
-        p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.barcode?.includes(searchTerm)
-    );
+    const getSearchableText = (p: Product) => {
+        const getRelatedText = (field: any) => {
+            if (!field) return '';
+            if (Array.isArray(field)) return field.map(f => f.name || '').join(' ');
+            return field.name || '';
+        };
+
+        return [
+            p.name,
+            p.barcode,
+            p.category,
+            getRelatedText(p.categories),
+            p.color,
+            getRelatedText(p.colors),
+            p.size,
+            getRelatedText(p.sizes)
+        ].filter(Boolean).join(' ').toLowerCase();
+    };
+
+    const filteredProducts = products.filter(p => {
+        // Only show items in stock for sale
+        if (p.quantity <= 0) return false;
+
+        if (!searchTerm) return true;
+        const searchWords = searchTerm.toLowerCase().split(/\s+/).filter(w => w.length > 0);
+        const searchableText = getSearchableText(p);
+        return searchWords.every(word => searchableText.includes(word));
+    });
 
     const handleDeliveryMethodChange = (method: string) => {
         setDeliveryMethod(method);
@@ -200,6 +234,58 @@ export default function POSPage() {
 
 
 
+    // Fetch Customer History when mode is 'troca' or customer changes
+    useEffect(() => {
+        const fetchHistory = async () => {
+            if (operationMode !== 'troca' || selectedCustomer === 'Venda Balcão') {
+                setCustomerHistory([]);
+                return;
+            }
+
+            setHistoryLoading(true);
+            try {
+                const customerId = dbCustomers.find(c => c.name === selectedCustomer)?.id;
+                if (!customerId) return;
+
+                const { data, error } = await supabase
+                    .from('sales')
+                    .select(`
+                        id, 
+                        created_at, 
+                        sale_items (
+                            id, 
+                            quantity, 
+                            unit_price, 
+                            products (id, name, barcode, image_url, color, size)
+                        )
+                    `)
+                    .eq('customer_id', customerId)
+                    .order('created_at', { ascending: false })
+                    .limit(5);
+
+                if (error) throw error;
+                
+                // Flatten items
+                const historyItems = data?.flatMap(sale => 
+                    sale.sale_items.map((item: any) => ({
+                        ...item.products,
+                        sale_price: item.unit_price,
+                        sale_id: sale.id,
+                        sale_date: sale.created_at
+                    }))
+                ) || [];
+
+                setCustomerHistory(historyItems);
+            } catch (error) {
+                console.error('POS: Error fetching history:', error);
+            } finally {
+                setHistoryLoading(false);
+            }
+        };
+
+        fetchHistory();
+    }, [operationMode, selectedCustomer, dbCustomers]);
+
     const handleDeliverySubmit = (data: DeliveryFormData, addToTotal: boolean) => {
         setDeliveryDetails(data);
         if (addToTotal) {
@@ -249,7 +335,7 @@ export default function POSPage() {
 
             if (itemsError) throw itemsError;
 
-            // 2.1 Update Inventory (Decrement Stock)
+            // 2.1 Update Inventory (Decrement Stock for new items, Increment for returned)
             const stockUpdates = cart.map(async (item) => {
                 const { data: currentProduct, error: fetchError } = await supabase
                     .from('products')
@@ -274,6 +360,25 @@ export default function POSPage() {
                     }
                 }
             });
+
+            // Increment stock for returned item
+            if (operationMode === 'troca' && returnedItem) {
+                const exchangeUpdate = async () => {
+                    const { data: currentProduct } = await supabase
+                        .from('products')
+                        .select('quantity')
+                        .eq('id', returnedItem.id)
+                        .single();
+                    
+                    if (currentProduct) {
+                        await supabase
+                            .from('products')
+                            .update({ quantity: currentProduct.quantity + (returnedItem.quantity || 1) })
+                            .eq('id', returnedItem.id);
+                    }
+                };
+                stockUpdates.push(exchangeUpdate());
+            }
 
             await Promise.all(stockUpdates);
 
@@ -306,8 +411,12 @@ export default function POSPage() {
                 ? `${paymentMethod} - ${selectedMachine}` 
                 : paymentMethod;
 
+            const transactionDescription = operationMode === 'troca' 
+                ? `Troca: ${returnedItem?.name} por itens novos. Origem: ${saleSource === 'loja' ? 'balcão' : saleSource}`
+                : `Venda ${saleSource === 'loja' ? 'balcão' : 'origem: ' + saleSource}`;
+
             await addTransaction({
-                description: `Venda ${saleSource === 'loja' ? 'balcão' : 'origem: ' + saleSource}`,
+                description: transactionDescription,
                 amount: total,
                 type: 'income',
                 category: 'Vendas',
@@ -338,6 +447,7 @@ export default function POSPage() {
                 date: sale.created_at,
                 items: [
                     ...cart.map(i => ({ name: `${i.name} ${i.isMimo ? '(MIMO)' : ''}`, quantity: i.quantity, price: i.isMimo ? 0 : i.sale_price })),
+                    ...(returnedItem ? [{ name: `DEVOLUÇÃO: ${returnedItem.name}`, quantity: 1, price: -returnedItem.sale_price }] : []),
                     ...(deliveryFee > 0 ? [{ name: 'Taxa de Entrega', quantity: 1, price: deliveryFee }] : [])
                 ],
                 total: total,
@@ -359,6 +469,8 @@ export default function POSPage() {
             setDeliveryDetails(null);
             setDeliveryFee(0);
             setSaleSource('loja');
+            setOperationMode('venda');
+            setReturnedItem(null);
 
             // Refresh products to show updated stock
             const { data: updatedProducts } = await supabase.from('products').select('*, categories(name), colors(name), sizes(name)').gt('quantity', 0);
@@ -435,16 +547,158 @@ export default function POSPage() {
                     />
                 </div>
 
-                <div className="relative">
-                    <Search className="absolute left-3 top-3 text-neutral-500" size={20} />
-                    <input
-                        type="text"
-                        placeholder="Buscar produto ou código de barras..."
-                        className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-900 text-neutral-900 placeholder:text-neutral-500"
-                        value={searchTerm}
-                        onChange={e => setSearchTerm(e.target.value)}
-                    />
+                <div className="flex flex-col gap-4">
+                    <div className="flex p-1 bg-neutral-100 rounded-lg">
+                        <button
+                            onClick={() => setOperationMode('venda')}
+                            className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${operationMode === 'venda' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-500 hover:text-neutral-700'}`}
+                        >
+                            Nova Venda
+                        </button>
+                        <button
+                            onClick={() => setOperationMode('troca')}
+                            className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${operationMode === 'troca' ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-500 hover:text-neutral-700'}`}
+                        >
+                            Troca de Produto
+                        </button>
+                    </div>
+
+                    <div className="relative">
+                        <Search className="absolute left-3 top-3 text-neutral-500" size={20} />
+                        <input
+                            ref={(el) => { searchInputRef.current = el; }}
+                            type="text"
+                            placeholder="Buscar novo produto (Nome, Cor, Tam, Categoria)..."
+                            className="w-full pl-10 pr-4 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-900 text-neutral-900 placeholder:text-neutral-500"
+                            value={searchTerm}
+                            onChange={e => setSearchTerm(e.target.value)}
+                        />
+                    </div>
                 </div>
+
+                {operationMode === 'troca' && (
+                    <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl space-y-3">
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-sm font-bold text-amber-900 flex items-center gap-2">
+                                <Tag size={16} />
+                                1. Item para Devolução (Troca)
+                            </h3>
+                            {returnedItem && (
+                                <button onClick={() => setReturnedItem(null)} className="text-xs text-amber-700 hover:underline">Remover</button>
+                            )}
+                        </div>
+
+                        {!returnedItem ? (
+                            <div className="space-y-3">
+                                {selectedCustomer !== 'Venda Balcão' ? (
+                                    <div className="space-y-2">
+                                        <p className="text-[10px] font-bold text-amber-700 uppercase">Escolha do Histórico de Compras</p>
+                                        {historyLoading ? (
+                                            <div className="text-center py-4 text-amber-600 text-xs">Carregando histórico...</div>
+                                        ) : customerHistory.length > 0 ? (
+                                            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                                                {customerHistory.map((item, idx) => (
+                                                    <button
+                                                        key={`${item.id}-${idx}`}
+                                                        onClick={() => {
+                                                            setReturnedItem({ ...item, quantity: 1 });
+                                                            setTimeout(() => searchInputRef.current?.focus(), 100);
+                                                        }}
+                                                        className="flex-shrink-0 w-28 bg-white border border-amber-200 p-2 rounded-lg hover:border-amber-400 transition-colors text-left"
+                                                    >
+                                                        <div className="h-16 w-full bg-neutral-100 rounded mb-1 overflow-hidden">
+                                                            {item.image_url ? (
+                                                                <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />
+                                                            ) : (
+                                                                <div className="w-full h-full flex items-center justify-center text-[8px] text-neutral-400">SEM FOTO</div>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-[10px] font-medium line-clamp-1 text-neutral-900">{item.name}</p>
+                                                        <p className="text-[10px] font-bold text-neutral-900">R$ {item.sale_price}</p>
+                                                        <p className="text-[8px] text-neutral-400">Em: {new Date(item.sale_date).toLocaleDateString()}</p>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-xs text-amber-600">Nenhuma compra recente encontrada.</p>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2">
+                                        <p className="text-[10px] font-bold text-amber-700 uppercase">Pesquisar Produto Devolvido</p>
+                                        <div className="relative">
+                                            <Search className="absolute left-2 top-2 text-amber-500" size={14} />
+                                            <input
+                                                type="text"
+                                                placeholder="Nome, cor, tamanho..."
+                                                className="w-full pl-8 pr-4 py-1.5 text-xs border border-amber-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500 bg-white"
+                                                value={exchangeSearchTerm}
+                                                onChange={e => setExchangeSearchTerm(e.target.value)}
+                                            />
+                                        </div>
+                                        {exchangeSearchTerm && (
+                                            <div className="max-h-48 overflow-y-auto space-y-1 bg-white border border-amber-100 rounded-lg p-1 shadow-sm">
+                                                {products.filter(p => {
+                                                    const searchWords = exchangeSearchTerm.toLowerCase().split(/\s+/).filter(w => w.length > 0);
+                                                    const searchableText = getSearchableText(p);
+                                                    return searchWords.every(word => searchableText.includes(word));
+                                                }).slice(0, 10).map(product => (
+                                                    <button
+                                                        key={product.id}
+                                                        onClick={() => { 
+                                                            setReturnedItem({ ...product, quantity: 1 }); 
+                                                            setExchangeSearchTerm(''); 
+                                                            setTimeout(() => searchInputRef.current?.focus(), 100);
+                                                        }}
+                                                        className="w-full text-left p-2 hover:bg-amber-50 rounded flex justify-between items-center gap-2"
+                                                    >
+                                                        <div className="flex-1">
+                                                            <p className="text-xs font-bold">{product.name}</p>
+                                                            <p className="text-[10px] text-neutral-500">
+                                                                {product.colors?.name || product.color} | {product.sizes?.name || product.size}
+                                                            </p>
+                                                        </div>
+                                                        <span className="text-xs font-bold whitespace-nowrap">R$ {product.sale_price}</span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="bg-white p-3 rounded-lg border border-amber-300 flex justify-between items-center">
+                                <div className="flex items-center gap-3">
+                                    <div className="h-10 w-10 bg-neutral-100 rounded overflow-hidden">
+                                        {returnedItem.image_url && <img src={returnedItem.image_url} alt={returnedItem.name} className="w-full h-full object-cover" />}
+                                    </div>
+                                    <div>
+                                        <p className="text-xs font-bold text-neutral-900">{returnedItem.name}</p>
+                                        <p className="text-[10px] text-neutral-500">
+                                            {returnedItem.colors?.name || returnedItem.color} | {returnedItem.sizes?.name || returnedItem.size}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <p className="text-xs font-black text-amber-600">- R$ {returnedItem.sale_price}</p>
+                                </div>
+                            </div>
+                        )}
+                        
+                        <div className="pt-2 border-t border-amber-200">
+                            <button 
+                                onClick={() => searchInputRef.current?.focus()}
+                                className="w-full text-left group"
+                            >
+                                <h3 className="text-sm font-bold text-amber-900 flex items-center gap-2 group-hover:text-amber-700 transition-colors">
+                                    <Plus size={16} className="text-amber-500 animate-pulse" />
+                                    2. Selecione o Novo Produto abaixo:
+                                </h3>
+                                <p className="text-[10px] text-amber-600 ml-6">Clique aqui para buscar ou escolha no catálogo abaixo</p>
+                            </button>
+                        </div>
+                    </div>
+                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto">
                     {filteredProducts.map(product => (
@@ -617,6 +871,23 @@ export default function POSPage() {
                             </div>
                         </div>
                     ))}
+
+                    {/* Show Returned Item in Cart */}
+                    {operationMode === 'troca' && returnedItem && (
+                        <div className="flex flex-col gap-2 bg-amber-50 border border-amber-200 p-2 rounded shadow-sm">
+                            <div className="flex justify-between items-start">
+                                <div className="flex-1 min-w-0 pr-2">
+                                    <p className="text-xs font-bold text-amber-800 uppercase tracking-tighter mb-1">Peça Devolvida</p>
+                                    <p className="text-sm font-medium text-neutral-900 line-clamp-2">{returnedItem.name}</p>
+                                    <p className="text-xs font-bold text-amber-600">- R$ {returnedItem.sale_price} (Troca)</p>
+                                </div>
+                                <button onClick={() => setReturnedItem(null)} className="p-1 text-amber-700 hover:bg-amber-100 rounded">
+                                    <Trash2 size={16} />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
                     {deliveryFee > 0 && (
                         <div className="flex justify-between items-center bg-blue-50 p-2 rounded border border-blue-100">
                             <div className="flex items-center gap-2">
@@ -626,16 +897,30 @@ export default function POSPage() {
                             <span className="text-sm font-bold text-blue-900">R$ {deliveryFee.toFixed(2)}</span>
                         </div>
                     )}
-                        {cart.length === 0 && (
-                            <div className="text-center text-neutral-500 py-10 font-medium">Carrinho vazio</div>
-                        )}
+                    {cart.length === 0 && !returnedItem && (
+                        <div className="text-center text-neutral-500 py-10 font-medium">Carrinho vazio</div>
+                    )}
                     </div>
                 </div>
 
                 <div className="p-4 bg-neutral-50 border-t border-neutral-200 space-y-4 shrink-0">
-                    <div className="flex justify-between items-center text-lg font-bold text-neutral-900">
-                        <span>Total ({cart.reduce((acc: number, item: any) => acc + item.quantity, 0)} itens)</span>
-                        <span>R$ {total.toFixed(2)}</span>
+                    <div className="space-y-1">
+                        {operationMode === 'troca' && returnedItem && (
+                            <div className="flex justify-between items-center text-xs text-neutral-500">
+                                <span>Subtotal Novos Itens</span>
+                                <span>R$ {itemsTotal.toFixed(2)}</span>
+                            </div>
+                        )}
+                        {operationMode === 'troca' && returnedItem && (
+                            <div className="flex justify-between items-center text-xs text-amber-600 font-bold">
+                                <span>(-) Vale Troca</span>
+                                <span>- R$ {returnedTotal.toFixed(2)}</span>
+                            </div>
+                        )}
+                        <div className="flex justify-between items-center text-lg font-bold text-neutral-900 pt-1">
+                            <span>{operationMode === 'troca' ? 'Diferença a Pagar' : `Total (${cart.reduce((acc: number, item: any) => acc + item.quantity, 0)} itens)`}</span>
+                            <span>R$ {total.toFixed(2)}</span>
+                        </div>
                     </div>
 
                     <button
