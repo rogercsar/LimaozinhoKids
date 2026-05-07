@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Plus, Edit, Trash2, ExternalLink, Image as ImageIcon, ShoppingBag, Link as LinkIcon, Calendar } from 'lucide-react';
+import { Plus, Edit, Trash2, ExternalLink, Image as ImageIcon, ShoppingBag, Link as LinkIcon, Calendar, Check, Copy } from 'lucide-react';
 import Link from 'next/link';
 
 export default function CatalogsPage() {
@@ -51,6 +51,14 @@ export default function CatalogsPage() {
             month: 'short',
             year: 'numeric'
         });
+    };
+
+    const [copiedId, setCopiedId] = useState<string | null>(null);
+    const copyToClipboard = (slug: string, id: string) => {
+        const url = `${window.location.origin}/c/${slug}`;
+        navigator.clipboard.writeText(url);
+        setCopiedId(id);
+        setTimeout(() => setCopiedId(null), 2000);
     };
 
     return (
@@ -155,19 +163,42 @@ export default function CatalogsPage() {
                                 <p className="text-sm text-neutral-500 line-clamp-2 mb-6 flex-1 leading-relaxed">
                                     {catalog.description || 'Nenhuma descrição informada para esta vitrine.'}
                                 </p>
-                                <div className="flex items-center justify-between pt-4 border-t border-neutral-50">
-                                    <Link 
-                                        href={`/dashboard/catalogs/${catalog.id}`}
-                                        className="text-xs font-black uppercase tracking-widest text-neutral-400 hover:text-neutral-900 transition-colors"
-                                    >
-                                        Configurações
-                                    </Link>
+                                <div className="flex items-center justify-between pt-6 border-t border-neutral-50 gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <Link 
+                                            href={`/dashboard/catalogs/${catalog.id}`}
+                                            className="p-2.5 bg-neutral-50 text-neutral-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all"
+                                            title="Editar"
+                                        >
+                                            <Edit size={18} />
+                                        </Link>
+                                        <button 
+                                            onClick={() => copyToClipboard(catalog.slug, catalog.id)}
+                                            className={`p-2.5 rounded-xl transition-all flex items-center gap-2 ${
+                                                copiedId === catalog.id 
+                                                ? 'bg-green-500 text-white shadow-lg shadow-green-100' 
+                                                : 'bg-neutral-50 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100'
+                                            }`}
+                                            title="Copiar Link"
+                                        >
+                                            {copiedId === catalog.id ? <Check size={18} /> : <Copy size={18} />}
+                                            {copiedId === catalog.id && <span className="text-[10px] font-black uppercase">Copiado!</span>}
+                                        </button>
+                                        <button 
+                                            onClick={() => handleDelete(catalog.id)}
+                                            className="p-2.5 bg-neutral-50 text-neutral-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
+                                            title="Excluir"
+                                        >
+                                            <Trash2 size={18} />
+                                        </button>
+                                    </div>
                                     <Link 
                                         href={`/c/${catalog.slug}`}
                                         target="_blank"
-                                        className="text-xs font-black uppercase tracking-widest text-pink-800 hover:underline"
+                                        className="flex items-center gap-1.5 px-4 py-2.5 bg-neutral-900 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-black transition-all shadow-lg shadow-neutral-200"
                                     >
-                                        Acessar Vitrine
+                                        Acessar
+                                        <ExternalLink size={14} />
                                     </Link>
                                 </div>
                             </div>

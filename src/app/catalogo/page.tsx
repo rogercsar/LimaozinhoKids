@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useCart } from '@/components/providers/CartProvider';
 import Link from 'next/link';
-import { Search, ShoppingBag, Tag, Sparkles, X, Instagram, ArrowRight, Filter } from 'lucide-react';
+import { Search, ShoppingBag, Tag, Sparkles, X, Instagram, ArrowRight, Filter, Star, Trash2 } from 'lucide-react';
 import FloatingWhatsApp from '@/components/catalogo/FloatingWhatsApp';
 import { sendZApiMessage } from '@/lib/zapi';
 
@@ -18,6 +18,7 @@ export default function CatalogPage() {
     const [isScrolled, setIsScrolled] = useState(false);
     const [theme, setTheme] = useState<any>(null);
     const [currentPage, setCurrentPage] = useState(1);
+    const [currentSlide, setCurrentSlide] = useState(0);
     const itemsPerPage = 12;
 
     useEffect(() => {
@@ -26,13 +27,27 @@ export default function CatalogPage() {
             const { data } = await supabase
                 .from('company_themes')
                 .select('*')
-                .eq('id', '00000000-0000-0000-0000-000000000001')
                 .single();
-            if (data && isMounted) setTheme(data);
+            if (data && isMounted) {
+                setTheme({
+                    ...data,
+                    banner_images: data.banner_images || []
+                });
+            }
         };
         fetchTheme();
         return () => { isMounted = false; };
     }, []);
+
+    // Slideshow logic
+    useEffect(() => {
+        if (theme?.banner_images && theme.banner_images.length > 1) {
+            const timer = setInterval(() => {
+                setCurrentSlide((prev) => (prev + 1) % theme.banner_images.length);
+            }, 5000);
+            return () => clearInterval(timer);
+        }
+    }, [theme]);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -76,7 +91,6 @@ export default function CatalogPage() {
         const searchWords = searchTerm.toLowerCase().split(/\s+/).filter(w => w.length > 0);
         if (searchWords.length === 0) return selectedCategory === 'Todos' || (p.categories?.name || p.category) === selectedCategory;
 
-        // Helper to get text from related fields (handles both object and array)
         const getRelatedText = (field: any) => {
             if (!field) return '';
             if (Array.isArray(field)) return field.map(f => f.name || '').join(' ');
@@ -96,19 +110,17 @@ export default function CatalogPage() {
         ].filter(Boolean).join(' ').toLowerCase();
 
         const matchesSearch = searchWords.every(word => searchableText.includes(word));
-
         const currentCat = p.categories?.name || p.category;
         const matchesCategory = selectedCategory === 'Todos' || currentCat === selectedCategory;
         
         return matchesSearch && matchesCategory;
     });
 
-    // Pagination logic
     const totalPages = Math.ceil(filtered.length / itemsPerPage);
     const paginatedProducts = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
     useEffect(() => {
-        setCurrentPage(1); // Reset to page 1 when filters change
+        setCurrentPage(1);
     }, [searchTerm, selectedCategory]);
 
     const handleAddToCart = (product: any) => {
@@ -117,27 +129,36 @@ export default function CatalogPage() {
         setTimeout(() => setAddedId(null), 1500);
     };
 
+    const banners = theme?.banner_images?.length > 0 
+        ? theme.banner_images 
+        : (theme?.banner_url ? [theme.banner_url] : []);
+
     return (
         <div className="min-h-screen pb-24" style={{ 
             fontFamily: theme?.font_family ? `'${theme.font_family}', sans-serif` : "'Outfit', sans-serif",
             backgroundColor: theme?.background_color || '#fafafa'
         }}>
             
-            {/* Immersive Hero Section */}
+            {/* Immersive Hero Section with Slideshow */}
             <section className="relative pt-8 pb-24 px-4 overflow-hidden min-h-[500px] flex flex-col items-center justify-center" style={{ 
                 background: `linear-gradient(135deg, ${theme?.primary_color || '#4a152b'} 0%, ${theme?.secondary_color || '#701c42'} 100%)` 
             }}>
-                {/* Blurred Background Image */}
-                {theme?.banner_url && (
-                    <div className="absolute inset-0 z-0 pointer-events-none">
-                        <img 
-                            src={theme.banner_url} 
-                            alt="" 
-                            className="w-full h-full object-cover blur-[2px] scale-105 opacity-60"
-                        />
-                        <div className="absolute inset-0 bg-black/60" />
-                    </div>
-                )}
+                {/* Slideshow Background */}
+                <div className="absolute inset-0 z-0 pointer-events-none">
+                    {banners.map((img: string, index: number) => (
+                        <div 
+                            key={index}
+                            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === currentSlide ? 'opacity-60' : 'opacity-0'}`}
+                        >
+                            <img 
+                                src={img} 
+                                alt="" 
+                                className="w-full h-full object-cover blur-[1px] scale-105"
+                            />
+                        </div>
+                    ))}
+                    <div className="absolute inset-0 bg-black/60" />
+                </div>
 
                 {/* Top Integrated Bar */}
                 <div className="absolute top-0 left-0 right-0 z-20">
@@ -176,18 +197,12 @@ export default function CatalogPage() {
                     </div>
                 </div>
 
-                {/* Decorative Blobs */}
-                <div className="absolute top-0 left-0 w-full h-full opacity-20 pointer-events-none">
-                    <div className="absolute top-[-10%] right-[-10%] w-[60%] h-[60%] bg-white rounded-full blur-[120px]" />
-                    <div className="absolute bottom-[-10%] left-[-10%] w-[60%] h-[60%] bg-pink-300 rounded-full blur-[120px]" />
-                </div>
-
                 {/* Hero Content */}
                 <div className="max-w-2xl mx-auto text-center relative z-10 mt-16">
-                    <h1 className="text-4xl md:text-6xl font-black text-white mb-6 leading-tight tracking-tight">
+                    <h1 className="text-4xl md:text-6xl font-black text-white mb-6 leading-tight tracking-tight drop-shadow-lg">
                         Elegância em cada <span style={{ color: theme?.secondary_color === '#FFDF00' ? '#FFDF00' : '#f9a8d4' }}>detalhe</span>.
                     </h1>
-                    <p className="text-white/80 text-lg md:text-xl mb-10 font-medium">
+                    <p className="text-white/80 text-lg md:text-xl mb-10 font-medium drop-shadow-md">
                         Descubra nossa coleção exclusiva de lingerie e acessórios que celebram sua beleza única.
                     </p>
 
@@ -210,6 +225,19 @@ export default function CatalogPage() {
                             )}
                         </div>
                     </div>
+                    
+                    {/* Slideshow Indicators */}
+                    {banners.length > 1 && (
+                        <div className="flex justify-center gap-2 mt-8">
+                            {banners.map((_: any, index: number) => (
+                                <button 
+                                    key={index}
+                                    onClick={() => setCurrentSlide(index)}
+                                    className={`h-1 rounded-full transition-all duration-300 ${index === currentSlide ? 'w-8 bg-white' : 'w-2 bg-white/30 hover:bg-white/50'}`}
+                                />
+                            ))}
+                        </div>
+                    )}
                 </div>
             </section>
 
@@ -266,7 +294,6 @@ export default function CatalogPage() {
                             key={product.id}
                             className="group bg-white rounded-[32px] border border-neutral-100 overflow-hidden hover:shadow-2xl hover:shadow-neutral-200 transition-all duration-500 flex flex-col h-full"
                         >
-                                {/* Image Wrapper */}
                                 <Link href={`/catalogo/${product.id}`} className="relative aspect-[4/5] overflow-hidden bg-neutral-50">
                                     {product.image_url ? (
                                         <img
@@ -281,7 +308,6 @@ export default function CatalogPage() {
                                         </div>
                                     )}
                                     
-                                    {/* Badges */}
                                     <div className="absolute top-3 left-3 flex flex-col gap-1">
                                         {(product.categories?.name || product.category) && (
                                             <span className="bg-white/90 backdrop-blur px-2 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest text-neutral-900 shadow-sm">
@@ -299,7 +325,6 @@ export default function CatalogPage() {
                                     )}
                                 </Link>
 
-                                {/* Info */}
                                 <div className="p-4 flex flex-col flex-1">
                                     <h3 className="text-sm font-bold text-neutral-900 line-clamp-1 mb-3 group-hover:text-pink-900 transition-colors">
                                         {product.name}
@@ -353,7 +378,7 @@ export default function CatalogPage() {
                 )}
             </main>
 
-            {/* Improved Cart Drawer */}
+            {/* Cart Drawer */}
             {cartOpen && (
                 <>
                     <div className="fixed inset-0 bg-neutral-900/60 backdrop-blur-sm z-[60]" onClick={() => setCartOpen(false)} />
@@ -376,12 +401,6 @@ export default function CatalogPage() {
                                     </div>
                                     <h3 className="text-xl font-bold text-neutral-800">Sacola vazia</h3>
                                     <p className="text-neutral-400 mt-2 text-sm">Explore nossa coleção e encontre algo especial para você!</p>
-                                    <button 
-                                        onClick={() => setCartOpen(false)}
-                                        className="mt-8 px-8 py-3 bg-neutral-900 text-white rounded-2xl font-bold text-sm"
-                                    >
-                                        Começar a Comprar
-                                    </button>
                                 </div>
                             ) : (
                                 cart.map((item: any) => (
@@ -397,11 +416,6 @@ export default function CatalogPage() {
                                         </div>
                                         <div className="flex-1 min-w-0 pr-6">
                                             <p className="font-bold text-neutral-900 text-sm truncate">{item.name}</p>
-                                            <div className="flex items-center gap-2 mt-1">
-                                                <span className="text-[10px] text-neutral-400 font-bold uppercase">{item.sizes?.name || item.size || 'UN'}</span>
-                                                <span className="text-[10px] text-neutral-300">|</span>
-                                                <span className="text-[10px] text-neutral-400 font-bold uppercase">{item.colors?.name || item.color || 'Padrão'}</span>
-                                            </div>
                                             <p className="text-base font-black mt-2" style={{ color: theme?.primary_color || '#701c42' }}>
                                                 R$ {Number(item.sale_price).toFixed(2)}
                                             </p>
@@ -425,7 +439,6 @@ export default function CatalogPage() {
                                 </div>
                                 <button
                                     onClick={() => {
-                                        // Agrupar itens iguais para a mensagem do WhatsApp
                                         const grouped = cart.reduce((acc: any, item: any) => {
                                             const key = `${item.id}-${item.sizes?.name || item.size}-${item.colors?.name || item.color}`;
                                             if (!acc[key]) {
@@ -442,10 +455,8 @@ export default function CatalogPage() {
                                         
                                         const text = `✨ *NOVO PEDIDO - RENDA CAFÉ* ✨%0A%0A${itemsList}%0A%0A━━━━━━━━━━━━━━%0A💵 *TOTAL: R$ ${cartTotal.toFixed(2)}*%0A━━━━━━━━━━━━━━%0A%0AOlá! Gostaria de verificar a disponibilidade destas peças! 😊`;
                                         
-                                        // Enviar notificação Z-API em background
                                         sendZApiMessage(text.replace(/%0A/g, '\n'));
                                         
-                                        // Abrir WhatsApp para o cliente
                                         const finalRecipient = theme?.zapi_recipient || '5565999086582';
                                         window.open(`https://wa.me/${finalRecipient.replace(/\D/g, '')}?text=${text}`, '_blank');
                                     }}
@@ -543,7 +554,6 @@ export default function CatalogPage() {
 
             <FloatingWhatsApp isVisible={!cartOpen} />
             
-            {/* CSS to hide scrollbars but keep functionality */}
             <style jsx global>{`
                 .no-scrollbar::-webkit-scrollbar {
                     display: none;
@@ -557,21 +567,3 @@ export default function CatalogPage() {
     );
 }
 
-function Trash2({ size, className }: { size: number, className?: string }) {
-    return (
-        <svg 
-            xmlns="http://www.w3.org/2000/svg" 
-            width={size} 
-            height={size} 
-            viewBox="0 0 24 24" 
-            fill="none" 
-            stroke="currentColor" 
-            strokeWidth="2" 
-            strokeLinecap="round" 
-            strokeLinejoin="round" 
-            className={className}
-        >
-            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>
-        </svg>
-    );
-}

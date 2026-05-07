@@ -6,8 +6,9 @@ import { ArrowLeft, Share2, ShoppingBag, CheckCircle2, ShoppingCart, Star, Insta
 import Link from 'next/link';
 import FloatingWhatsApp from '@/components/catalogo/FloatingWhatsApp';
 
-export default function ProductDetailsPage({ params }: { params: Promise<{ id: string }> }) {
+export default function ProductDetailsPage({ params, searchParams }: { params: Promise<{ id: string }>, searchParams: Promise<{ c?: string }> }) {
     const { id } = React.use(params);
+    const { c: catalogSlug } = React.use(searchParams);
     const [product, setProduct] = useState<any>(null);
     const [mainImage, setMainImage] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
@@ -15,6 +16,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
     const [cartOpen, setCartOpen] = useState(false);
     const { addToCart, cart, cartTotal, removeFromCart } = useCart();
     const [theme, setTheme] = useState<any>(null);
+    const [catalog, setCatalog] = useState<any>(null);
 
     useEffect(() => {
         const fetchTheme = async () => {
@@ -25,8 +27,35 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                 .single();
             if (data) setTheme(data);
         };
+
+        const fetchCatalogDesign = async () => {
+            if (catalogSlug) {
+                const { data } = await supabase
+                    .from('custom_catalogs')
+                    .select('*')
+                    .eq('slug', catalogSlug)
+                    .single();
+                if (data) setCatalog(data);
+            }
+        };
+
         fetchTheme();
-    }, []);
+        fetchCatalogDesign();
+    }, [catalogSlug]);
+
+    // Dynamic Font Loading
+    useEffect(() => {
+        const font = catalog?.font_family || theme?.font_family;
+        if (font && font !== 'Outfit' && font !== 'Inter') {
+            const link = document.createElement('link');
+            link.href = `https://fonts.googleapis.com/css2?family=${font.replace(/\s+/g, '+')}:wght@400;500;600;700;800;900&display=swap`;
+            link.rel = 'stylesheet';
+            document.head.appendChild(link);
+            return () => {
+                document.head.removeChild(link);
+            };
+        }
+    }, [catalog, theme]);
 
     useEffect(() => {
         const fetchProduct = async () => {
@@ -75,14 +104,21 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
         </div>
     );
 
+    const activeDesign = {
+        primaryColor: catalog?.primary_color || theme?.primary_color || '#4a152b',
+        secondaryColor: catalog?.secondary_color || theme?.secondary_color || '#f9a8d4',
+        fontFamily: catalog?.font_family || theme?.font_family || 'Outfit',
+        backgroundColor: catalog?.background_color || theme?.background_color || '#ffffff'
+    };
+
     return (
         <div className="min-h-screen pb-32" style={{ 
-            fontFamily: theme?.font_family ? `'${theme.font_family}', sans-serif` : "'Outfit', sans-serif",
-            backgroundColor: theme?.background_color || '#ffffff'
+            fontFamily: `'${activeDesign.fontFamily}', sans-serif`,
+            backgroundColor: activeDesign.backgroundColor
         }}>
             {/* Immersive Top Bar */}
             <div className="relative h-48 overflow-hidden flex items-center justify-center" style={{ 
-                background: `linear-gradient(135deg, ${theme?.primary_color || '#4a152b'} 0%, ${theme?.secondary_color || '#701c42'} 100%)` 
+                background: `linear-gradient(135deg, ${activeDesign.primaryColor} 0%, ${activeDesign.secondaryColor} 100%)` 
             }}>
                 {/* Blurred Background Image */}
                 {theme?.banner_url && (
@@ -101,14 +137,14 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                     <div className="max-w-5xl mx-auto px-6 py-8 flex items-center justify-between">
                         <div className="flex items-center gap-4">
                             <Link 
-                                href="/catalogo" 
+                                href={catalogSlug ? `/c/${catalogSlug}` : "/catalogo"} 
                                 className="p-2.5 rounded-full bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all border border-white/10"
                             >
                                 <ArrowLeft size={22} />
                             </Link>
                             
                             {theme?.logo_url && (
-                                <Link href="/catalogo" className="w-10 h-10 bg-white rounded-xl p-1 shadow-lg transition-transform hover:scale-110">
+                                <Link href={catalogSlug ? `/c/${catalogSlug}` : "/catalogo"} className="w-10 h-10 bg-white rounded-xl p-1 shadow-lg transition-transform hover:scale-110">
                                     <img src={theme.logo_url} alt="Logo" className="w-full h-full object-contain" />
                                 </Link>
                             )}
@@ -180,7 +216,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                                             className={`relative w-20 aspect-square rounded-xl overflow-hidden shrink-0 border-2 transition-all ${
                                                 mainImage === imgUrl ? 'scale-95 shadow-lg' : 'border-transparent opacity-60'
                                             }`}
-                                            style={{ borderColor: mainImage === imgUrl ? (theme?.primary_color || '#4a152b') : 'transparent' }}
+                                            style={{ borderColor: mainImage === imgUrl ? activeDesign.primaryColor : 'transparent' }}
                                         >
                                             <img src={imgUrl} alt="Thumbnail" className="w-full h-full object-cover" />
                                         </button>
@@ -201,7 +237,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                         </h1>
 
                         <div className="flex items-baseline gap-4 mb-8">
-                            <span className="text-4xl font-black" style={{ color: theme?.primary_color || '#831843' }}>
+                            <span className="text-4xl font-black" style={{ color: activeDesign.primaryColor }}>
                                 R$ {Number(product.sale_price).toFixed(2)}
                             </span>
                             {product.quantity > 0 && product.quantity <= 3 && (
@@ -248,8 +284,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                                         : 'text-white hover:opacity-90 hover:shadow-2xl active:scale-95'
                                 }`}
                                 style={{ 
-                                    backgroundColor: added ? '#22c55e' : (product.quantity <= 0 ? '#f5f5f5' : (theme?.primary_color || '#171717')),
-                                    color: theme?.text_color || '#ffffff'
+                                    backgroundColor: added ? '#22c55e' : (product.quantity <= 0 ? '#f5f5f5' : activeDesign.primaryColor)
                                 }}
                             >
                                 <div className="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
@@ -283,8 +318,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                             : 'text-white shadow-2xl'
                     }`}
                     style={{ 
-                        backgroundColor: added ? '#22c55e' : (product.quantity <= 0 ? '#f5f5f5' : (theme?.primary_color || '#171717')),
-                        color: theme?.text_color || '#ffffff'
+                        backgroundColor: added ? '#22c55e' : (product.quantity <= 0 ? '#f5f5f5' : activeDesign.primaryColor)
                     }}
                 >
                     {added ? (
@@ -346,7 +380,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ id: s
                                                 <span className="text-[10px] text-neutral-300">|</span>
                                                 <span className="text-[10px] text-neutral-400 font-bold uppercase">{item.colors?.name || item.color || 'Padrão'}</span>
                                             </div>
-                                            <p className="text-base font-black mt-2" style={{ color: theme?.primary_color || '#701c42' }}>
+                                            <p className="text-base font-black mt-2" style={{ color: activeDesign.primaryColor }}>
                                                 R$ {Number(item.sale_price).toFixed(2)}
                                             </p>
                                         </div>

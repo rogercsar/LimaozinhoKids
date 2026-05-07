@@ -4,15 +4,17 @@ import { supabase } from '@/lib/supabase';
 import { useCart } from '@/components/providers/CartProvider';
 import { 
     Search, ShoppingBag, Star, X, Trash2, 
-    ChevronRight, ArrowRight 
+    ChevronRight, ArrowRight, Instagram, Filter
 } from 'lucide-react';
 import Link from 'next/link';
 import FloatingWhatsApp from '@/components/catalogo/FloatingWhatsApp';
+import { sendZApiMessage } from '@/lib/zapi';
 
 export default function CustomCatalogView({ params }: { params: Promise<{ slug: string }> }) {
     const { slug } = React.use(params);
     const [catalog, setCatalog] = useState<any>(null);
-    const [products, setProducts] = useState<any[]>([]);
+    const [allProducts, setAllProducts] = useState<any[]>([]); // Full list of products in the catalog
+    const [filteredProducts, setFilteredProducts] = useState<any[]>([]); // Filtered list based on search/category
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [cartOpen, setCartOpen] = useState(false);
@@ -20,7 +22,12 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
     const { addToCart, cart, removeFromCart, cartTotal } = useCart();
     const [theme, setTheme] = useState<any>(null);
     const [currentPage, setCurrentPage] = useState(1);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedCategory, setSelectedCategory] = useState('Todos');
     const itemsPerPage = 12;
+
+    // Slideshow state
+    const [currentSlide, setCurrentSlide] = useState(0);
 
     useEffect(() => {
         const fetchTheme = async () => {
@@ -63,7 +70,8 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                         const sortedProducts = [...productsData].sort((a, b) => {
                             return catalogData.product_ids.indexOf(a.id) - catalogData.product_ids.indexOf(b.id);
                         });
-                        setProducts(sortedProducts);
+                        setAllProducts(sortedProducts);
+                        setFilteredProducts(sortedProducts);
                     }
                 }
             } catch (err: any) {
@@ -76,6 +84,62 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
 
         fetchCatalogAndProducts();
     }, [slug]);
+
+    // Slideshow logic
+    useEffect(() => {
+        if (catalog?.banner_images && catalog.banner_images.length > 1) {
+            const timer = setInterval(() => {
+                setCurrentSlide((prev) => (prev + 1) % catalog.banner_images.length);
+            }, 5000); // Change every 5 seconds
+            return () => clearInterval(timer);
+        }
+    }, [catalog]);
+
+    // Handle filtering within the custom catalog
+    useEffect(() => {
+        const filtered = allProducts.filter(p => {
+            const searchWords = searchTerm.toLowerCase().split(/\s+/).filter(w => w.length > 0);
+            
+            // Category check
+            const currentCat = p.categories?.name || p.category;
+            const matchesCategory = selectedCategory === 'Todos' || currentCat === selectedCategory;
+
+            if (searchWords.length === 0) return matchesCategory;
+
+            const searchableText = [
+                p.name,
+                p.category,
+                p.categories?.name,
+                p.color,
+                p.colors?.name,
+                p.size,
+                p.sizes?.name,
+                p.description,
+                p.reference
+            ].filter(Boolean).join(' ').toLowerCase();
+
+            const matchesSearch = searchWords.every(word => searchableText.includes(word));
+            
+            return matchesSearch && matchesCategory;
+        });
+
+        setFilteredProducts(filtered);
+        setCurrentPage(1);
+    }, [searchTerm, selectedCategory, allProducts]);
+    
+    // Dynamic Font Loading
+    useEffect(() => {
+        const font = catalog?.font_family || theme?.font_family;
+        if (font && font !== 'Outfit' && font !== 'Inter') {
+            const link = document.createElement('link');
+            link.href = `https://fonts.googleapis.com/css2?family=${font.replace(/\s+/g, '+')}:wght@400;500;600;700;800;900&display=swap`;
+            link.rel = 'stylesheet';
+            document.head.appendChild(link);
+            return () => {
+                document.head.removeChild(link);
+            };
+        }
+    }, [catalog, theme]);
 
     if (loading) return (
         <div className="min-h-screen flex items-center justify-center bg-white">
@@ -94,77 +158,197 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
         </div>
     );
 
-    // Pagination logic
-    const totalPages = Math.ceil(products.length / itemsPerPage);
-    const paginatedProducts = products.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+    const categories = ['Todos', ...Array.from(new Set(allProducts.map(p => p.categories?.name || p.category).filter(Boolean)))];
+    const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+    const paginatedProducts = filteredProducts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+    const handleAddToCart = (product: any) => {
+        addToCart(product);
+        setAddedId(product.id);
+        setTimeout(() => setAddedId(null), 1500);
+    };
+
+    const banners = catalog?.banner_images?.length > 0 
+        ? catalog.banner_images 
+        : (theme?.banner_url ? [theme.banner_url] : []);
+
+    const activeDesign = {
+        primaryColor: catalog?.primary_color || theme?.primary_color || '#4a152b',
+        secondaryColor: catalog?.secondary_color || theme?.secondary_color || '#f9a8d4',
+        fontFamily: catalog?.font_family || theme?.font_family || 'Outfit',
+        backgroundColor: catalog?.background_color || theme?.background_color || '#fafafa'
+    };
 
     return (
         <div className="min-h-screen pb-32" style={{ 
-            fontFamily: theme?.font_family ? `'${theme.font_family}', sans-serif` : "'Outfit', sans-serif",
-            backgroundColor: theme?.background_color || '#fafafa'
+            fontFamily: `'${activeDesign.fontFamily}', sans-serif`,
+            backgroundColor: activeDesign.backgroundColor
         }}>
             
-            {/* Banner Section */}
-            <section className="relative pt-24 pb-16 px-6 overflow-hidden bg-neutral-900">
-                {catalog.theme_image_url || theme?.banner_url ? (
-                    <div className="absolute inset-0 z-0 pointer-events-none">
-                        <img 
-                            src={catalog.theme_image_url || theme?.banner_url} 
-                            alt={catalog.name} 
-                            className="w-full h-full object-cover opacity-60"
-                        />
-                        <div className="absolute inset-0 bg-black/60" />
-                    </div>
-                ) : (
-                    <div className="absolute inset-0" style={{ background: `linear-gradient(to bottom right, ${theme?.primary_color || '#262626'}, ${theme?.secondary_color || '#0a0a0a'})` }} />
-                )}
-                
-                <div className="relative z-10 max-w-3xl mx-auto text-center pt-8">
-                    {theme?.logo_url && (
-                        <div className="flex justify-center mb-6">
-                            <div className="w-20 h-20 bg-white rounded-[24px] p-2 shadow-2xl transition-transform hover:scale-110">
-                                <img src={theme.logo_url} alt="Logo" className="w-full h-full object-contain" />
-                            </div>
+            {/* Immersive Hero Section with Slideshow Background */}
+            <section className="relative pt-8 pb-24 px-4 overflow-hidden min-h-[500px] flex flex-col items-center justify-center" style={{ 
+                background: `linear-gradient(135deg, ${activeDesign.primaryColor} 0%, ${activeDesign.secondaryColor} 100%)` 
+            }}>
+                {/* Slideshow Background */}
+                <div className="absolute inset-0 z-0 pointer-events-none">
+                    {banners.map((img: string, index: number) => (
+                        <div 
+                            key={index}
+                            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === currentSlide ? 'opacity-60' : 'opacity-0'}`}
+                        >
+                            <img 
+                                src={img} 
+                                alt="" 
+                                className="w-full h-full object-cover blur-[1px] scale-105"
+                            />
                         </div>
-                    )}
-                    <div className="flex items-center justify-center gap-2 mb-4" style={{ color: theme?.secondary_color || '#f9a8d4' }}>
+                    ))}
+                    <div className="absolute inset-0 bg-black/60" />
+                </div>
+
+                {/* Top Integrated Bar */}
+                <div className="absolute top-0 left-0 right-0 z-20">
+                    <div className="max-w-5xl mx-auto px-6 py-8 flex items-center justify-between">
+                        <Link href="/catalogo" className="flex items-center gap-3 group">
+                            <div className="w-12 h-12 bg-white rounded-2xl p-1.5 shadow-xl transition-transform group-hover:scale-110">
+                                <img src={theme?.logo_url || '/logo.png'} alt="Logo" className="w-full h-full object-contain" />
+                            </div>
+                            <span className="font-black text-white uppercase tracking-tighter text-xl hidden sm:block">Renda Café</span>
+                        </Link>
+
+                        <div className="flex items-center gap-4">
+                            <a 
+                                href="https://www.instagram.com/rendacafe/" 
+                                target="_blank"
+                                className="p-2.5 rounded-full bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all border border-white/10"
+                            >
+                                <Instagram size={22} />
+                            </a>
+                            <button 
+                                onClick={() => setCartOpen(true)}
+                                className="relative p-2.5 rounded-2xl bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all border border-white/10"
+                            >
+                                <ShoppingBag size={24} />
+                                {cart.length > 0 && (
+                                    <span className="absolute -top-1 -right-1 bg-white text-neutral-900 text-[10px] font-black rounded-full w-5 h-5 flex items-center justify-center shadow-lg">
+                                        {cart.length}
+                                    </span>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Hero Content */}
+                <div className="max-w-2xl mx-auto text-center relative z-10 mt-16">
+                    <div className="flex items-center justify-center gap-2 mb-4" style={{ color: activeDesign.secondaryColor }}>
                         <Star size={16} fill="currentColor" />
-                        <span className="text-[10px] font-black uppercase tracking-[0.3em]">Vitrine Exclusiva</span>
+                        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white/90">Vitrine Exclusiva</span>
                         <Star size={16} fill="currentColor" />
                     </div>
-                    <h1 className="text-4xl md:text-6xl font-black text-white mb-6 tracking-tight drop-shadow-lg">
-                        {catalog.name}
+                    <h1 className="text-4xl md:text-6xl font-black text-white mb-6 leading-tight tracking-tight drop-shadow-lg">
+                        {catalog.title || catalog.name}
                     </h1>
+                    
+                    {catalog.subtitle && (
+                        <p className="text-white/90 text-lg md:text-xl mb-4 font-bold drop-shadow-md">
+                            {catalog.subtitle}
+                        </p>
+                    )}
+                    
                     {catalog.description && (
-                        <p className="text-lg text-neutral-200/90 leading-relaxed max-w-2xl mx-auto drop-shadow-md">
+                        <p className="text-white/70 text-sm md:text-base mb-10 max-w-2xl mx-auto leading-relaxed drop-shadow-md">
                             {catalog.description}
                         </p>
                     )}
+
+                    {!catalog.subtitle && !catalog.description && (
+                        <p className="text-white/80 text-lg mb-10 font-medium drop-shadow-md">
+                            Uma seleção especial pensada exclusivamente para você.
+                        </p>
+                    )}
+
+                    {/* Search Bar (Within the subset) */}
+                    <div className="relative group max-w-lg mx-auto">
+                        <div className="absolute inset-0 bg-white/20 blur-2xl group-focus-within:bg-white/30 transition-all rounded-[32px]"></div>
+                        <div className="relative flex items-center bg-white/95 backdrop-blur-xl rounded-[28px] shadow-2xl overflow-hidden border border-white/20">
+                            <Search size={20} className="ml-6 text-neutral-400" />
+                            <input 
+                                type="text" 
+                                placeholder="Buscar nesta seleção..." 
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="w-full px-5 py-5 text-neutral-900 outline-none text-base font-bold placeholder:text-neutral-400 bg-transparent"
+                            />
+                            {searchTerm && (
+                                <button onClick={() => setSearchTerm('')} className="mr-4 p-1 text-neutral-400 hover:text-neutral-600">
+                                    <X size={20} />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                    
+                    {/* Slideshow Indicators */}
+                    {banners.length > 1 && (
+                        <div className="flex justify-center gap-2 mt-8">
+                            {banners.map((_: any, index: number) => (
+                                <button 
+                                    key={index}
+                                    onClick={() => setCurrentSlide(index)}
+                                    className={`h-1 rounded-full transition-all duration-300 ${index === currentSlide ? 'w-8 bg-white' : 'w-2 bg-white/30 hover:bg-white/50'}`}
+                                />
+                            ))}
+                        </div>
+                    )}
                 </div>
             </section>
+
+            {/* Sticky Category Bar (Unified) */}
+            <div className="sticky top-[0px] z-40 bg-white/90 backdrop-blur-md border-b border-neutral-100 py-3 shadow-sm">
+                <div className="max-w-5xl mx-auto px-4">
+                    <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-1">
+                        <div className="flex items-center justify-center p-2 bg-neutral-100 rounded-lg text-neutral-500 shrink-0">
+                            <Filter size={16} />
+                        </div>
+                        {categories.map(cat => (
+                            <button
+                                key={cat}
+                                onClick={() => setSelectedCategory(cat)}
+                                className={`px-5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all active:scale-95 ${
+                                    selectedCategory === cat
+                                        ? 'bg-neutral-900 text-white shadow-lg shadow-neutral-200'
+                                        : 'bg-white text-neutral-500 border border-neutral-200 hover:border-neutral-900 hover:text-neutral-900'
+                                }`}
+                            >
+                                {cat}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </div>
 
             {/* Products Grid */}
             <main className="max-w-5xl mx-auto px-3 py-12">
                 <div className="flex items-center justify-between mb-10 px-3">
                     <div>
                         <h2 className="text-2xl font-black text-neutral-900">Nossa Seleção</h2>
-                        <div className="h-1 w-12 mt-2 rounded-full" style={{ backgroundColor: theme?.primary_color || '#4a152b' }} />
+                        <div className="h-1 w-12 mt-2 rounded-full" style={{ backgroundColor: activeDesign.primaryColor }} />
                     </div>
                     <span className="text-xs font-bold text-neutral-400 bg-white px-3 py-1.5 rounded-full border border-neutral-100 shadow-sm uppercase tracking-widest">
-                        {products.length} Peças
+                        {filteredProducts.length} Peças
                     </span>
                 </div>
 
-                {products.length === 0 ? (
+                {filteredProducts.length === 0 ? (
                     <div className="text-center py-24 bg-white rounded-[40px] border border-neutral-100">
-                        <ShoppingBag size={48} className="mx-auto text-neutral-100 mb-4" />
-                        <p className="text-neutral-400 font-bold uppercase tracking-widest text-xs">Sua vitrine está sendo preparada...</p>
+                        <Search size={48} className="mx-auto text-neutral-100 mb-4" />
+                        <p className="text-neutral-400 font-bold uppercase tracking-widest text-xs">Nenhum item corresponde à sua busca.</p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-8">
                         {paginatedProducts.map(product => (
-                            <div key={product.id} className="group bg-white rounded-3xl overflow-hidden border border-neutral-100 flex flex-col shadow-sm hover:shadow-xl transition-all duration-300">
-                                <Link href={`/catalogo/${product.id}`} className="relative aspect-[4/5] overflow-hidden bg-neutral-50">
+                            <div key={product.id} className="group bg-white rounded-[32px] border border-neutral-100 overflow-hidden hover:shadow-2xl hover:shadow-neutral-200 transition-all duration-500 flex flex-col h-full shadow-sm">
+                                <Link href={`/catalogo/${product.id}?c=${slug}`} className="relative aspect-[4/5] overflow-hidden bg-neutral-50">
                                     {product.image_url ? (
                                         <img 
                                             src={product.image_url} 
@@ -208,25 +392,20 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                                         </p>
                                         <div className="grid grid-cols-2 gap-2">
                                             <Link 
-                                                href={`/catalogo/${product.id}`}
+                                                href={`/catalogo/${product.id}?c=${slug}`}
                                                 className="flex items-center justify-center py-2.5 bg-neutral-50 text-neutral-900 text-[10px] font-black uppercase rounded-xl hover:bg-neutral-100 active:scale-95 transition-all"
                                             >
                                                 Detalhes
                                             </Link>
                                             <button
-                                                onClick={() => {
-                                                    addToCart(product);
-                                                    setAddedId(product.id);
-                                                    setTimeout(() => setAddedId(null), 1500);
-                                                }}
+                                                onClick={() => handleAddToCart(product)}
                                                 className={`flex items-center justify-center py-2.5 text-[10px] font-black uppercase rounded-xl active:scale-95 transition-all ${
                                                     addedId === product.id 
                                                     ? 'bg-green-500 text-white' 
                                                     : 'text-white hover:opacity-90'
                                                 }`}
                                                 style={{ 
-                                                    backgroundColor: addedId === product.id ? '#22c55e' : (theme?.primary_color || '#171717'),
-                                                    color: theme?.text_color || '#ffffff'
+                                                    backgroundColor: addedId === product.id ? '#22c55e' : activeDesign.primaryColor
                                                 }}
                                             >
                                                 {addedId === product.id ? '✓ OK' : 'Comprar'}
@@ -240,7 +419,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                 )}
             </main>
 
-            {/* Pagination Controls */}
+            {/* Pagination (Unified) */}
             {totalPages > 1 && (
                 <div className="flex items-center justify-center gap-2 mt-16 mb-12">
                     <button
@@ -277,7 +456,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                                             ? 'text-white' 
                                             : 'bg-white border border-neutral-100 text-neutral-400 hover:text-neutral-900'
                                         }`}
-                                        style={{ backgroundColor: currentPage === p ? (theme?.primary_color || '#4a152b') : undefined }}
+                                        style={{ backgroundColor: currentPage === p ? activeDesign.primaryColor : undefined }}
                                     >
                                         {p}
                                     </button>
@@ -296,7 +475,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                 </div>
             )}
 
-            {/* Cart Drawer */}
+            {/* Cart Drawer (Unified) */}
             {cartOpen && (
                 <>
                     <div className="fixed inset-0 bg-neutral-900/60 backdrop-blur-sm z-[60]" onClick={() => setCartOpen(false)} />
@@ -334,7 +513,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                                         </div>
                                         <div className="flex-1 min-w-0 pr-6">
                                             <p className="font-bold text-neutral-900 text-sm truncate">{item.name}</p>
-                                            <p className="text-base font-black mt-2" style={{ color: theme?.primary_color || '#701c42' }}>R$ {Number(item.sale_price).toFixed(2)}</p>
+                                            <p className="text-base font-black mt-2" style={{ color: activeDesign.primaryColor }}>R$ {Number(item.sale_price).toFixed(2)}</p>
                                         </div>
                                         <button
                                             onClick={() => removeFromCart(item.id)}
@@ -355,9 +534,26 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                                 </div>
                                 <button
                                     onClick={() => {
-                                        const itemsList = cart.map((p: any) => `• ${p.name} - R$ ${Number(p.sale_price).toFixed(2)}`).join('%0A');
-                                        const text = `✨ *Novo Pedido - Vitrine ${catalog.name}* ✨%0A%0A${itemsList}%0A%0A💰 *Total: R$ ${cartTotal.toFixed(2)}*%0A%0AOlá! Gostaria de encomendar estas peças! 😊`;
-                                        window.open(`https://wa.me/5565999086582?text=${text}`, '_blank');
+                                        const grouped = cart.reduce((acc: any, item: any) => {
+                                            const key = `${item.id}-${item.sizes?.name || item.size}-${item.colors?.name || item.color}`;
+                                            if (!acc[key]) {
+                                                acc[key] = { ...item, cartQuantity: 1 };
+                                            } else {
+                                                acc[key].cartQuantity += 1;
+                                            }
+                                            return acc;
+                                        }, {});
+
+                                        const itemsList = Object.values(grouped).map((p: any) => 
+                                            `✅ *${p.cartQuantity}x* ${p.name}\n   🎨 Cor: ${p.colors?.name || p.color || 'Padrão'}\n   📏 Tam: ${p.sizes?.name || p.size || 'UN'}\n   💰 Subtotal: R$ ${(p.cartQuantity * Number(p.sale_price)).toFixed(2)}`
+                                        ).join('%0A%0A');
+                                        
+                                        const text = `✨ *NOVO PEDIDO - VITRINE ${catalog.name}* ✨%0A%0A${itemsList}%0A%0A━━━━━━━━━━━━━━%0A💵 *TOTAL: R$ ${cartTotal.toFixed(2)}*%0A━━━━━━━━━━━━━━%0A%0AOlá! Gostaria de verificar a disponibilidade destas peças! 😊`;
+                                        
+                                        sendZApiMessage(text.replace(/%0A/g, '\n'));
+                                        
+                                        const finalRecipient = theme?.zapi_recipient || '5565999086582';
+                                        window.open(`https://wa.me/${finalRecipient.replace(/\D/g, '')}?text=${text}`, '_blank');
                                     }}
                                     className="w-full bg-[#25D366] text-white font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all hover:scale-[1.02] active:scale-95 shadow-xl shadow-green-200"
                                 >
@@ -395,7 +591,7 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
                 </div>
             )}
 
-            <FloatingWhatsApp />
+            <FloatingWhatsApp isVisible={!cartOpen} />
             
             <style jsx global>{`
                 .no-scrollbar::-webkit-scrollbar {
@@ -409,3 +605,4 @@ export default function CustomCatalogView({ params }: { params: Promise<{ slug: 
         </div>
     );
 }
+

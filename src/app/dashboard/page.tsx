@@ -56,6 +56,19 @@ export default function DashboardPage() {
         };
 
         fetchMetrics();
+
+        // Realtime Subscription for Sales
+        const salesSubscription = supabase
+            .channel('dashboard-sales-sync')
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sales' }, (payload) => {
+                console.log('Dashboard: New Sale Detected', payload);
+                fetchMetrics();
+            })
+            .subscribe();
+
+        return () => {
+            supabase.removeChannel(salesSubscription);
+        };
     }, []);
 
     return (

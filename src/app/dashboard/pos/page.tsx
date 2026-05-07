@@ -113,6 +113,19 @@ export default function POSPage() {
             }
         };
         fetchData();
+
+        // 4. Realtime Subscription for Products (Stock Sync)
+        const productsSubscription = supabase
+            .channel('pos-stock-sync')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, (payload) => {
+                console.log('POS: Stock Change Detected', payload);
+                fetchData(); // Simplest way to keep everything synced, or we could update specifically the changed product
+            })
+            .subscribe();
+
+        return () => {
+            supabase.removeChannel(productsSubscription);
+        };
     }, [user]);
 
     const addToCart = (product: Product) => {

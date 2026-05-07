@@ -88,6 +88,7 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
         background_image_url: '',
         logo_url: '',
         banner_url: '',
+        banner_images: [] as string[],
         font_family: 'Outfit'
     });
 
@@ -103,9 +104,11 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                 .select('*')
                 .single();
 
-            if (error && error.code !== 'PGRST116') throw error;
             if (data) {
-                setTheme(data);
+                setTheme({
+                    ...data,
+                    banner_images: data.banner_images || []
+                });
             }
         } catch (error) {
             console.error('Erro ao buscar tema:', error);
@@ -123,14 +126,61 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
         }));
     };
 
-    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'banner' | 'logo' = 'banner') => {
+    const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (!e.target.files || !e.target.files[0]) return;
+        
+        try {
+            setSaving(true);
+            const files = Array.from(e.target.files);
+            const uploadedUrls = [...(theme.banner_images || [])];
+
+            for (const file of files) {
+                const fileExt = file.name.split('.').pop();
+                const fileName = `banner-${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+                const filePath = `themes/${fileName}`;
+
+                const { error: uploadError } = await supabase.storage
+                    .from('catalogs')
+                    .upload(filePath, file);
+
+                if (!uploadError) {
+                    const { data: { publicUrl } } = supabase.storage
+                        .from('catalogs')
+                        .getPublicUrl(filePath);
+                    uploadedUrls.push(publicUrl);
+                }
+            }
+
+            setTheme({ 
+                ...theme, 
+                banner_images: uploadedUrls,
+                banner_url: uploadedUrls[0] || theme.banner_url 
+            });
+            alert('Imagens carregadas com sucesso!');
+        } catch (error: any) {
+            alert('Erro ao carregar imagens: ' + error.message);
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const removeBanner = (index: number) => {
+        const newBanners = theme.banner_images.filter((_, i) => i !== index);
+        setTheme({
+            ...theme,
+            banner_images: newBanners,
+            banner_url: newBanners[0] || ''
+        });
+    };
+
+    const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         if (!e.target.files || !e.target.files[0]) return;
         
         try {
             setSaving(true);
             const file = e.target.files[0];
             const fileExt = file.name.split('.').pop();
-            const fileName = `${type}-${Date.now()}.${fileExt}`;
+            const fileName = `logo-${Date.now()}.${fileExt}`;
             const filePath = `themes/${fileName}`;
 
             const { error: uploadError } = await supabase.storage
@@ -143,14 +193,10 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                 .from('catalogs')
                 .getPublicUrl(filePath);
 
-            if (type === 'logo') {
-                setTheme({ ...theme, logo_url: publicUrl });
-            } else {
-                setTheme({ ...theme, banner_url: publicUrl });
-            }
-            alert('Imagem carregada com sucesso!');
+            setTheme({ ...theme, logo_url: publicUrl });
+            alert('Logo carregada com sucesso!');
         } catch (error: any) {
-            alert('Erro ao carregar imagem: ' + error.message);
+            alert('Erro ao carregar logo: ' + error.message);
         } finally {
             setSaving(false);
         }
@@ -162,7 +208,6 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
             const { error } = await supabase
                 .from('company_themes')
                 .upsert({
-                    id: '00000000-0000-0000-0000-000000000001', // Fixed ID for global theme
                     ...theme,
                     updated_at: new Date().toISOString()
                 });
@@ -307,7 +352,7 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center gap-2 transition-all">
                                             <label className="cursor-pointer bg-white text-neutral-900 p-2 rounded-lg shadow-xl active:scale-95 transition-all" title="Trocar Logo">
                                                 <RefreshCw size={16} />
-                                                <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(e, 'logo')} />
+                                                <input type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
                                             </label>
                                             <button 
                                                 onClick={() => setTheme({...theme, logo_url: ''})}
@@ -326,49 +371,46 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                                 `}>
                                     <Upload size={20} className="text-neutral-300" />
                                     <span className="text-[9px] font-black text-neutral-400 uppercase">Logo</span>
-                                    {isEditing && <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(e, 'logo')} />}
+                                    {isEditing && <input type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />}
                                 </label>
                             )}
                         </div>
 
-                        <div className="space-y-2">
-                            <label className="text-xs font-bold text-neutral-600 ml-1">Banner Principal do Catálogo</label>
+                        <div className="md:col-span-2 space-y-4">
+                            <label className="text-xs font-bold text-neutral-600 ml-1">Imagens do Slideshow (Geral)</label>
                             
-                            {theme.banner_url ? (
-                                <div className="relative group aspect-video rounded-2xl overflow-hidden border border-neutral-100 shadow-sm">
-                                    <img src={theme.banner_url} alt="Banner Preview" className="w-full h-full object-cover" />
-                                    {isEditing && (
-                                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center gap-3 transition-all">
-                                            <label className="cursor-pointer bg-white text-neutral-900 px-4 py-2 rounded-xl font-black uppercase tracking-widest text-[10px] shadow-xl active:scale-95 transition-all flex items-center gap-2">
-                                                <RefreshCw size={14} />
-                                                Trocar Banner
-                                                <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(e, 'banner')} />
-                                            </label>
-                                            <button 
-                                                onClick={() => setTheme({...theme, banner_url: ''})}
-                                                className="bg-red-500 text-white p-2.5 rounded-xl shadow-xl hover:bg-red-600 transition-colors"
-                                                title="Apagar Banner"
-                                            >
-                                                <XIcon size={18} />
-                                            </button>
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                {(theme.banner_images || []).map((img: string, index: number) => (
+                                    <div key={index} className="group relative aspect-video bg-neutral-100 rounded-2xl overflow-hidden border border-neutral-200">
+                                        <img src={img} alt={`Banner ${index}`} className="w-full h-full object-cover" />
+                                        {isEditing && (
+                                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                <button
+                                                    onClick={() => removeBanner(index)}
+                                                    className="bg-red-500 text-white p-2 rounded-xl shadow-xl hover:bg-red-600 transition-all active:scale-90"
+                                                >
+                                                    <XIcon size={16} />
+                                                </button>
+                                            </div>
+                                        )}
+                                        {index === 0 && (
+                                            <div className="absolute top-2 left-2 bg-neutral-900 text-white text-[8px] font-black uppercase px-2 py-1 rounded-md shadow-sm">
+                                                Principal
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                                
+                                {isEditing && (
+                                    <label className="cursor-pointer aspect-video bg-neutral-50 rounded-2xl border-2 border-dashed border-neutral-200 hover:border-neutral-900 transition-all flex flex-col items-center justify-center gap-2 group">
+                                        <div className="p-2 bg-white rounded-full shadow-sm text-neutral-300 group-hover:text-neutral-900 transition-colors">
+                                            <Upload size={18} />
                                         </div>
-                                    )}
-                                </div>
-                            ) : (
-                                <label className={`
-                                    flex flex-col items-center justify-center gap-3 p-8 bg-neutral-50 border-2 border-dashed border-neutral-200 rounded-2xl transition-all
-                                    ${isEditing ? 'cursor-pointer hover:border-neutral-900 hover:bg-neutral-100' : 'opacity-50'}
-                                `}>
-                                    <div className="p-3 bg-white rounded-full shadow-sm text-neutral-300">
-                                        <Upload size={24} />
-                                    </div>
-                                    <div className="text-center">
-                                        <p className="text-[10px] font-black text-neutral-900 uppercase tracking-tight">Upload do Banner</p>
-                                        <p className="text-[9px] font-bold text-neutral-400 uppercase tracking-widest mt-1">1200x450px</p>
-                                    </div>
-                                    {isEditing && <input type="file" accept="image/*" className="hidden" onChange={(e) => handleImageUpload(e, 'banner')} />}
-                                </label>
-                            )}
+                                        <span className="text-[9px] font-bold text-neutral-400 uppercase tracking-widest">Adicionar Foto</span>
+                                        <input type="file" accept="image/*" multiple className="hidden" onChange={handleBannerUpload} />
+                                    </label>
+                                )}
+                            </div>
                         </div>
                     </div>
 
