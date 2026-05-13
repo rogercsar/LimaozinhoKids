@@ -60,7 +60,7 @@ export default function DashboardPage() {
         // Realtime Subscription for Sales
         const salesSubscription = supabase
             .channel('dashboard-sales-sync')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sales' }, (payload) => {
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sales' }, (payload: any) => {
                 console.log('Dashboard: New Sale Detected', payload);
                 fetchMetrics();
             })
