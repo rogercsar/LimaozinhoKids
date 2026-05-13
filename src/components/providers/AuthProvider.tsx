@@ -63,14 +63,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }, []);
 
     useEffect(() => {
-        if (user) {
+        if (user?.id) {
             fetchProfileAndPermissions(user.id);
         }
-    }, [user]);
+    }, [user?.id]);
 
     async function fetchProfileAndPermissions(userId: string) {
         try {
-            setIsLoading(true);
+            if (!profile) setIsLoading(true);
             // Fetch profile - Using select('*') to be robust if migration hasn't run yet
             const { data: profileData } = await supabase
                 .from('profiles')

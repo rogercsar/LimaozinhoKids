@@ -10,23 +10,38 @@ function ProductFormContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const id = searchParams.get('id');
+    const duplicateId = searchParams.get('duplicateId');
     const [initialData, setInitialData] = useState<any>(null);
-    const [loading, setLoading] = useState(!!id);
+    const [loading, setLoading] = useState(!!(id || duplicateId));
 
 
     useEffect(() => {
         if (id) {
-            fetchProduct();
+            fetchProduct(id, false);
+        } else if (duplicateId) {
+            fetchProduct(duplicateId, true);
         }
-    }, [id]);
+    }, [id, duplicateId]);
 
-    const fetchProduct = async () => {
+    const fetchProduct = async (productId: string, isDuplicate: boolean) => {
         try {
-            const { data, error } = await supabase.from('products').select('*').eq('id', id).single();
+            const { data, error } = await supabase.from('products').select('*').eq('id', productId).single();
             if (error) throw error;
-            if (data) setInitialData(data);
+            if (data) {
+                if (isDuplicate) {
+                    // Remove original ID and Barcode to treat as new product
+                    const { id, barcode, ...rest } = data;
+                    setInitialData({
+                        ...rest,
+                        barcode: '',
+                        name: `${data.name} (Cópia)`
+                    });
+                } else {
+                    setInitialData(data);
+                }
+            }
         } catch (error) {
-            console.error('Error fetching product for edit:', error);
+            console.error('Error fetching product:', error);
         } finally {
             setLoading(false);
         }

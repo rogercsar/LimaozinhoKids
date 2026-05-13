@@ -53,7 +53,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
 
 
-    if (isLoading) {
+    // Only show full-page loader on initial load when there is no user session yet.
+    // If we already have a user, we don't want to unmount the entire dashboard (and lose form states)
+    // just because the AuthProvider is re-verifying the session or permissions in the background.
+    if (isLoading && !user) {
         return (
             <div className="flex h-screen items-center justify-center bg-neutral-50">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-neutral-900"></div>

@@ -2,8 +2,11 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Loader2, Save, Tag } from 'lucide-react';
+import { useRef } from 'react';
 
 export function SupplierForm({ initialData, onSuccess }: { initialData?: any, onSuccess?: (supplier?: any) => void }) {
+    const hasInitialized = useRef(false);
+    const [isDirty, setIsDirty] = useState(false);
     const [loading, setLoading] = useState(false);
     const [categories, setCategories] = useState<string[]>([]);
     const [formData, setFormData] = useState(initialData || {
@@ -17,8 +20,24 @@ export function SupplierForm({ initialData, onSuccess }: { initialData?: any, on
     });
 
     useEffect(() => {
+        if (initialData && !hasInitialized.current) {
+            setFormData(initialData);
+            hasInitialized.current = true;
+        }
         fetchCategories();
-    }, []);
+    }, [initialData]);
+
+    // Warn before closing tab if there are unsaved changes
+    useEffect(() => {
+        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+            if (isDirty) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [isDirty]);
 
     const fetchCategories = async () => {
         const { data } = await supabase.from('products').select('category');
@@ -29,6 +48,7 @@ export function SupplierForm({ initialData, onSuccess }: { initialData?: any, on
     };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        setIsDirty(true);
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
@@ -48,6 +68,7 @@ export function SupplierForm({ initialData, onSuccess }: { initialData?: any, on
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
+        setIsDirty(false);
 
         try {
             let error;

@@ -8,6 +8,7 @@ import { SupplierModal } from '@/components/suppliers/SupplierModal';
 import { QuickAddModal } from './QuickAddModal';
 import Select from '@/components/ui/Select';
 import { Tag, Palette, Maximize2, Truck } from 'lucide-react';
+import { useRef } from 'react';
 
 interface ProductFormProps {
     initialData?: any;
@@ -15,6 +16,8 @@ interface ProductFormProps {
 
 export function ProductForm({ initialData }: ProductFormProps) {
     const router = useRouter();
+    const hasInitialized = useRef(false);
+    const [isDirty, setIsDirty] = useState(false);
     const [loading, setLoading] = useState(false);
     const [suppliers, setSuppliers] = useState<any[]>([]);
     const [categories, setCategories] = useState<any[]>([]);
@@ -63,19 +66,40 @@ export function ProductForm({ initialData }: ProductFormProps) {
     };
 
     useEffect(() => {
-        if (initialData) {
+        // Only initialize from initialData once to prevent overwriting user edits on re-renders
+        if (initialData && !hasInitialized.current) {
             setFormData({
                 ...initialData,
+                name: initialData.name || '',
+                barcode: initialData.barcode || '',
+                description: initialData.description || '',
                 category: initialData.categories?.name || initialData.category || '',
                 color: initialData.colors?.name || initialData.color || '',
                 size: initialData.sizes?.name || initialData.size || '',
+                cost_price: initialData.cost_price ?? 0,
+                sale_price: initialData.sale_price ?? 0,
+                quantity: initialData.quantity ?? 0,
+                image_url: initialData.image_url || '',
                 image_url_2: initialData.image_url_2 || '',
                 image_url_3: initialData.image_url_3 || ''
             });
+            hasInitialized.current = true;
         }
         fetchSuppliers();
         fetchDynamicOptions();
     }, [initialData]);
+
+    // Warn before closing tab if there are unsaved changes
+    useEffect(() => {
+        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+            if (isDirty) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [isDirty]);
 
     const fetchSuppliers = async () => {
         const { data } = await supabase.from('suppliers').select('id, name');
@@ -102,8 +126,10 @@ export function ProductForm({ initialData }: ProductFormProps) {
         fetchDynamicOptions(); // Refresh lists
     };
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-        setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+        const { name, value } = e.target;
+        setIsDirty(true);
+        setFormData((prev) => ({ ...prev, [name]: value }));
     };
 
     const handleSupplierCreated = (newSupplier: any) => {
@@ -114,7 +140,8 @@ export function ProductForm({ initialData }: ProductFormProps) {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-
+        setIsDirty(false); // Reset dirty state on submit
+        
         try {
             // Função para garantir que a opção existe e retornar o ID
             const getOrCreateOptionId = async (table: string, value: string) => {

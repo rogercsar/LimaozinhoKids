@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Edit, Trash2, Eye, Loader2 } from 'lucide-react';
+import { Edit, Trash2, Eye, Loader2, Copy, Search, X } from 'lucide-react';
 import { Pagination } from '@/components/ui/Pagination';
 import { useAuth } from '@/components/providers/AuthProvider';
 
@@ -15,12 +15,24 @@ export function ProductList() {
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
+    const [filterDate, setFilterDate] = useState('');
     const itemsPerPage = 10;
     const router = useRouter();
 
+    // Debounce search term
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchTerm);
+            setCurrentPage(1);
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
+
     useEffect(() => {
         fetchProducts();
-    }, [currentPage]);
+    }, [currentPage, debouncedSearch, filterDate]);
 
     async function fetchProducts() {
         try {
@@ -28,9 +40,20 @@ export function ProductList() {
             const from = (currentPage - 1) * itemsPerPage;
             const to = from + itemsPerPage - 1;
 
-            const { data, error, count } = await supabase
+            let query = supabase
                 .from('products')
-                .select('*, categories(name), colors(name), sizes(name)', { count: 'exact' })
+                .select('*, categories(name), colors(name), sizes(name)', { count: 'exact' });
+
+            if (debouncedSearch) {
+                // Busca em nome, categoria (texto), cor (texto) e tamanho (texto)
+                query = query.or(`name.ilike.%${debouncedSearch}%,category.ilike.%${debouncedSearch}%,color.ilike.%${debouncedSearch}%,size.ilike.%${debouncedSearch}%`);
+            }
+
+            if (filterDate) {
+                query = query.gte('created_at', `${filterDate}T00:00:00`).lte('created_at', `${filterDate}T23:59:59`);
+            }
+
+            const { data, error, count } = await query
                 .order('created_at', { ascending: false })
                 .range(from, to);
 
@@ -55,14 +78,58 @@ export function ProductList() {
         if (!error) fetchProducts();
     };
 
-    if (loading) return (
-        <div className="flex justify-center py-12">
-            <Loader2 className="animate-spin text-neutral-400" size={40} />
-        </div>
-    );
-
     return (
-        <div className="bg-white rounded-md border border-neutral-200 overflow-hidden">
+        <div className="space-y-4">
+            {/* Search and Filters */}
+            <div className="bg-white p-4 rounded-md border border-neutral-200 shadow-sm flex flex-col md:flex-row gap-4 items-end">
+                <div className="flex-1 w-full">
+                    <label className="block text-xs font-bold text-neutral-500 uppercase mb-1">Pesquisar</label>
+                    <div className="relative">
+                        <Search className="absolute left-3 top-2.5 text-neutral-400" size={18} />
+                        <input 
+                            type="text" 
+                            placeholder="Nome, categoria, cor ou tamanho..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="pl-10 pr-4 py-2 w-full border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 outline-none text-sm"
+                        />
+                        {searchTerm && (
+                            <button 
+                                onClick={() => setSearchTerm('')}
+                                className="absolute right-3 top-2.5 text-neutral-400 hover:text-neutral-600"
+                            >
+                                <X size={18} />
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                <div className="w-full md:w-48">
+                    <label className="block text-xs font-bold text-neutral-500 uppercase mb-1">Data de Cadastro</label>
+                    <input 
+                        type="date"
+                        value={filterDate}
+                        onChange={(e) => { setFilterDate(e.target.value); setCurrentPage(1); }}
+                        className="px-4 py-2 w-full border border-neutral-300 rounded-md focus:ring-2 focus:ring-neutral-900 outline-none text-sm"
+                    />
+                </div>
+
+                {(searchTerm || filterDate) && (
+                    <button 
+                        onClick={() => { setSearchTerm(''); setFilterDate(''); setCurrentPage(1); }}
+                        className="text-sm text-red-600 font-medium hover:underline pb-2"
+                    >
+                        Limpar Filtros
+                    </button>
+                )}
+            </div>
+
+            <div className="bg-white rounded-md border border-neutral-200 overflow-hidden relative min-h-[200px]">
+                {loading && (
+                    <div className="absolute inset-0 bg-white/50 backdrop-blur-[1px] z-10 flex items-center justify-center">
+                        <Loader2 className="animate-spin text-neutral-400" size={40} />
+                    </div>
+                )}
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
                 <table className="min-w-full divide-y divide-neutral-200">
@@ -98,9 +165,14 @@ export function ProductList() {
                                             <Eye size={16} />
                                         </Link>
                                         {hasPermission('products', 'can_edit') && (
-                                            <Link href={`/dashboard/inventory/new?id=${product.id}`} title="Editar" className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors">
-                                                <Edit size={16} />
-                                            </Link>
+                                            <>
+                                                <Link href={`/dashboard/inventory/new?duplicateId=${product.id}`} title="Duplicar Produto" className="text-emerald-600 bg-emerald-50 hover:bg-emerald-100 p-2 rounded-lg transition-colors">
+                                                    <Copy size={16} />
+                                                </Link>
+                                                <Link href={`/dashboard/inventory/new?id=${product.id}`} title="Editar" className="text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-lg transition-colors">
+                                                    <Edit size={16} />
+                                                </Link>
+                                            </>
                                         )}
                                         {hasPermission('products', 'can_delete') && (
                                             <button onClick={() => handleDelete(product.id)} title="Excluir" className="text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-colors">
@@ -131,9 +203,14 @@ export function ProductList() {
                                     <Eye size={16} />
                                 </Link>
                                 {hasPermission('products', 'can_edit') && (
-                                    <Link href={`/dashboard/inventory/new?id=${product.id}`} className="p-2 bg-neutral-100 text-neutral-600 rounded-lg hover:bg-neutral-200">
-                                        <Edit size={16} />
-                                    </Link>
+                                    <>
+                                        <Link href={`/dashboard/inventory/new?duplicateId=${product.id}`} className="p-2 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-100">
+                                            <Copy size={16} />
+                                        </Link>
+                                        <Link href={`/dashboard/inventory/new?id=${product.id}`} className="p-2 bg-neutral-100 text-neutral-600 rounded-lg hover:bg-neutral-200">
+                                            <Edit size={16} />
+                                        </Link>
+                                    </>
                                 )}
                                 {hasPermission('products', 'can_delete') && (
                                     <button onClick={() => handleDelete(product.id)} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100">
@@ -167,5 +244,6 @@ export function ProductList() {
                 itemsPerPage={itemsPerPage}
             />
         </div>
+    </div>
     );
 }

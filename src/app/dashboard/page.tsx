@@ -34,7 +34,7 @@ export default function DashboardPage() {
                 const { count: lowStock } = await supabase
                     .from('products')
                     .select('*', { count: 'exact', head: true })
-                    .lte('stock_quantity', 5);
+                    .eq('stock_quantity', 0);
 
                 // 3. Customers
                 const { count: customersCount } = await supabase
@@ -94,7 +94,7 @@ export default function DashboardPage() {
                     trendUp={true}
                 />
                 <StatCard
-                    title="Baixo Estoque"
+                    title="Estoque Zerado"
                     value={metrics.lowStockCount.toString()}
                     icon={Package}
                     trend="Atenção"

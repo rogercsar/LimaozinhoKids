@@ -26,12 +26,12 @@ export async function GET(request: Request) {
         const adminPhone = config?.zapi_recipient;
         if (!adminPhone) throw new Error('Telefone do admin não configurado nas configurações de WhatsApp.');
 
-        // 2. Checar Estoque Baixo (<= 5 unidades)
+        // 2. Checar Estoque Zerado (== 0 unidades)
         const { data: lowStockProducts } = await supabase
             .from('products')
             .select('name, stock_quantity, size, color')
-            .lte('stock_quantity', 5)
-            .order('stock_quantity', { ascending: true });
+            .eq('stock_quantity', 0)
+            .order('name', { ascending: true });
 
         // 3. Checar Aniversariantes do Dia
         const today = new Date();
@@ -80,7 +80,7 @@ export async function GET(request: Request) {
         }
 
         // Seção Estoque
-        message += `\n⚠️ *Atenção ao Estoque (<= 5):*\n`;
+        message += `\n⚠️ *Itens Fora de Estoque (Zerados):*\n`;
         if (lowStockProducts && lowStockProducts.length > 0) {
             lowStockProducts.slice(0, 10).forEach((p: any) => {
                 message += `• ${p.name} (${p.size}/${p.color}): *${p.stock_quantity} un*\n`;

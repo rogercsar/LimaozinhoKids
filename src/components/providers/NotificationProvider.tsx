@@ -104,14 +104,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
             // 3. Check Low Stock
             try {
-                const { data: lowStock } = await supabase.from('products').select('id, name, quantity').lte('quantity', 5);
+                const { data: lowStock } = await supabase.from('products').select('id, name, quantity').eq('quantity', 0);
                 if (lowStock) {
                     for (const p of lowStock) {
                         const externalId = `stock-${p.id}`;
                         if (!newNotifications.some(n => n.id === externalId || n.message.includes(p.name))) {
                             toInsert.push({
                                 title: 'Estoque Crítico',
-                                content: `O produto "${p.name}" está com apenas ${p.quantity} unidades em estoque.`,
+                                content: `O produto "${p.name}" está com estoque zerado.`,
                                 type: 'inventory_alert',
                                 data: { product_id: p.id, external_id: externalId }
                             });

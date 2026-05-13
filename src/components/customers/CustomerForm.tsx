@@ -2,10 +2,13 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Loader2, Save, Users } from 'lucide-react';
+import { useRef } from 'react';
 import Select from '@/components/ui/Select';
 
 
 export function CustomerForm({ initialData, onSuccess }: { initialData?: any, onSuccess?: () => void }) {
+    const hasInitialized = useRef(false);
+    const [isDirty, setIsDirty] = useState(false);
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState(initialData || {
         name: '',
@@ -28,24 +31,43 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
     const [sizes, setSizes] = useState({ calcinha: '', sutia: '' });
 
     useEffect(() => {
-        if (initialData?.measurements) {
-            setSizes(parsePhoneToSizes(initialData.measurements));
-        } else if (initialData?.phone) {
-            setSizes(parsePhoneToSizes(initialData.phone));
+        if (initialData && !hasInitialized.current) {
+            if (initialData?.measurements) {
+                setSizes(parsePhoneToSizes(initialData.measurements));
+            } else if (initialData?.phone) {
+                setSizes(parsePhoneToSizes(initialData.phone));
+            }
+            setFormData(initialData);
+            hasInitialized.current = true;
         }
     }, [initialData]);
 
+    // Warn before closing tab if there are unsaved changes
+    useEffect(() => {
+        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+            if (isDirty) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [isDirty]);
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+        setIsDirty(true);
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
     const handleSizeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setIsDirty(true);
         setSizes({ ...sizes, [e.target.name]: e.target.value });
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
+        setIsDirty(false);
 
         try {
             const dataToSave = { 
