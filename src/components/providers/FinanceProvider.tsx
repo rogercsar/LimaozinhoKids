@@ -21,6 +21,7 @@ export interface Transaction {
     customerName?: string;
     recurrence?: 'none' | 'monthly' | 'weekly';
     installments?: Installment[];
+    sale_id?: string;
 }
 
 interface FinanceContextType {
@@ -61,18 +62,18 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
 
     const addTransaction = async (data: Omit<Transaction, 'id'>) => {
         try {
-            // Merge customer and payment info into description if they exist
-            const enhancedDescription = `${data.description}${data.customerName ? ` - ${data.customerName}` : ''}${data.paymentMethod ? ` (${data.paymentMethod})` : ''}`;
-
             const { data: newTransaction, error } = await supabase
                 .from('financial_transactions')
                 .insert([{
-                    description: enhancedDescription,
+                    description: data.description,
                     amount: data.amount,
                     type: data.type,
                     category: data.category,
                     date: data.date,
-                    status: data.status
+                    status: data.status,
+                    payment_method: data.paymentMethod,
+                    customer_name: data.customerName,
+                    sale_id: data.sale_id
                 }])
                 .select()
                 .single();
@@ -102,15 +103,36 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
 
     const updateTransaction = async (id: string, data: Partial<Transaction>) => {
         try {
+            // Map camelCase to snake_case for the database
+            const mappedData: any = { ...data };
+            
+            if ('paymentMethod' in data) {
+                mappedData.payment_method = data.paymentMethod;
+                delete mappedData.paymentMethod;
+            }
+            if ('customerName' in data) {
+                mappedData.customer_name = data.customerName;
+                delete mappedData.customerName;
+            }
+            if ('sale_id' in data) {
+                mappedData.sale_id = data.sale_id;
+            }
+            
+            // Clean up any other potential fields that shouldn't be in the DB
+            delete mappedData.id; 
+            delete mappedData.installments; 
+            delete mappedData.recurrence;
+
             const { error } = await supabase
                 .from('financial_transactions')
-                .update(data)
+                .update(mappedData)
                 .eq('id', id);
 
             if (error) throw error;
             setTransactions(prev => prev.map(t => t.id === id ? { ...t, ...data } : t));
         } catch (error) {
             console.error('Error updating transaction:', error);
+            alert('Erro ao atualizar transação: ' + (error as any).message);
         }
     };
 

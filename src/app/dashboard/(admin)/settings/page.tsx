@@ -2,14 +2,15 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { 
-    Printer, FileText, QrCode, HelpCircle, Save, 
+    ChevronRight, ExternalLink, ShieldCheck, Tag, Palette,
+    CreditCard as CardIcon, Printer, FileText, QrCode, HelpCircle, Save, 
     MessageCircle, Mail, PhoneCall, BookOpen, 
-    ShoppingBag, Users, Truck, BarChart3, 
-    ChevronRight, ExternalLink, ShieldCheck, Tag, Palette
+    ShoppingBag, Users, Truck, BarChart3
 } from 'lucide-react';
 import WhatsAppConnectionManager from './WhatsAppConnectionManager';
 import AttributeManager from './AttributeManager';
 import CatalogThemeManager from './CatalogThemeManager';
+import PaymentMachineManager from '@/app/dashboard/(admin)/settings/PaymentMachineManager';
 import ZApiSettings from './ZApiSettings';
 import RoleManager from '@/components/dashboard/settings/RoleManager';
 import Select from '@/components/ui/Select';
@@ -252,6 +253,12 @@ export default function SettingsPage() {
                         <Palette size={18} /> Catálogo
                     </button>
                     <button
+                        onClick={() => setActiveTab('machines')}
+                        className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-all duration-200 ${activeTab === 'machines' ? 'bg-white text-neutral-900 shadow-md scale-[1.02] border border-neutral-100' : 'text-neutral-500 hover:text-neutral-900 hover:bg-white/50'}`}
+                    >
+                        <CardIcon size={18} /> Maquininhas
+                    </button>
+                    <button
                         onClick={() => setActiveTab('help')}
                         className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-all duration-200 ${activeTab === 'help' ? 'bg-white text-neutral-900 shadow-md scale-[1.02] border border-neutral-100' : 'text-neutral-500 hover:text-neutral-900 hover:bg-white/50'}`}
                     >
@@ -468,6 +475,12 @@ export default function SettingsPage() {
                         {activeTab === 'catalog' && (
                             <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
                                 <CatalogThemeManager isEditing={isEditing} />
+                            </div>
+                        )}
+
+                        {activeTab === 'machines' && (
+                            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                <PaymentMachineManager isEditing={isEditing} />
                             </div>
                         )}
 

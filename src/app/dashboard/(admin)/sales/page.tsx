@@ -33,8 +33,9 @@ export default function SalesPage() {
                 .select(`
                     *,
                     customers (name, email, phone),
-                    profiles!profile_id (full_name),
+                    seller:profiles!user_id (full_name),
                     sale_items (
+                        product_id,
                         quantity,
                         unit_price,
                         products (name)
@@ -55,23 +56,61 @@ export default function SalesPage() {
         }
     };
 
-    const handleDeleteSale = async (id: string) => {
-        if (!confirm('Tem certeza que deseja excluir esta venda? Esta ação não pode ser desfeita.')) return;
+    const handleCancelSale = async (sale: any) => {
+        if (sale.status === 'cancelled') return;
+        if (!confirm(`Deseja realmente CANCELAR a venda #${sale.id.slice(0,8)}? \n\nIsso irá:\n1. Devolver os itens ao estoque\n2. Estornar lançamentos financeiros\n3. Marcar a venda como cancelada.`)) return;
 
         try {
+            setLoading(true);
+
+            // 1. Restore Stock
+            if (sale.sale_items && sale.sale_items.length > 0) {
+                const stockUpdates = sale.sale_items.map(async (item: any) => {
+                    // Fetch current stock to be safe
+                    const { data: product } = await supabase
+                        .from('products')
+                        .select('quantity')
+                        .eq('id', item.product_id)
+                        .single();
+                    
+                    if (product) {
+                        await supabase
+                            .from('products')
+                            .update({ quantity: product.quantity + item.quantity })
+                            .eq('id', item.product_id);
+                    }
+                });
+                await Promise.all(stockUpdates);
+            }
+
+            // 2. Delete Financial Transactions associated with this sale
+            const { error: financeError } = await supabase
+                .from('financial_transactions')
+                .delete()
+                .eq('sale_id', sale.id);
+
+            if (financeError) {
+                console.error('Error deleting financial transactions:', financeError);
+                // We don't throw here to allow the rest of the cancellation to proceed, 
+                // but we should know about it.
+            }
+
+            // 3. Update Sale Status
             const { error } = await supabase
                 .from('sales')
-                .delete()
-                .eq('id', id);
+                .update({ status: 'cancelled' })
+                .eq('id', sale.id);
 
             if (error) throw error;
             
             // Update local state
-            setSales(sales.filter((s: any) => s.id !== id));
-            alert('Venda excluída com sucesso.');
-        } catch (error) {
-            console.error('Error deleting sale:', error);
-            alert('Erro ao excluir venda.');
+            setSales(sales.map((s: any) => s.id === sale.id ? { ...s, status: 'cancelled' } : s));
+            alert('Venda cancelada com sucesso. Estoque e financeiro atualizados.');
+        } catch (error: any) {
+            console.error('Error cancelling sale:', error);
+            alert('Erro ao cancelar venda: ' + error.message);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -180,9 +219,12 @@ export default function SalesPage() {
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500 text-center">-</td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900 font-bold text-right">R$ {sale.total_amount.toFixed(2)}</td>
                                     <td className="px-6 py-4 whitespace-nowrap text-center">
-                                        <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${sale.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                                        <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                            sale.status === 'completed' ? 'bg-green-100 text-green-800' : 
+                                            sale.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                                            'bg-yellow-100 text-yellow-800'
                                             }`}>
-                                            {sale.status === 'completed' ? 'Concluída' : 'Pendente'}
+                                            {sale.status === 'completed' ? 'Concluída' : sale.status === 'cancelled' ? 'Cancelada' : 'Pendente'}
                                         </span>
                                     </td>
 
@@ -206,9 +248,10 @@ export default function SalesPage() {
                                                 <ReceiptIcon size={18} />
                                             </button>
                                             <button
-                                                onClick={() => handleDeleteSale(sale.id)}
-                                                title="Excluir Venda"
-                                                className="p-2 text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
+                                                onClick={() => handleCancelSale(sale)}
+                                                disabled={sale.status === 'cancelled'}
+                                                title="Cancelar Venda"
+                                                className={`p-2 rounded-lg transition-colors ${sale.status === 'cancelled' ? 'text-neutral-300 bg-neutral-50 cursor-not-allowed' : 'text-red-600 bg-red-50 hover:bg-red-100'}`}
                                             >
                                                 <Trash2 size={18} />
                                             </button>
@@ -255,8 +298,9 @@ export default function SalesPage() {
                                             <ReceiptIcon size={18} />
                                         </button>
                                         <button 
-                                            onClick={() => handleDeleteSale(sale.id)}
-                                            className="p-2 bg-red-50 text-red-600 rounded-lg"
+                                            onClick={() => handleCancelSale(sale)}
+                                            disabled={sale.status === 'cancelled'}
+                                            className={`p-2 rounded-lg ${sale.status === 'cancelled' ? 'text-neutral-300 bg-neutral-50' : 'text-red-600 bg-red-50'}`}
                                         >
                                             <Trash2 size={18} />
                                         </button>

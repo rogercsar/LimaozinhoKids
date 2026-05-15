@@ -43,6 +43,8 @@ export default function POSPage() {
     const [paymentMethod, setPaymentMethod] = useState('pix');
     const [selectedMachine, setSelectedMachine] = useState('');
     const [installments, setInstallments] = useState(1);
+    const [discount, setDiscount] = useState(0);
+    const [payments, setPayments] = useState<{ method: string, amount: number, machine?: string }[]>([]);
     const [showPixModal, setShowPixModal] = useState(false);
 
     // Delivery State
@@ -66,6 +68,7 @@ export default function POSPage() {
     const [userProfile, setUserProfile] = useState<any>(null);
     const [operationMode, setOperationMode] = useState<'venda' | 'troca'>('venda');
     const [returnedItem, setReturnedItem] = useState<any>(null);
+    const [dbMachines, setDbMachines] = useState<any[]>([]);
     const [customerHistory, setCustomerHistory] = useState<any[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
     const [exchangeSearchTerm, setExchangeSearchTerm] = useState('');
@@ -100,13 +103,21 @@ export default function POSPage() {
                 
                 if (customersData) setDbCustomers(customersData);
 
-                // Fetch Malinha/Events
+                // Fetch Malinha/Events (Required for Reference)
                 const { data: malinhaData } = await supabase
                     .from('events_quotes')
                     .select('*')
                     .eq('status', 'active');
                 
                 if (malinhaData) setMalinhaItems(malinhaData);
+
+                // Fetch Payment Machines
+                const { data: machinesData } = await supabase
+                    .from('payment_machines')
+                    .select('*')
+                    .eq('status', 'active');
+                
+                if (machinesData) setDbMachines(machinesData);
 
             } catch (error) {
                 console.error('POS: Error fetching data:', error);
@@ -160,7 +171,8 @@ export default function POSPage() {
     const itemsTotal = cart.reduce((acc: number, item: any) => acc + (item.isMimo ? 0 : item.sale_price * item.quantity), 0);
     const returnedTotal = returnedItem ? returnedItem.sale_price * (returnedItem.quantity || 1) : 0;
 
-    const total = Math.max(0, itemsTotal + deliveryFee - returnedTotal);
+    const subtotal = Math.max(0, itemsTotal - returnedTotal);
+    const total = Math.max(0, subtotal + deliveryFee - discount);
 
     const getSearchableText = (p: Product) => {
         const getRelatedText = (field: any) => {
@@ -321,10 +333,11 @@ export default function POSPage() {
                 .insert([{
                     customer_id: customerId || null,
                     total_amount: total,
-                    payment_method: paymentMethod,
+                    discount: discount,
+                    payment_method: payments.length > 0 ? payments.map(p => p.method).join(', ') : paymentMethod,
                     installments: installments,
-                    status: paymentMethod === 'nota' ? 'pending' : 'completed',
-                    profile_id: user?.id
+                    status: (payments.length > 0 ? payments.every(p => p.method !== 'nota') : paymentMethod !== 'nota') ? 'completed' : 'pending',
+                    user_id: user?.id
                 }])
 
 
@@ -412,32 +425,31 @@ export default function POSPage() {
             }
 
 
-            // 4. Register Financial Transaction
-            const installmentData = paymentMethod === 'credito' ? Array.from({ length: installments }).map((_, i) => ({
-                number: i + 1,
-                value: total / installments,
-                status: 'pending' as const,
-                dueDate: new Date(new Date().setMonth(new Date().getMonth() + i + 1)).toISOString().split('T')[0]
-            })) : undefined;
+            // 4. Register Financial Transactions (One for each payment)
+            const paymentsToProcess = payments.length > 0 ? payments : [{ 
+                method: paymentMethod, 
+                amount: total, 
+                machine: ['credito', 'debito', 'pix'].includes(paymentMethod) ? selectedMachine : undefined 
+            }];
 
-            const fullPaymentMethod = ['credito', 'debito', 'pix'].includes(paymentMethod) && selectedMachine 
-                ? `${paymentMethod} - ${selectedMachine}` 
-                : paymentMethod;
+            for (const p of paymentsToProcess) {
+                const fullPaymentMethod = p.machine ? `${p.method} - ${p.machine}` : p.method;
+                const transactionDescription = operationMode === 'troca' 
+                    ? `Troca: ${returnedItem?.name} por itens novos. Origem: ${saleSource === 'loja' ? 'balcão' : saleSource}`
+                    : `Venda ${saleSource === 'loja' ? 'balcão' : 'origem: ' + saleSource}`;
 
-            const transactionDescription = operationMode === 'troca' 
-                ? `Troca: ${returnedItem?.name} por itens novos. Origem: ${saleSource === 'loja' ? 'balcão' : saleSource}`
-                : `Venda ${saleSource === 'loja' ? 'balcão' : 'origem: ' + saleSource}`;
-
-            await addTransaction({
-                description: transactionDescription,
-                amount: total,
-                type: 'income',
-                category: 'Vendas',
-                status: paymentMethod === 'nota' ? 'pending' : 'paid',
-                date: new Date().toISOString().split('T')[0],
-                customerName: selectedCustomer,
-                paymentMethod: fullPaymentMethod,
-            });
+                await addTransaction({
+                    description: transactionDescription,
+                    amount: p.amount,
+                    type: 'income',
+                    category: 'Vendas',
+                    status: p.method === 'nota' ? 'pending' : 'paid',
+                    date: new Date().toISOString().split('T')[0],
+                    customerName: selectedCustomer,
+                    paymentMethod: fullPaymentMethod,
+                    sale_id: sale.id
+                });
+            }
 
             // Se a entrega foi grátis pro cliente (deliveryFee state === 0) 
             // mas o custo real da corrida existe (deliveryDetails.deliveryFee > 0), lançamos a despesa.
@@ -451,10 +463,15 @@ export default function POSPage() {
                     date: new Date().toISOString().split('T')[0],
                     customerName: deliveryDetails.driverName || 'Entregador Parceiro',
                     paymentMethod: 'pix',
+                    sale_id: sale.id
                 });
             }
 
             // 5. Prepare Receipt Data
+            const summaryPayment = paymentsToProcess.length > 1 
+                ? 'Múltiplos Pagamentos' 
+                : (paymentsToProcess[0].machine ? `${paymentsToProcess[0].method} - ${paymentsToProcess[0].machine}` : paymentsToProcess[0].method);
+
             setLastTransaction({
                 id: sale.id,
                 date: sale.created_at,
@@ -464,7 +481,9 @@ export default function POSPage() {
                     ...(deliveryFee > 0 ? [{ name: 'Taxa de Entrega', quantity: 1, price: deliveryFee }] : [])
                 ],
                 total: total,
-                paymentMethod: paymentMethod === 'credito' ? `Crédito (${installments}x)` : fullPaymentMethod,
+                subtotal: subtotal + deliveryFee,
+                discount: discount,
+                paymentMethod: paymentsToProcess[0].method === 'credito' && installments > 1 ? `Crédito (${installments}x)` : summaryPayment,
                 customerName: selectedCustomer,
                 customerPhone: dbCustomers.find(c => c.name === selectedCustomer)?.phone || '',
                 sellerName: userProfile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Sistema'
@@ -502,6 +521,13 @@ export default function POSPage() {
     const handleCheckout = () => {
         if (cart.length === 0) return;
 
+        // Validar se o valor total foi atingido APENAS se o usuário começou a usar multi-pagamento
+        const paidAmount = payments.reduce((acc, p) => acc + p.amount, 0);
+        if (payments.length > 0 && total > 0 && Math.abs(paidAmount - total) > 0.01) {
+            alert(`O valor total dos pagamentos (R$ ${paidAmount.toFixed(2)}) deve ser igual ao total da venda (R$ ${total.toFixed(2)}).`);
+            return;
+        }
+
         if (deliveryMethod === 'delivery' && !deliveryDetails) {
             handleDeliveryMethodChange('delivery');
             return;
@@ -509,8 +535,15 @@ export default function POSPage() {
 
         setLoading(true);
 
-        if (paymentMethod === 'pix') {
+        // Se houver Pix no meio dos pagamentos, mostrar o modal do Pix
+        // Se a lista de pagamentos estiver vazia, verificamos o paymentMethod selecionado
+        const hasPix = payments.length > 0 
+            ? payments.some(p => p.method === 'pix')
+            : paymentMethod === 'pix';
+
+        if (hasPix) {
             setShowPixModal(true);
+            // O usuário confirma manualmente que o Pix foi recebido no modal
         } else {
             confirmPayment();
         }
@@ -818,17 +851,16 @@ export default function POSPage() {
                     {['credito', 'debito', 'pix'].includes(paymentMethod) && (
                         <div>
                             <Select
-                                label="Máquina / Conta"
-                                options={[
-                                    { id: '', name: 'Não Identificada' },
-                                    { id: 'Infinity Pay', name: 'Infinity Pay' },
-                                    { id: 'Pagseguro', name: 'Pagseguro' }
-                                ]}
-                                value={selectedMachine}
-                                valueType="id"
-                                onChange={(val) => setSelectedMachine(val)}
-                                placeholder="Selecione a máquina"
-                                icon={<Laptop size={18} />}
+                                 label="Máquina / Conta"
+                                 options={[
+                                     { id: '', name: 'Não Identificada' },
+                                     ...dbMachines.map(m => ({ id: m.name, name: m.name }))
+                                 ]}
+                                 value={selectedMachine}
+                                 valueType="id"
+                                 onChange={(val) => setSelectedMachine(val)}
+                                 placeholder="Selecione a máquina"
+                                 icon={<Laptop size={18} />}
                             />
                         </div>
                     )}
@@ -917,34 +949,83 @@ export default function POSPage() {
                 </div>
 
                 <div className="p-4 bg-neutral-50 border-t border-neutral-200 space-y-4 shrink-0">
-                    <div className="space-y-1">
-                        {operationMode === 'troca' && returnedItem && (
-                            <div className="flex justify-between items-center text-xs text-neutral-500">
-                                <span>Subtotal Novos Itens</span>
-                                <span>R$ {itemsTotal.toFixed(2)}</span>
+                        <div className="flex justify-between items-center text-xs text-neutral-500">
+                            <span>Subtotal</span>
+                            <span>R$ {(subtotal + deliveryFee).toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between items-center gap-4 py-1">
+                            <span className="text-xs font-bold text-neutral-500 uppercase">Desconto</span>
+                            <div className="relative flex-1 max-w-[120px]">
+                                <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-neutral-400">R$</span>
+                                <input 
+                                    type="number"
+                                    value={discount || ''}
+                                    onChange={(e) => setDiscount(Number(e.target.value))}
+                                    className="w-full pl-7 pr-2 py-1 text-right text-sm font-bold border border-neutral-200 rounded focus:ring-1 focus:ring-neutral-900 outline-none"
+                                    placeholder="0,00"
+                                />
                             </div>
-                        )}
-                        {operationMode === 'troca' && returnedItem && (
-                            <div className="flex justify-between items-center text-xs text-amber-600 font-bold">
-                                <span>(-) Vale Troca</span>
-                                <span>- R$ {returnedTotal.toFixed(2)}</span>
-                            </div>
-                        )}
-                        <div className="flex justify-between items-center text-lg font-bold text-neutral-900 pt-1">
+                        </div>
+                        <div className="flex justify-between items-center text-lg font-bold text-neutral-900 pt-1 border-t border-neutral-100 mt-1">
                             <span>{operationMode === 'troca' ? 'Diferença a Pagar' : `Total (${cart.reduce((acc: number, item: any) => acc + item.quantity, 0)} itens)`}</span>
                             <span>R$ {total.toFixed(2)}</span>
                         </div>
-                    </div>
+                        
+                        {/* Multi-Payment Section */}
+                        {total > 0 && (
+                            <div className="mt-4 pt-4 border-t border-neutral-200 space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <h4 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">Pagamentos Realizados</h4>
+                                    <span className="text-[10px] font-bold text-neutral-500">
+                                        Restante: R$ {(total - payments.reduce((acc, p) => acc + p.amount, 0)).toFixed(2)}
+                                    </span>
+                                </div>
+                                
+                                {payments.map((p, idx) => (
+                                    <div key={idx} className="flex items-center justify-between bg-white border border-neutral-100 p-2 rounded text-xs">
+                                        <div className="flex flex-col">
+                                            <span className="font-bold text-neutral-900 uppercase">{p.method}</span>
+                                            {p.machine && <span className="text-[10px] text-neutral-500">{p.machine}</span>}
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            <span className="font-black text-neutral-900">R$ {p.amount.toFixed(2)}</span>
+                                            <button 
+                                                onClick={() => setPayments(prev => prev.filter((_, i) => i !== idx))}
+                                                className="text-red-500 hover:text-red-700"
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
 
-                    <button
-                        onClick={handleCheckout}
-                        disabled={cart.length === 0 || loading}
-                        className="w-full bg-neutral-900 text-white py-3 rounded-lg font-bold hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {loading ? 'Processando...' : 'Finalizar Venda'}
-                    </button>
+                                {payments.reduce((acc, p) => acc + p.amount, 0) < total && (
+                                    <button 
+                                        onClick={() => {
+                                            const remaining = total - payments.reduce((acc, p) => acc + p.amount, 0);
+                                            setPayments(prev => [...prev, { 
+                                                method: paymentMethod, 
+                                                amount: remaining,
+                                                machine: ['credito', 'debito', 'pix'].includes(paymentMethod) ? selectedMachine : undefined
+                                            }]);
+                                        }}
+                                        className="w-full flex items-center justify-center gap-2 py-2 border-2 border-dashed border-neutral-200 rounded-lg text-[10px] font-bold text-neutral-400 hover:border-neutral-900 hover:text-neutral-900 transition-all"
+                                    >
+                                        <Plus size={14} /> Adicionar Pagamento ({paymentMethod.toUpperCase()})
+                                    </button>
+                                )}
+                            </div>
+                        )}
+
+                        <button
+                            onClick={handleCheckout}
+                            disabled={cart.length === 0 || loading}
+                            className="w-full bg-neutral-900 text-white py-3 rounded-lg font-bold hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {loading ? 'Processando...' : 'Finalizar Venda'}
+                        </button>
+                    </div>
                 </div>
-            </div>
 
             {/* Pix Modal */}
             {showPixModal && (

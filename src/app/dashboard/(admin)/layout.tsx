@@ -23,7 +23,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
     useEffect(() => {
         if (!isLoading && !user) {
-            router.push('/');
+            router.push('/dashboard/login');
         }
         
         if (user) {

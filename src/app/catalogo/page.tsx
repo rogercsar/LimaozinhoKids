@@ -200,10 +200,14 @@ export default function CatalogPage() {
                 {/* Hero Content */}
                 <div className="max-w-2xl mx-auto text-center relative z-10 mt-16">
                     <h1 className="text-4xl md:text-6xl font-black text-white mb-6 leading-tight tracking-tight drop-shadow-lg">
-                        Elegância em cada <span style={{ color: theme?.secondary_color === '#FFDF00' ? '#FFDF00' : '#f9a8d4' }}>detalhe</span>.
+                        {theme?.hero_text ? (
+                            <span dangerouslySetInnerHTML={{ __html: theme.hero_text.replace(/\n/g, '<br />') }} />
+                        ) : (
+                            <>Elegância em cada <span style={{ color: theme?.secondary_color === '#FFDF00' ? '#FFDF00' : '#f9a8d4' }}>detalhe</span>.</>
+                        )}
                     </h1>
                     <p className="text-white/80 text-lg md:text-xl mb-10 font-medium drop-shadow-md">
-                        Descubra nossa coleção exclusiva de lingerie e acessórios que celebram sua beleza única.
+                        {theme?.hero_description || 'Descubra nossa coleção exclusiva de lingerie e acessórios que celebram sua beleza única.'}
                     </p>
 
                     {/* Search Bar - Glassmorphism */}

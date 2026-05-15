@@ -88,8 +88,10 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
         background_image_url: '',
         logo_url: '',
         banner_url: '',
-        banner_images: [] as string[],
-        font_family: 'Outfit'
+        font_family: 'Outfit',
+        hero_text: '',
+        hero_description: '',
+        banner_images: [] as string[]
     });
 
     useEffect(() => {
@@ -430,6 +432,32 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                                 icon={<Type size={18} />}
                                 className={!isEditing ? 'opacity-60 pointer-events-none' : ''}
                             />
+                    </div>
+
+                    <div className="space-y-4">
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-neutral-600 ml-1 text-blue-600">Título de Destaque (Hero)</label>
+                            <input 
+                                type="text"
+                                disabled={!isEditing}
+                                value={theme.hero_text || ''}
+                                onChange={(e) => setTheme({...theme, hero_text: e.target.value})}
+                                placeholder="Elegância em cada detalhe..."
+                                className="w-full p-3 bg-neutral-50 border border-neutral-100 rounded-xl text-sm focus:ring-1 focus:ring-neutral-900 outline-none disabled:opacity-50 font-bold"
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-neutral-600 ml-1">Descrição de Destaque</label>
+                            <textarea 
+                                disabled={!isEditing}
+                                value={theme.hero_description || ''}
+                                onChange={(e) => setTheme({...theme, hero_description: e.target.value})}
+                                placeholder="Descubra nossa coleção exclusiva..."
+                                className="w-full p-3 bg-neutral-50 border border-neutral-100 rounded-xl text-sm min-h-[80px] focus:ring-1 focus:ring-neutral-900 outline-none resize-none disabled:opacity-50"
+                            />
+                            <p className="text-[10px] text-neutral-400 italic">Estes textos aparecem no topo da página inicial para os clientes.</p>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -20,6 +20,8 @@ export interface TransactionReceiptData {
     sellerName?: string;
     amountPaid?: number;
     change?: number;
+    subtotal?: number;
+    discount?: number;
 }
 
 interface FiscalCouponProps {
@@ -45,7 +47,10 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
         setIsSending(true);
         console.log('[WhatsApp] Iniciando envio de texto para:', phone);
         try {
-            const textMessage = `*Comprovante de Venda - Renda Café*\nData: ${new Date(data.date).toLocaleDateString()}\n\n*Itens:*\n${data.items.map(i => `${i.quantity}x ${i.name} - R$ ${(i.price * i.quantity).toFixed(2)}`).join('\n')}\n\n*Total:* R$ ${data.total.toFixed(2)}\n*Pagamento:* ${data.paymentMethod.toUpperCase()}\n\nObrigado pela preferência!`;
+            const discountText = data.discount && data.discount > 0 ? `\n*Desconto:* R$ ${data.discount.toFixed(2)}` : '';
+            const subtotalText = data.subtotal ? `*Subtotal:* R$ ${data.subtotal.toFixed(2)}\n` : '';
+            
+            const textMessage = `*Comprovante de Venda - Renda Café*\nData: ${new Date(data.date).toLocaleDateString()}\n\n*Itens:*\n${data.items.map(i => `${i.quantity}x ${i.name} - R$ ${(i.price * i.quantity).toFixed(2)}`).join('\n')}\n\n${subtotalText}${discountText}\n*Total:* R$ ${data.total.toFixed(2)}\n*Pagamento:* ${data.paymentMethod.toUpperCase()}\n\nObrigado pela preferência!`;
 
             const res = await fetch('/api/whatsapp/send', {
                 method: 'POST',
@@ -121,10 +126,14 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
 
         const subject = encodeURIComponent(`Comprovante de Venda - Renda Café (#${data.id.slice(0, 8)})`);
         const itemsList = data.items.map(i => `${i.quantity}x ${i.name} - R$ ${(i.price * i.quantity).toFixed(2)}`).join('%0A');
+        const discountText = data.discount && data.discount > 0 ? `%0A*Desconto:* R$ ${data.discount.toFixed(2)}` : '';
+        const subtotalText = data.subtotal ? `*Subtotal:* R$ ${data.subtotal.toFixed(2)}%0A` : '';
+        
         const body = encodeURIComponent(`Olá, segue o seu comprovante de venda da Renda Café:\n\n`) + 
                      `*ID:* ${data.id.slice(0, 8)}%0A` +
                      `*Data:* ${new Date(data.date).toLocaleDateString()}%0A%0A` +
                      `*Itens:*%0A${itemsList}%0A%0A` +
+                     `${subtotalText}${discountText}%0A` +
                      `*Total:* R$ ${data.total.toFixed(2)}%0A` +
                      `*Pagamento:* ${data.paymentMethod.toUpperCase()}%0A%0A` +
                      encodeURIComponent(`Obrigado pela preferência!`);
@@ -206,6 +215,18 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
                             </div>
 
                             <div className="space-y-1 mb-6 text-sm">
+                                {data.subtotal && data.subtotal > data.total && (
+                                    <div className="flex justify-between text-xs text-neutral-500">
+                                        <span>SUBTOTAL</span>
+                                        <span>R$ {data.subtotal.toFixed(2)}</span>
+                                    </div>
+                                )}
+                                {data.discount && data.discount > 0 && (
+                                    <div className="flex justify-between text-xs text-red-600 font-bold">
+                                        <span>DESCONTO</span>
+                                        <span>- R$ {data.discount.toFixed(2)}</span>
+                                    </div>
+                                )}
                                 <div className="flex justify-between font-bold text-base">
                                     <span>TOTAL</span>
                                     <span>R$ {data.total.toFixed(2)}</span>
@@ -307,12 +328,14 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
                                     <div className="space-y-2 text-sm opacity-90">
                                         <div className="flex justify-between">
                                             <span>Subtotal</span>
-                                            <span>R$ {data.total.toFixed(2)}</span>
+                                            <span>R$ {(data.subtotal || data.total).toFixed(2)}</span>
                                         </div>
-                                        <div className="flex justify-between">
-                                            <span>Descontos</span>
-                                            <span>R$ 0,00</span>
-                                        </div>
+                                        {data.discount && data.discount > 0 && (
+                                            <div className="flex justify-between text-red-400 font-bold">
+                                                <span>Desconto</span>
+                                                <span>- R$ {data.discount.toFixed(2)}</span>
+                                            </div>
+                                        )}
                                         <div className="pt-2 border-t border-white/20 print:border-black/20 flex justify-between text-xl font-bold text-white print:text-black">
                                             <span>TOTAL</span>
                                             <span>R$ {data.total.toFixed(2)}</span>

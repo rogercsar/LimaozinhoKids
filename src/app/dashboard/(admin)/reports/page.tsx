@@ -53,6 +53,7 @@ export default function ReportsPage() {
     const [isGenerating, setIsGenerating] = useState(false);
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
+    const [exportFormat, setExportFormat] = useState<'CSV' | 'PDF'>('CSV');
     
     const [selectedReportCategory, setSelectedReportCategory] = useState('Todas');
     const [reportCustomers, setReportCustomers] = useState<any[]>([]);
@@ -249,18 +250,60 @@ export default function ReportsPage() {
                 return flatObj;
             });
 
-            const headers = Object.keys(flattenedData[0]).join(',');
-            const rows = flattenedData.map((obj: any) => Object.values(obj).map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
-            const csv = `${headers}\n${rows}`;
-            
-            // Add BOM for Excel UTF-8 support
-            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `relatorio_${selectedReport?.title.replace(/\s+/g, '_').toLowerCase()}.csv`;
-            a.click();
-            window.URL.revokeObjectURL(url);
+            if (exportFormat === 'CSV') {
+                const headers = Object.keys(flattenedData[0]).join(',');
+                const rows = flattenedData.map((obj: any) => Object.values(obj).map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+                const csv = `${headers}\n${rows}`;
+                
+                // Add BOM for Excel UTF-8 support
+                const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `relatorio_${selectedReport?.title.replace(/\s+/g, '_').toLowerCase()}.csv`;
+                a.click();
+                window.URL.revokeObjectURL(url);
+            } else {
+                // PDF / Printable view
+                const printWindow = window.open('', '_blank');
+                if (printWindow) {
+                    const headers = Object.keys(flattenedData[0]);
+                    const html = `
+                        <html>
+                            <head>
+                                <title>${selectedReport?.title}</title>
+                                <style>
+                                    body { font-family: sans-serif; padding: 20px; }
+                                    h1 { color: #171717; margin-bottom: 5px; }
+                                    p { color: #666; font-size: 12px; margin-bottom: 20px; }
+                                    table { width: 100%; border-collapse: collapse; font-size: 10px; }
+                                    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                                    th { bg-color: #f5f5f5; font-weight: bold; }
+                                    .footer { margin-top: 20px; font-size: 8px; text-align: center; color: #999; }
+                                </style>
+                            </head>
+                            <body>
+                                <h1>${selectedReport?.title}</h1>
+                                <p>Gerado em: ${new Date().toLocaleString('pt-BR')} | Período: ${startDate || 'Início'} até ${endDate || 'Hoje'}</p>
+                                <table>
+                                    <thead>
+                                        <tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr>
+                                    </thead>
+                                    <tbody>
+                                        ${flattenedData.map((row: any) => `
+                                            <tr>${headers.map(h => `<td>${row[h]}</td>`).join('')}</tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                                <div class="footer">Gerado por Renda Café POS - Sistema de Gestão Inteligente</div>
+                                <script>window.print();</script>
+                            </body>
+                        </html>
+                    `;
+                    printWindow.document.write(html);
+                    printWindow.document.close();
+                }
+            }
             
             setSelectedReport(null);
         } catch (error: any) {
@@ -525,9 +568,29 @@ export default function ReportsPage() {
                                         )}
                                     </>
                                 )}
+                                <div>
+                                    <label className="block text-sm font-medium text-neutral-700 mb-2">Formato de Exportação</label>
+                                    <div className="flex gap-2">
+                                        <button 
+                                            onClick={() => setExportFormat('CSV')}
+                                            className={`flex-1 py-2 px-3 rounded-lg border text-sm font-bold flex items-center justify-center gap-2 transition-all ${exportFormat === 'CSV' ? 'bg-neutral-900 text-white border-neutral-900 shadow-md' : 'bg-white text-neutral-600 border-neutral-200'}`}
+                                        >
+                                            <Download size={16} /> Excel (CSV)
+                                        </button>
+                                        <button 
+                                            onClick={() => setExportFormat('PDF')}
+                                            className={`flex-1 py-2 px-3 rounded-lg border text-sm font-bold flex items-center justify-center gap-2 transition-all ${exportFormat === 'PDF' ? 'bg-neutral-900 text-white border-neutral-900 shadow-md' : 'bg-white text-neutral-600 border-neutral-200'}`}
+                                        >
+                                            <FileText size={16} /> Impressão / PDF
+                                        </button>
+                                    </div>
+                                </div>
+
                                 <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 mt-4">
                                     <p className="text-xs text-blue-800">
-                                        Os dados brutos serão exportados em formato <strong>CSV</strong>. Você pode abri-los no Excel ou Google Sheets para aplicar filtros avançados, criar gráficos e somar colunas de acordo com sua necessidade.
+                                        {exportFormat === 'CSV' 
+                                            ? 'Os dados brutos serão exportados em formato CSV compatível com Excel e Google Sheets.'
+                                            : 'Será gerada uma visualização otimizada para impressão que você pode salvar como PDF.'}
                                     </p>
                                 </div>
                             </div>

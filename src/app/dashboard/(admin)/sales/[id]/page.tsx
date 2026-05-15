@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { ArrowLeft, Printer, Share2, Calendar, User, CreditCard, ShoppingBag, Truck, Loader2, FileText } from 'lucide-react';
+import { ArrowLeft, Printer, Share2, Calendar, User, CreditCard, ShoppingBag, Truck, Loader2, FileText, Users } from 'lucide-react';
 import FiscalCoupon from '@/components/pos/FiscalCoupon';
 
 export default function SaleDetailsPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
@@ -21,17 +21,23 @@ export default function SaleDetailsPage({ params: paramsPromise }: { params: Pro
                     .select(`
                         *,
                         customers (name, email, phone),
-                        profiles!profile_id (full_name),
+                        seller:profiles!user_id (full_name),
                         sale_items (
                             quantity,
                             unit_price,
-                            products (name)
+                            products (name, size, color, category)
                         )
                     `)
                     .eq('id', params.id)
                     .single();
 
                 if (error) throw error;
+
+                // Fetch Financial Transactions (Payments)
+                const { data: paymentsData } = await supabase
+                    .from('financial_transactions')
+                    .select('*')
+                    .eq('sale_id', params.id);
 
                 // Fetch Delivery if exists
                 const { data: deliveryData } = await supabase
@@ -42,7 +48,8 @@ export default function SaleDetailsPage({ params: paramsPromise }: { params: Pro
 
                 setSale({
                     ...data,
-                    delivery: deliveryData
+                    delivery: deliveryData,
+                    payments: paymentsData || []
                 });
             } catch (error) {
                 console.error('Error fetching sale details:', error);
@@ -130,7 +137,12 @@ export default function SaleDetailsPage({ params: paramsPromise }: { params: Pro
                                         </div>
                                         <div>
                                             <p className="font-medium text-neutral-900 text-sm">{item.products?.name || 'Produto'}</p>
-                                            <p className="text-xs text-neutral-500">Unit: R$ {Number(item.unit_price).toFixed(2)}</p>
+                                            <div className="flex flex-wrap gap-2 mt-0.5">
+                                                {item.products?.category && <span className="text-[10px] bg-neutral-100 px-1.5 py-0.5 rounded text-neutral-500 uppercase font-bold">{item.products.category}</span>}
+                                                {item.products?.size && <span className="text-[10px] bg-blue-50 px-1.5 py-0.5 rounded text-blue-600 uppercase font-bold">Tam: {item.products.size}</span>}
+                                                {item.products?.color && <span className="text-[10px] bg-purple-50 px-1.5 py-0.5 rounded text-purple-600 uppercase font-bold">Cor: {item.products.color}</span>}
+                                            </div>
+                                            <p className="text-xs text-neutral-500 mt-1">Unit: R$ {Number(item.unit_price).toFixed(2)}</p>
                                         </div>
                                     </div>
                                     <p className="font-bold text-neutral-900">R$ {(item.quantity * item.unit_price).toFixed(2)}</p>
@@ -140,8 +152,14 @@ export default function SaleDetailsPage({ params: paramsPromise }: { params: Pro
                         <div className="p-4 bg-neutral-50 border-t border-neutral-200 space-y-2">
                             <div className="flex justify-between text-sm text-neutral-600">
                                 <span>Subtotal Produtos</span>
-                                <span>R$ {Number(sale.total_amount - (sale.delivery?.delivery_fee || 0)).toFixed(2)}</span>
+                                <span>R$ {Number(sale.total_amount + (sale.discount || 0) - (sale.delivery?.delivery_fee || 0)).toFixed(2)}</span>
                             </div>
+                            {sale.discount > 0 && (
+                                <div className="flex justify-between text-sm text-red-600 font-bold">
+                                    <span>Desconto</span>
+                                    <span>- R$ {Number(sale.discount).toFixed(2)}</span>
+                                </div>
+                            )}
                             {sale.delivery?.delivery_fee > 0 && (
                                 <div className="flex justify-between text-sm text-neutral-600">
                                     <span>Taxa de Entrega</span>
@@ -216,18 +234,59 @@ export default function SaleDetailsPage({ params: paramsPromise }: { params: Pro
                         <h3 className="text-xs font-bold text-neutral-500 uppercase tracking-wider mb-4 flex items-center gap-2 pb-3 border-b border-neutral-100">
                             <CreditCard size={16} className="text-neutral-400" /> Pagamento
                         </h3>
-                        <div className="flex justify-between items-center">
-                            <div>
-                                <p className="font-bold text-neutral-900 uppercase">{sale.payment_method}</p>
-                                {sale.installments > 1 && (
-                                    <p className="text-xs text-neutral-500 mt-0.5">{sale.installments}x Parcelas</p>
-                                )}
+                        
+                        <div className="space-y-3">
+                            {sale.payments && sale.payments.length > 0 ? (
+                                sale.payments.map((p: any, i: number) => (
+                                    <div key={i} className="flex justify-between items-center pb-2 border-b border-neutral-50 last:border-0">
+                                        <div>
+                                            <p className="font-bold text-neutral-900 text-xs uppercase">{p.payment_method || sale.payment_method}</p>
+                                            <p className="text-[10px] text-neutral-400 uppercase tracking-widest">{new Date(p.date || sale.created_at).toLocaleDateString()}</p>
+                                        </div>
+                                        <p className="font-black text-neutral-900 text-sm">R$ {Number(p.amount).toFixed(2)}</p>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="flex justify-between items-center">
+                                    <div>
+                                        <p className="font-bold text-neutral-900 uppercase">{sale.payment_method}</p>
+                                        {sale.installments > 1 && (
+                                            <p className="text-xs text-neutral-500 mt-0.5">{sale.installments}x Parcelas</p>
+                                        )}
+                                    </div>
+                                    <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${
+                                        sale.status === 'completed' ? 'bg-green-100 text-green-700 border-green-200' : 'bg-yellow-100 text-yellow-700 border-yellow-200'
+                                    }`}>
+                                        {sale.status === 'completed' ? 'PAGO' : 'PENDENTE'}
+                                    </span>
+                                </div>
+                            )}
+
+                            {sale.payments && sale.payments.length > 0 && (
+                                <div className="pt-2 flex justify-between items-center">
+                                     <span className={`px-2 py-0.5 rounded text-[10px] font-black border ${
+                                        sale.status === 'completed' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-yellow-50 text-yellow-700 border-yellow-200'
+                                    }`}>
+                                        {sale.status === 'completed' ? 'STATUS: PAGO' : 'STATUS: PENDENTE'}
+                                    </span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Attendant */}
+                    <div className="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+                        <h3 className="text-xs font-bold text-neutral-500 uppercase tracking-wider mb-4 flex items-center gap-2 pb-3 border-b border-neutral-100">
+                            <Users size={16} className="text-neutral-400" /> Atendente
+                        </h3>
+                        <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-500 font-bold text-xs">
+                                {sale.seller?.full_name?.charAt(0) || 'S'}
                             </div>
-                            <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${
-                                sale.status === 'completed' ? 'bg-green-100 text-green-700 border-green-200' : 'bg-yellow-100 text-yellow-700 border-yellow-200'
-                            }`}>
-                                {sale.status === 'completed' ? 'PAGO' : 'PENDENTE'}
-                            </span>
+                            <div>
+                                <p className="font-bold text-neutral-900 text-sm">{sale.seller?.full_name || 'Sistema / PDV'}</p>
+                                <p className="text-[10px] text-neutral-400 uppercase tracking-widest font-bold">Responsável pela venda</p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -246,10 +305,12 @@ export default function SaleDetailsPage({ params: paramsPromise }: { params: Pro
                             price: item.unit_price
                         })) || [],
                         total: sale.total_amount,
+                        subtotal: sale.total_amount + (sale.discount || 0),
+                        discount: sale.discount,
                         paymentMethod: sale.payment_method,
                         customerName: sale.customers?.name || 'Venda Balcão',
                         customerPhone: sale.customers?.phone || '',
-                        sellerName: sale.profiles?.full_name || 'Sistema'
+                        sellerName: sale.seller?.full_name || 'Sistema'
                     }}
                 />
             )}
