@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Search, ShoppingCart, Plus, Minus, Trash2, Truck } from 'lucide-react';
+import { Search, ShoppingCart, Plus, Minus, Trash2, Truck, Calendar } from 'lucide-react';
 import { useDelivery } from '@/components/providers/DeliveryProvider';
 import { useFinance } from '@/components/providers/FinanceProvider';
 import { useAuth } from '@/components/providers/AuthProvider';
@@ -73,6 +73,17 @@ export default function POSPage() {
     const [historyLoading, setHistoryLoading] = useState(false);
     const [exchangeSearchTerm, setExchangeSearchTerm] = useState('');
     const searchInputRef = { current: null as HTMLInputElement | null };
+
+    // Helpers and State for Retroactive Sale Date
+    const getLocalDateString = () => {
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+
+    const [saleDate, setSaleDate] = useState(getLocalDateString);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -337,7 +348,8 @@ export default function POSPage() {
                     payment_method: payments.length > 0 ? payments.map(p => p.method).join(', ') : paymentMethod,
                     installments: installments,
                     status: (payments.length > 0 ? payments.every(p => p.method !== 'nota') : paymentMethod !== 'nota') ? 'completed' : 'pending',
-                    user_id: user?.id
+                    user_id: user?.id,
+                    created_at: new Date(saleDate + 'T12:00:00').toISOString()
                 }])
 
 
@@ -444,7 +456,7 @@ export default function POSPage() {
                     type: 'income',
                     category: 'Vendas',
                     status: p.method === 'nota' ? 'pending' : 'paid',
-                    date: new Date().toISOString().split('T')[0],
+                    date: saleDate,
                     customerName: selectedCustomer,
                     paymentMethod: fullPaymentMethod,
                     sale_id: sale.id
@@ -460,7 +472,7 @@ export default function POSPage() {
                     type: 'expense',
                     category: 'Despesas Operacionais',
                     status: 'paid',
-                    date: new Date().toISOString().split('T')[0],
+                    date: saleDate,
                     customerName: deliveryDetails.driverName || 'Entregador Parceiro',
                     paymentMethod: 'pix',
                     sale_id: sale.id
@@ -503,6 +515,7 @@ export default function POSPage() {
             setSaleSource('loja');
             setOperationMode('venda');
             setReturnedItem(null);
+            setSaleDate(getLocalDateString());
 
             // Refresh products to show updated stock
             const { data: updatedProducts } = await supabase.from('products').select('*, categories(name), colors(name), sizes(name)').gt('quantity', 0);
@@ -801,6 +814,23 @@ export default function POSPage() {
                             placeholder="Selecione o cliente"
                             icon={<User size={18} />}
                         />
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-bold text-neutral-400 uppercase tracking-widest mb-2 px-1">
+                            Data da Venda
+                        </label>
+                        <div className="flex items-center gap-3 p-3 bg-white border border-neutral-200 rounded-xl transition-all duration-200 focus-within:border-neutral-900 focus-within:ring-4 focus-within:ring-neutral-900/5 hover:border-neutral-300">
+                            <div className="text-neutral-400">
+                                <Calendar size={18} />
+                            </div>
+                            <input
+                                type="date"
+                                value={saleDate}
+                                onChange={(e) => setSaleDate(e.target.value)}
+                                className="flex-1 bg-transparent text-sm font-bold text-neutral-900 outline-none w-full"
+                            />
+                        </div>
                     </div>
 
                     <div>

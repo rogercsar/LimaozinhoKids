@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Loader2, Save, Users } from 'lucide-react';
+import { Loader2, Save, Users, Maximize2 } from 'lucide-react';
 import { useRef } from 'react';
 import Select from '@/components/ui/Select';
 
@@ -10,6 +10,7 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
     const hasInitialized = useRef(false);
     const [isDirty, setIsDirty] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [availableSizes, setAvailableSizes] = useState<any[]>([]);
     const [formData, setFormData] = useState(initialData || {
         name: '',
         email: '',
@@ -23,12 +24,25 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
     });
 
     const parsePhoneToSizes = (phone: string) => {
-        const match = phone?.match(/Calcinha: (.*)cm \| Sutiã: (.*)cm/);
-        if (match) return { calcinha: match[1], sutia: match[2] };
+        if (!phone) return { calcinha: '', sutia: '' };
+        // 1. Try matching with "cm" suffix
+        let match = phone.match(/Calcinha:\s*(.*?)cm\s*\|\s*Sutiã:\s*(.*?)cm/);
+        if (match) return { calcinha: match[1].trim(), sutia: match[2].trim() };
+        // 2. Try matching without "cm" suffix
+        match = phone.match(/Calcinha:\s*(.*?)\s*\|\s*Sutiã:\s*(.*)/);
+        if (match) return { calcinha: match[1].trim(), sutia: match[2].trim() };
         return { calcinha: '', sutia: '' };
     };
 
     const [sizes, setSizes] = useState({ calcinha: '', sutia: '' });
+
+    useEffect(() => {
+        async function fetchSizes() {
+            const { data } = await supabase.from('sizes').select('*').order('name');
+            if (data) setAvailableSizes(data);
+        }
+        fetchSizes();
+    }, []);
 
     useEffect(() => {
         if (initialData && !hasInitialized.current) {
@@ -59,11 +73,6 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
-    const handleSizeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setIsDirty(true);
-        setSizes({ ...sizes, [e.target.name]: e.target.value });
-    };
-
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
@@ -73,7 +82,7 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
             const dataToSave = { 
                 ...formData,
                 phone: formData.whatsapp || formData.phone, // Telefone real
-                measurements: `Calcinha: ${sizes.calcinha || 'N/A'}cm | Sutiã: ${sizes.sutia || 'N/A'}cm`,
+                measurements: `Calcinha: ${sizes.calcinha || 'N/A'} | Sutiã: ${sizes.sutia || 'N/A'}`,
                 birth_date: formData.birth_date || null,
                 email: formData.email || null,
                 gender: formData.gender || null
@@ -128,21 +137,33 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
                 
                 {/* Numeração Section */}
                 <div className="md:col-span-2 p-4 bg-neutral-50 rounded-lg border border-neutral-200">
-                    <h3 className="text-sm font-bold text-neutral-900 mb-3">Numeração (em cm)</h3>
+                    <h3 className="text-sm font-bold text-neutral-900 mb-3 font-sans">Numeração</h3>
                     <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-xs font-medium text-neutral-700">Calcinha</label>
-                            <div className="relative mt-1">
-                                <input name="calcinha" value={sizes.calcinha} onChange={handleSizeChange} className={`pr-8 ${inputClassName}`} placeholder="Ex: 40" />
-                                <span className="absolute right-3 top-2.5 text-neutral-500 text-sm">cm</span>
-                            </div>
+                        <div className="space-y-1">
+                            <Select 
+                                label="Calcinha"
+                                options={availableSizes}
+                                value={sizes.calcinha}
+                                onChange={(val) => {
+                                    setIsDirty(true);
+                                    setSizes(prev => ({ ...prev, calcinha: val }));
+                                }}
+                                placeholder="Selecione o tamanho"
+                                icon={<Maximize2 size={18} />}
+                            />
                         </div>
-                        <div>
-                            <label className="block text-xs font-medium text-neutral-700">Sutiã</label>
-                            <div className="relative mt-1">
-                                <input name="sutia" value={sizes.sutia} onChange={handleSizeChange} className={`pr-8 ${inputClassName}`} placeholder="Ex: 42" />
-                                <span className="absolute right-3 top-2.5 text-neutral-500 text-sm">cm</span>
-                            </div>
+                        <div className="space-y-1">
+                            <Select 
+                                label="Sutiã"
+                                options={availableSizes}
+                                value={sizes.sutia}
+                                onChange={(val) => {
+                                    setIsDirty(true);
+                                    setSizes(prev => ({ ...prev, sutia: val }));
+                                }}
+                                placeholder="Selecione o tamanho"
+                                icon={<Maximize2 size={18} />}
+                            />
                         </div>
                     </div>
                 </div>

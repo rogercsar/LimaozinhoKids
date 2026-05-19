@@ -307,17 +307,33 @@ export default function CustomerDetailsPage() {
                                 <div className="grid grid-cols-2 gap-4">
                                     {(() => {
                                         const text = customer.measurements || customer.phone;
-                                        const match = text.match(/Calcinha: (.*)cm \| Sutiã: (.*)cm/);
-                                        if (match) {
+                                        const parseSizes = (str: string) => {
+                                            if (!str) return null;
+                                            // 1. Try matching with "cm" suffix
+                                            let match = str.match(/Calcinha:\s*(.*?)cm\s*\|\s*Sutiã:\s*(.*?)cm/);
+                                            if (match) return { calcinha: match[1].trim(), sutia: match[2].trim(), hasCm: true };
+                                            // 2. Try matching without "cm" suffix
+                                            match = str.match(/Calcinha:\s*(.*?)\s*\|\s*Sutiã:\s*(.*)/);
+                                            if (match) return { calcinha: match[1].trim(), sutia: match[2].trim(), hasCm: false };
+                                            return null;
+                                        };
+                                        const parsed = parseSizes(text);
+                                        if (parsed) {
                                             return (
                                                 <>
                                                     <div className="bg-pink-50/50 p-3 rounded-lg border border-pink-100">
                                                         <p className="text-[10px] font-bold text-pink-700 uppercase">Calcinha</p>
-                                                        <p className="text-lg font-bold text-pink-900">{match[1]}<span className="text-xs ml-0.5">cm</span></p>
+                                                        <p className="text-lg font-bold text-pink-900">
+                                                            {parsed.calcinha}
+                                                            {parsed.hasCm && <span className="text-xs ml-0.5">cm</span>}
+                                                        </p>
                                                     </div>
                                                     <div className="bg-pink-50/50 p-3 rounded-lg border border-pink-100">
                                                         <p className="text-[10px] font-bold text-pink-700 uppercase">Sutiã</p>
-                                                        <p className="text-lg font-bold text-pink-900">{match[2]}<span className="text-xs ml-0.5">cm</span></p>
+                                                        <p className="text-lg font-bold text-pink-900">
+                                                            {parsed.sutia}
+                                                            {parsed.hasCm && <span className="text-xs ml-0.5">cm</span>}
+                                                        </p>
                                                     </div>
                                                 </>
                                             );
