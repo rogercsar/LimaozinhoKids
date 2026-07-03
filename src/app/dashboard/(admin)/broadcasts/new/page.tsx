@@ -1,0 +1,297 @@
+'use client';
+import { useState, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
+import { useRouter } from 'next/navigation';
+import { Upload, Loader2, ArrowLeft, Image as ImageIcon, X, CheckSquare, Square } from 'lucide-react';
+import Link from 'next/link';
+
+export default function NewBroadcastPage() {
+    const [message, setMessage] = useState('');
+    const [link, setLink] = useState('');
+    const [file, setFile] = useState<File | null>(null);
+    const [preview, setPreview] = useState<string | null>(null);
+    const [uploading, setUploading] = useState(false);
+    
+    const [customers, setCustomers] = useState<any[]>([]);
+    const [selectedCustomers, setSelectedCustomers] = useState<string[]>([]);
+    const [loadingCustomers, setLoadingCustomers] = useState(true);
+    
+    const router = useRouter();
+
+    useEffect(() => {
+        fetchCustomers();
+    }, []);
+
+    const fetchCustomers = async () => {
+        setLoadingCustomers(true);
+        try {
+            const { data, error } = await supabase
+                .from('customers')
+                .select('id, name, phone, whatsapp')
+                .order('name');
+            
+            if (error) throw error;
+            
+            // Filtra clientes que têm telefone
+            const validCustomers = (data || []).filter((c: any) => {
+                const phone = c.whatsapp || (c.phone && !c.phone.includes('Calcinha:') ? c.phone : null);
+                return !!phone;
+            });
+            
+            setCustomers(validCustomers);
+        } catch (error) {
+            console.error('Error fetching customers:', error);
+        } finally {
+            setLoadingCustomers(false);
+        }
+    };
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (!e.target.files || e.target.files.length === 0) return;
+        const selected = e.target.files[0];
+        setFile(selected);
+        
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            setPreview(reader.result as string);
+        };
+        reader.readAsDataURL(selected);
+    };
+
+    const removeImage = () => {
+        setFile(null);
+        setPreview(null);
+    };
+
+    const toggleCustomer = (id: string) => {
+        setSelectedCustomers(prev => 
+            prev.includes(id) ? prev.filter(cId => cId !== id) : [...prev, id]
+        );
+    };
+
+    const toggleAll = () => {
+        if (selectedCustomers.length === customers.length) {
+            setSelectedCustomers([]);
+        } else {
+            setSelectedCustomers(customers.map(c => c.id));
+        }
+    };
+
+    const handleCreateBroadcast = async (e: React.FormEvent) => {
+        e.preventDefault();
+        
+        if (!message.trim() && !file) {
+            return alert('Preencha a mensagem ou adicione uma imagem.');
+        }
+
+        if (selectedCustomers.length === 0) {
+            return alert('Selecione pelo menos um cliente.');
+        }
+
+        setUploading(true);
+
+        try {
+            let imageUrl = null;
+            
+            // Upload da imagem se houver
+            if (file) {
+                const fileExt = file.name.split('.').pop();
+                const fileName = `${crypto.randomUUID()}.${fileExt}`;
+                const filePath = `broadcasts/${fileName}`;
+
+                const { error: uploadError } = await supabase.storage
+                    .from('public')
+                    .upload(filePath, file);
+
+                if (uploadError) throw uploadError;
+
+                const { data: { publicUrl } } = supabase.storage
+                    .from('public')
+                    .getPublicUrl(filePath);
+                
+                imageUrl = publicUrl;
+            }
+
+            // Criar a transmissão
+            const { data: broadcastData, error: broadcastError } = await supabase
+                .from('broadcasts')
+                .insert({
+                    message: message.trim(),
+                    link: link.trim() || null,
+                    image_url: imageUrl
+                })
+                .select()
+                .single();
+
+            if (broadcastError) throw broadcastError;
+
+            // Vincular destinatários
+            const recipientsToInsert = selectedCustomers.map(customerId => ({
+                broadcast_id: broadcastData.id,
+                customer_id: customerId,
+                status: 'pending'
+            }));
+
+            const { error: recipientsError } = await supabase
+                .from('broadcast_recipients')
+                .insert(recipientsToInsert);
+
+            if (recipientsError) throw recipientsError;
+
+            alert('Lista de transmissão criada com sucesso! Redirecionando para disparo manual...');
+            router.push(`/dashboard/broadcasts/${broadcastData.id}`);
+
+        } catch (error: any) {
+            console.error('Erro ao criar transmissão:', error);
+            alert('Erro: ' + error.message);
+        } finally {
+            setUploading(false);
+        }
+    };
+
+    return (
+        <div className="space-y-6 max-w-5xl mx-auto pb-12">
+            <div className="flex items-center gap-4">
+                <Link href="/dashboard/broadcasts" className="text-neutral-500 hover:text-neutral-900 transition-colors p-2 bg-neutral-100 rounded-full hover:bg-neutral-200">
+                    <ArrowLeft size={20} />
+                </Link>
+                <div>
+                    <h1 className="text-2xl font-bold text-neutral-900">Nova Transmissão</h1>
+                    <p className="text-neutral-500">Configure a mensagem e selecione os clientes.</p>
+                </div>
+            </div>
+
+            <form onSubmit={handleCreateBroadcast} className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Lado Esquerdo: Conteúdo */}
+                <div className="space-y-6">
+                    <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm space-y-5">
+                        <h2 className="text-lg font-bold text-neutral-900 border-b border-neutral-100 pb-2">Conteúdo da Mensagem</h2>
+                        
+                        <div>
+                            <label className="block text-sm font-medium text-neutral-700 mb-1">Texto da Mensagem</label>
+                            <textarea
+                                className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 min-h-[120px] text-neutral-900"
+                                placeholder="Olá! Confira nossa nova coleção..."
+                                value={message}
+                                onChange={(e) => setMessage(e.target.value)}
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-neutral-700 mb-1">Link de Acesso (Opcional)</label>
+                            <input
+                                type="url"
+                                className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 text-neutral-900"
+                                placeholder="https://seudominio.com.br"
+                                value={link}
+                                onChange={(e) => setLink(e.target.value)}
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-neutral-700 mb-1">Imagem Anexa (Opcional)</label>
+                            
+                            {preview ? (
+                                <div className="relative inline-block mt-2 border border-neutral-200 rounded-lg p-2 bg-neutral-50">
+                                    <img src={preview} alt="Preview" className="max-h-48 rounded-md object-contain" />
+                                    <button 
+                                        type="button" 
+                                        onClick={removeImage}
+                                        className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600 shadow-sm"
+                                    >
+                                        <X size={14} />
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="mt-2 flex justify-center rounded-lg border border-dashed border-neutral-300 px-6 py-8 hover:bg-neutral-50 transition-colors">
+                                    <div className="text-center">
+                                        <ImageIcon className="mx-auto h-12 w-12 text-neutral-300" aria-hidden="true" />
+                                        <div className="mt-4 flex text-sm leading-6 text-neutral-600 justify-center">
+                                            <label
+                                                htmlFor="file-upload"
+                                                className="relative cursor-pointer rounded-md bg-white font-semibold text-neutral-900 focus-within:outline-none hover:text-neutral-700"
+                                            >
+                                                <span>Faça upload de uma imagem</span>
+                                                <input id="file-upload" name="file-upload" type="file" className="sr-only" accept="image/*" onChange={handleFileChange} />
+                                            </label>
+                                        </div>
+                                        <p className="text-xs leading-5 text-neutral-500">PNG, JPG, GIF até 5MB</p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Lado Direito: Destinatários */}
+                <div className="bg-white rounded-xl border border-neutral-200 shadow-sm flex flex-col h-[600px]">
+                    <div className="p-6 border-b border-neutral-100 flex justify-between items-center">
+                        <div>
+                            <h2 className="text-lg font-bold text-neutral-900">Destinatários</h2>
+                            <p className="text-xs text-neutral-500">{selectedCustomers.length} de {customers.length} clientes selecionados</p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={toggleAll}
+                            className="text-sm font-medium text-blue-600 hover:text-blue-800 flex items-center gap-1"
+                        >
+                            {selectedCustomers.length === customers.length ? <CheckSquare size={16} /> : <Square size={16} />}
+                            {selectedCustomers.length === customers.length ? 'Desmarcar Todos' : 'Selecionar Todos'}
+                        </button>
+                    </div>
+                    
+                    <div className="flex-1 overflow-y-auto p-2">
+                        {loadingCustomers ? (
+                            <div className="flex justify-center items-center h-full text-neutral-400 text-sm gap-2">
+                                <Loader2 className="animate-spin" size={16} /> Carregando clientes...
+                            </div>
+                        ) : customers.length === 0 ? (
+                            <div className="flex justify-center items-center h-full text-neutral-400 text-sm">
+                                Nenhum cliente com telefone cadastrado.
+                            </div>
+                        ) : (
+                            <ul className="divide-y divide-neutral-100">
+                                {customers.map(c => {
+                                    const isSelected = selectedCustomers.includes(c.id);
+                                    return (
+                                        <li 
+                                            key={c.id} 
+                                            onClick={() => toggleCustomer(c.id)}
+                                            className={`p-3 flex items-center gap-3 cursor-pointer hover:bg-neutral-50 transition-colors rounded-lg mx-2 my-1 ${isSelected ? 'bg-blue-50/50' : ''}`}
+                                        >
+                                            <div className="flex-shrink-0 text-blue-600">
+                                                {isSelected ? <CheckSquare size={20} /> : <Square size={20} className="text-neutral-400" />}
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-sm font-bold text-neutral-900 truncate">{c.name}</p>
+                                                <p className="text-xs text-neutral-500">{c.whatsapp || c.phone}</p>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </div>
+                    
+                    <div className="p-4 border-t border-neutral-100 bg-neutral-50 rounded-b-xl">
+                        <button
+                            type="submit"
+                            disabled={uploading || loadingCustomers || customers.length === 0}
+                            className="w-full flex justify-center items-center gap-2 bg-neutral-900 text-white py-3 px-4 rounded-md font-bold hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900 disabled:opacity-50 transition-colors"
+                        >
+                            {uploading ? (
+                                <>
+                                    <Loader2 className="animate-spin" size={20} /> Processando...
+                                </>
+                            ) : (
+                                <>
+                                    Preparar Disparo Manual ({selectedCustomers.length})
+                                </>
+                            )}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    );
+}

@@ -111,6 +111,27 @@ export default function ReportsPage() {
         return false;
     };
 
+    const handleSetThisMonth = () => {
+        const date = new Date();
+        const firstDay = new Date(date.getFullYear(), date.getMonth(), 1);
+        const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+        
+        const formatLocal = (d: Date) => {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        };
+        
+        setStartDate(formatLocal(firstDay));
+        setEndDate(formatLocal(lastDay));
+        alert('Período definido para Este Mês! As datas já estarão preenchidas quando você escolher um relatório.');
+    };
+
+    const handleAdvancedFiltersClick = () => {
+        alert('Os filtros avançados (como Cliente, Categoria, Máquina, etc) são específicos para cada tipo de relatório. Clique em um relatório abaixo para visualizá-los e aplicá-los.');
+    };
+
     const handleGenerate = async () => {
         setIsGenerating(true);
         try {
@@ -130,7 +151,7 @@ export default function ReportsPage() {
             if (selectedReport?.category === 'Vendas') {
                 if (selectedReport.id === 22) { // Relatório de Trocas
                     query = supabase.from('sale_items')
-                        .select('quantity, unit_price, sales(created_at, payment_method, customers(id, name)), products(name, category, size, color)')
+                        .select('quantity, unit_price, sales(created_at, payment_method, customers(id, name), profiles!sales_user_id_fkey(full_name)), products(name, category, size, color)')
                         .lt('quantity', 0);
                     
                     if (selectedReportCustomer !== 'Todos') {
@@ -140,14 +161,16 @@ export default function ReportsPage() {
                         query = query.eq('products.category', selectedReportCategory);
                     }
                     dateColumn = 'sales.created_at';
+                } else if (selectedReport.id === 7) { // Cancelamentos e Devoluções
+                    query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone), profiles!sales_user_id_fkey(full_name)').eq('status', 'cancelled');
                 } else if (selectedReport.id === 1 || selectedReport.id === 4 || selectedReport.id === 5) { // Vendas gerais
-                    query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone)');
+                    query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone), profiles!sales_user_id_fkey(full_name)');
                 } else { // Vendas por produto/tamanho/categoria
-                    query = supabase.from('sale_items').select('quantity, unit_price, sales(created_at, payment_method, customers(name)), products(name, category, size, color)');
+                    query = supabase.from('sale_items').select('quantity, unit_price, sales(created_at, payment_method, customers(name), profiles!sales_user_id_fkey(full_name)), products(name, category, size, color)');
                     dateColumn = 'sales.created_at';
                 }
             } else if (selectedReport?.category === 'Financeiro') {
-                query = supabase.from('financial_transactions').select('id, date, description, type, category, amount, status, paymentMethod, customerName');
+                query = supabase.from('financial_transactions').select('id, date, description, type, category, amount, status, payment_method, customer_name');
                 dateColumn = 'date';
             } else if (selectedReport?.category === 'Estoque') {
                 query = supabase.from('products').select('name, category, size, color, cost_price, sale_price, quantity, barcode');
@@ -196,59 +219,119 @@ export default function ReportsPage() {
                 return;
             }
 
-            // Flatten nested objects (like customers.name) and map to friendly Portuguese keys
-            const flattenedData = data.map((item: any) => {
-                const flatObj: any = {};
-                for (const [key, value] of Object.entries(item)) {
-                    if (value && typeof value === 'object' && !Array.isArray(value)) {
-                        for (const [nestedKey, nestedValue] of Object.entries(value)) {
-                            // Translate common nested fields
-                            const colName = `${key}_${nestedKey}`
-                                .replace('customers_name', 'Cliente')
-                                .replace('customers_phone', 'Telefone_Cliente')
-                                .replace('products_name', 'Produto')
-                                .replace('products_category', 'Categoria')
-                                .replace('products_size', 'Tamanho')
-                                .replace('products_color', 'Cor')
-                                .replace('sales_created_at', 'Data_Venda')
-                                .replace('sales_payment_method', 'Pagamento')
-                                .replace('sales_customers', 'Cliente_Obj'); // Might still be nested if 3 levels
-                            flatObj[colName] = nestedValue;
-                        }
-                    } else {
-                        // Translate top-level fields
-                        const colName = key
-                            .replace('created_at', 'Data_Registro')
-                            .replace('total_amount', 'Valor_Total')
-                            .replace('payment_method', 'Metodo_Pagamento')
-                            .replace('installments', 'Parcelas')
-                            .replace('quantity', 'Quantidade')
-                            .replace('unit_price', 'Preco_Unitario')
-                            .replace('sale_price', 'Preco_Venda')
-                            .replace('cost_price', 'Preco_Custo')
-                            .replace('customerName', 'Cliente')
-                            .replace('paymentMethod', 'Maquininha_Conta')
-                            .replace('driver_name', 'Entregador')
-                            .replace('driver_phone', 'Telefone_Entregador')
-                            .replace('driver_plate', 'Placa_Veiculo')
-                            .replace('address', 'Endereco_Entrega')
-                            .replace('delivery_fee', 'Taxa_Paga_Entregador')
-                            .replace('status', 'Status')
-                            .replace('amount', 'Valor')
-                            .replace('description', 'Descricao')
-                            .replace('date', 'Data');
-                        flatObj[colName] = value;
+            let flattenedData: any[] = [];
+            
+            // Add Aggregations for specific reports
+            if (selectedReport?.id === 5) { // Ticket Médio por Cliente
+                const customerStats: Record<string, { totalSpent: number, saleCount: number }> = {};
+                data.forEach((sale: any) => {
+                    const customerName = sale.customers?.name || 'Cliente Balcão';
+                    if (!customerStats[customerName]) {
+                        customerStats[customerName] = { totalSpent: 0, saleCount: 0 };
                     }
-                }
+                    customerStats[customerName].totalSpent += Number(sale.total_amount) || 0;
+                    customerStats[customerName].saleCount += 1;
+                });
+                flattenedData = Object.keys(customerStats).map(name => {
+                    const stats = customerStats[name];
+                    return {
+                        Cliente: name,
+                        Total_Gasto: stats.totalSpent.toFixed(2),
+                        Qtd_Compras: stats.saleCount,
+                        Ticket_Medio: (stats.totalSpent / stats.saleCount).toFixed(2)
+                    };
+                }).sort((a, b) => Number(b.Total_Gasto) - Number(a.Total_Gasto));
+            } else if (selectedReport?.id === 2) { // Vendas por Categoria
+                const categoryStats: Record<string, { quantity: number, total: number }> = {};
+                data.forEach((item: any) => {
+                    const categoryName = item.products?.category || 'Sem Categoria';
+                    if (!categoryStats[categoryName]) {
+                        categoryStats[categoryName] = { quantity: 0, total: 0 };
+                    }
+                    categoryStats[categoryName].quantity += Number(item.quantity) || 0;
+                    categoryStats[categoryName].total += (Number(item.quantity) || 0) * (Number(item.unit_price) || 0);
+                });
+                flattenedData = Object.keys(categoryStats).map(cat => ({
+                    Categoria: cat,
+                    Quantidade_Vendida: categoryStats[cat].quantity,
+                    Faturamento_Total: categoryStats[cat].total.toFixed(2)
+                })).sort((a, b) => Number(b.Faturamento_Total) - Number(a.Faturamento_Total));
+            } else if (selectedReport?.id === 6) { // Vendas por Produto
+                const productStats: Record<string, { quantity: number, total: number, category: string }> = {};
+                data.forEach((item: any) => {
+                    const productName = item.products?.name || 'Produto Desconhecido';
+                    if (!productStats[productName]) {
+                        productStats[productName] = { quantity: 0, total: 0, category: item.products?.category || 'Sem Categoria' };
+                    }
+                    productStats[productName].quantity += Number(item.quantity) || 0;
+                    productStats[productName].total += (Number(item.quantity) || 0) * (Number(item.unit_price) || 0);
+                });
+                flattenedData = Object.keys(productStats).map(prod => ({
+                    Produto: prod,
+                    Categoria: productStats[prod].category,
+                    Quantidade_Vendida: productStats[prod].quantity,
+                    Faturamento_Total: productStats[prod].total.toFixed(2)
+                })).sort((a, b) => Number(b.Quantidade_Vendida) - Number(a.Quantidade_Vendida));
+            } else {
+                // Flatten nested objects (like customers.name) and map to friendly Portuguese keys
+                flattenedData = data.map((item: any) => {
+                    const flatObj: any = {};
+                    for (const [key, value] of Object.entries(item)) {
+                        if (value && typeof value === 'object' && !Array.isArray(value)) {
+                            for (const [nestedKey, nestedValue] of Object.entries(value)) {
+                                // Translate common nested fields
+                                const colName = `${key}_${nestedKey}`
+                                    .replace('customers_name', 'Cliente')
+                                    .replace('customers_phone', 'Telefone_Cliente')
+                                    .replace('products_name', 'Produto')
+                                    .replace('products_category', 'Categoria')
+                                    .replace('products_size', 'Tamanho')
+                                    .replace('products_color', 'Cor')
+                                    .replace('sales_created_at', 'Data_Venda')
+                                    .replace('sales_payment_method', 'Pagamento')
+                                    .replace('sales_customers', 'Cliente_Obj')
+                                    .replace('sales_profiles', 'Vendedor_Obj')
+                                    .replace('profiles_full_name', 'Vendedor');
+                                flatObj[colName] = nestedValue;
+                            }
+                        } else {
+                            // Translate top-level fields
+                            const colName = key
+                                .replace('created_at', 'Data_Registro')
+                                .replace('total_amount', 'Valor_Total')
+                                .replace('payment_method', 'Metodo_Pagamento')
+                                .replace('installments', 'Parcelas')
+                                .replace('quantity', 'Quantidade')
+                                .replace('unit_price', 'Preco_Unitario')
+                                .replace('sale_price', 'Preco_Venda')
+                                .replace('cost_price', 'Preco_Custo')
+                                .replace('customer_name', 'Cliente')
+                                .replace('driver_name', 'Entregador')
+                                .replace('driver_phone', 'Telefone_Entregador')
+                                .replace('driver_plate', 'Placa_Veiculo')
+                                .replace('address', 'Endereco_Entrega')
+                                .replace('delivery_fee', 'Taxa_Paga_Entregador')
+                                .replace('status', 'Status')
+                                .replace('amount', 'Valor')
+                                .replace('description', 'Descricao')
+                                .replace('date', 'Data');
+                            flatObj[colName] = value;
+                        }
+                    }
 
-                // Cleanup 3rd level nesting if any (like sales_customers -> { name: '...' })
-                if (flatObj['Cliente_Obj'] && typeof flatObj['Cliente_Obj'] === 'object') {
-                    flatObj['Cliente'] = flatObj['Cliente_Obj'].name || 'Venda Balcão';
-                    delete flatObj['Cliente_Obj'];
-                }
+                    // Cleanup 3rd level nesting if any (like sales_customers -> { name: '...' })
+                    if (flatObj['Cliente_Obj'] && typeof flatObj['Cliente_Obj'] === 'object') {
+                        flatObj['Cliente'] = flatObj['Cliente_Obj'].name || 'Venda Balcão';
+                        delete flatObj['Cliente_Obj'];
+                    }
+                    if (flatObj['Vendedor_Obj'] && typeof flatObj['Vendedor_Obj'] === 'object') {
+                        flatObj['Vendedor'] = flatObj['Vendedor_Obj'].full_name || 'Não Informado';
+                        delete flatObj['Vendedor_Obj'];
+                    }
 
-                return flatObj;
-            });
+                    return flatObj;
+                });
+            }
 
             if (exportFormat === 'CSV') {
                 const headers = Object.keys(flattenedData[0]).join(',');
@@ -337,10 +420,10 @@ export default function ReportsPage() {
                 <div className="flex items-center justify-between">
                     <h1 className="text-xl font-bold text-neutral-900">Relatórios</h1>
                     <div className="flex gap-2">
-                        <button className="p-2 bg-white border border-neutral-200 text-neutral-600 rounded-lg hover:bg-neutral-50">
+                        <button onClick={handleSetThisMonth} className="p-2 bg-white border border-neutral-200 text-neutral-600 rounded-lg hover:bg-neutral-50" title="Este Mês">
                             <Calendar size={20} />
                         </button>
-                        <button className="p-2 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800">
+                        <button onClick={handleAdvancedFiltersClick} className="p-2 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800" title="Filtros Avançados">
                             <Filter size={20} />
                         </button>
                     </div>
@@ -379,10 +462,10 @@ export default function ReportsPage() {
                         <p className="text-neutral-500">Mais de 100 relatórios para facilitar suas decisões.</p>
                     </div>
                     <div className="flex gap-2">
-                        <button className="px-4 py-2 bg-white border border-neutral-200 text-neutral-700 rounded-lg hover:bg-neutral-50 flex items-center gap-2 text-sm font-medium">
+                        <button onClick={handleSetThisMonth} className="px-4 py-2 bg-white border border-neutral-200 text-neutral-700 rounded-lg hover:bg-neutral-50 flex items-center gap-2 text-sm font-medium">
                             <Calendar size={16} /> Este Mês
                         </button>
-                        <button className="px-4 py-2 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 flex items-center gap-2 text-sm font-medium">
+                        <button onClick={handleAdvancedFiltersClick} className="px-4 py-2 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 flex items-center gap-2 text-sm font-medium">
                             <Filter size={16} /> Filtros Avançados
                         </button>
                     </div>

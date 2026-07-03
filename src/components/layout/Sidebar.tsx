@@ -19,7 +19,8 @@ import {
     Settings as SettingsIcon,
     User,
     Store,
-    MessageCircle
+    MessageCircle,
+    Megaphone
 } from 'lucide-react';
 
 const navItems = [
@@ -30,6 +31,7 @@ const navItems = [
     { id: 'sales', href: '/dashboard/sales', label: 'Vendas', icon: DollarSign },
     { id: 'finance', href: '/dashboard/finance', label: 'Financeiro', icon: FileBarChart },
     { id: 'customers', href: '/dashboard/customers', label: 'Clientes', icon: Contact2 },
+    { id: 'broadcasts', href: '/dashboard/broadcasts', label: 'Transmissões', icon: Megaphone },
     { id: 'chat', href: '/dashboard/chat', label: 'WhatsApp Chat', icon: MessageCircle },
     { id: 'suppliers', href: '/dashboard/suppliers', label: 'Fornecedores', icon: Truck },
     { id: 'delivery', href: '/dashboard/delivery', label: 'Delivery', icon: Truck },
@@ -55,6 +57,7 @@ export function Sidebar({ className }: { className?: string }) {
             case 'sales': return hasPermission('sales', 'can_view');
             case 'finance': return hasPermission('finance', 'can_view');
             case 'customers': return hasPermission('customers', 'can_view');
+            case 'broadcasts': return hasPermission('customers', 'can_view');
             case 'suppliers': return hasPermission('suppliers', 'can_view');
             case 'delivery': return hasPermission('sales', 'can_view');
             case 'malinha': return hasPermission('sales', 'can_view');
