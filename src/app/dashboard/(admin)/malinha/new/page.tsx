@@ -97,36 +97,26 @@ function NewMalinhaContent() {
             status: status || 'active',
             items: selectedProducts,
             total_amount: totalAmount,
-            created_at: new Date().toISOString()
+            // created_at é gerenciado automaticamente pelo Supabase
         };
 
         try {
-            // Tenta salvar no Supabase
-            const { data } = await supabase
+            // Salvar no Supabase (tabela events_quotes)
+            const { data, error: supabaseError } = await supabase
                 .from('events_quotes')
                 .insert([record])
                 .select()
                 .single();
 
-            const savedItem = data || { id: Date.now().toString(), ...record };
-
-            // Salva backup no localStorage
-            const savedLocal = JSON.parse(localStorage.getItem('rendacafe_local_events') || '[]');
-            savedLocal.unshift(savedItem);
-            localStorage.setItem('rendacafe_local_events', JSON.stringify(savedLocal));
+            if (supabaseError) {
+                throw new Error(supabaseError.message);
+            }
 
             alert(`${type === 'event' ? 'Evento' : 'Orçamento'} criado com sucesso!`);
             router.push('/dashboard/malinha');
         } catch (error: any) {
             console.error('Erro ao salvar evento/orçamento:', error);
-            
-            const fallbackItem = { id: Date.now().toString(), ...record };
-            const savedLocal = JSON.parse(localStorage.getItem('rendacafe_local_events') || '[]');
-            savedLocal.unshift(fallbackItem);
-            localStorage.setItem('rendacafe_local_events', JSON.stringify(savedLocal));
-
-            alert(`${type === 'event' ? 'Evento' : 'Orçamento'} salvo com sucesso!`);
-            router.push('/dashboard/malinha');
+            alert(`Erro ao salvar: ${error?.message || 'Erro desconhecido'}. Verifique se a tabela events_quotes foi criada no Supabase.`);
         } finally {
             setSaving(false);
         }

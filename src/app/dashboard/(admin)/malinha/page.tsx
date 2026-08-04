@@ -34,44 +34,31 @@ export default function MalinhaPage() {
             try {
                 const targetType = activeTab === 'events' ? 'event' : 'quote';
 
-                // 1. Fetch from Supabase
-                const { data: dbData } = await supabase
+                // Buscar do Supabase (fonte única de verdade)
+                let query = supabase
                     .from('events_quotes')
-                    .select('*')
+                    .select('*', { count: 'exact' })
                     .eq('type', targetType)
                     .order('created_at', { ascending: false });
 
-                // 2. Fetch from LocalStorage fallback
-                const localData = JSON.parse(localStorage.getItem('rendacafe_local_events') || '[]');
-                const filteredLocal = localData.filter((item: any) => item.type === targetType);
-
-                // Combine and deduplicate
-                const combinedMap = new Map<string, any>();
-                (dbData || []).forEach((item: any) => combinedMap.set(String(item.id), item));
-                filteredLocal.forEach((item: any) => {
-                    if (!combinedMap.has(String(item.id))) {
-                        combinedMap.set(String(item.id), item);
-                    }
-                });
-
-                let combinedList = Array.from(combinedMap.values());
-
-                // Apply Search filter
                 if (debouncedSearch.trim()) {
-                    const term = debouncedSearch.toLowerCase().trim();
-                    combinedList = combinedList.filter(item => 
-                        (item.title || '').toLowerCase().includes(term) ||
-                        (item.customer_name || item.client || '').toLowerCase().includes(term) ||
-                        (item.location || '').toLowerCase().includes(term)
-                    );
+                    const term = `%${debouncedSearch.trim()}%`;
+                    query = query.or(`title.ilike.${term},customer_name.ilike.${term},location.ilike.${term}`);
                 }
 
-                setTotalCount(combinedList.length);
-
-                // Apply pagination
                 const from = (currentPage - 1) * itemsPerPage;
-                const paginated = combinedList.slice(from, from + itemsPerPage);
-                setList(paginated);
+                query = query.range(from, from + itemsPerPage - 1);
+
+                const { data: dbData, error, count } = await query;
+
+                if (error) {
+                    console.error('Erro ao carregar eventos/orçamentos:', error.message);
+                    setList([]);
+                    setTotalCount(0);
+                } else {
+                    setList(dbData || []);
+                    setTotalCount(count || 0);
+                }
 
             } catch (error) {
                 console.error('Erro ao carregar eventos/orçamentos:', error);
