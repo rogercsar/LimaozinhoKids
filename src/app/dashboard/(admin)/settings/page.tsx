@@ -14,19 +14,34 @@ import PaymentMachineManager from '@/app/dashboard/(admin)/settings/PaymentMachi
 import RoleManager from '@/components/dashboard/settings/RoleManager';
 import Select from '@/components/ui/Select';
 
+import { useFeedback } from '@/components/ui/FeedbackModal';
+
 export default function SettingsPage() {
-    const [activeTab, setActiveTab] = useState('printer');
+    const { showSuccess, showError } = useFeedback();
+    const [activeTab, setActiveTab] = useState<string>('printer');
     const [expandedTutorial, setExpandedTutorial] = useState<number | null>(null);
     const [isEditing, setIsEditing] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);
-    
-    const [settings, setSettings] = useState({
+
+    const [settings, setSettings] = useState<any>({
+        companyName: 'Renda Café e Moda',
+        cnpj: '12.345.678/0001-90',
+        phone: '(11) 99999-9999',
+        address: 'Rua Principal, 123 - Centro',
+        taxRate: 6.5,
+        currency: 'BRL',
         printerName: 'Usar Diálogo do Sistema (Recomendado)',
         paperWidth: 80,
         paperSpacing: 2,
         labelType: 'PDF (A4)',
         labelWidth: 50,
         labelHeight: 30,
+        autoPrint: true,
+        headerText: 'RENDA CAFÉ E MODA\nObrigado pela preferência!',
+        footerText: 'Volte sempre!\nwww.rendacafe.com.br',
+        showLogo: true,
+        showBarcode: true,
+        showQRCode: true,
         qrContent: 'Link para Catálogo Público (Recomendado)',
         qrCorrection: 'M'
     });
@@ -42,14 +57,14 @@ export default function SettingsPage() {
             // Save general settings if needed
             setIsEditing(false);
             setHasChanges(false);
-            alert('Configurações salvas com sucesso!');
+            showSuccess('Configurações salvas com sucesso!', 'Salvo');
         } catch (error: any) {
-            alert('Erro ao salvar: ' + error.message);
+            showError('Erro ao salvar: ' + error.message, 'Erro');
         }
     };
 
     const handleInputChange = (field: string, value: any) => {
-        setSettings(prev => ({ ...prev, [field]: value }));
+        setSettings((prev: any) => ({ ...prev, [field]: value }));
         setHasChanges(true);
     };
 

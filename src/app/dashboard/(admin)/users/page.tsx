@@ -5,9 +5,11 @@ import { supabase } from '@/lib/supabase';
 import { UserPlus, Trash2, Shield, Edit } from 'lucide-react';
 import { deleteEmployee } from '@/app/actions/users';
 import { Pagination } from '@/components/ui/Pagination';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 import Link from 'next/link';
 
 export default function UsersPage() {
+    const { showSuccess, showError, showConfirm } = useFeedback();
     const [users, setUsers] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
@@ -43,16 +45,16 @@ export default function UsersPage() {
     }
 
     async function handleDelete(id: string, name: string) {
-        if (!confirm(`Tem certeza que deseja excluir ${name}? Esta ação não pode ser desfeita e removerá o acesso de login.`)) return;
-        
-        try {
-            const { success, error } = await deleteEmployee(id);
-            if (!success) throw new Error(error);
-            alert('Usuário excluído com sucesso!');
-            fetchUsers();
-        } catch (error: any) {
-            alert('Erro ao excluir: ' + error.message);
-        }
+        showConfirm(`Tem certeza que deseja excluir ${name}? Esta ação não pode ser desfeita e removerá o acesso de login.`, async () => {
+            try {
+                const { success, error } = await deleteEmployee(id);
+                if (!success) throw new Error(error);
+                showSuccess('Usuário excluído com sucesso!', 'Usuário Removido');
+                fetchUsers();
+            } catch (error: any) {
+                showError('Erro ao excluir: ' + error.message, 'Erro ao Excluir');
+            }
+        }, 'Excluir Usuário');
     }
 
 

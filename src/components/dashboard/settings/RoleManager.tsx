@@ -5,17 +5,26 @@ import {
     ShieldCheck, Plus, Trash2, Save, 
     Eye, PlusCircle, Pencil, Trash, Settings,
     ShoppingBag, Users, Truck, BarChart3, Tag, MessageCircle,
-    UserCheck, User, Check, Shield, Search, Lock
+    UserCheck, User, Check, Shield, Search, Lock,
+    Store, Briefcase, Megaphone, FileBarChart, Contact2, DollarSign
 } from 'lucide-react';
 
+import { useFeedback } from '@/components/ui/FeedbackModal';
+
 const MODULES = [
-    { id: 'products', name: 'Produtos', icon: <Tag size={16} /> },
-    { id: 'sales', name: 'Vendas / PDV', icon: <ShoppingBag size={16} /> },
-    { id: 'customers', name: 'Clientes', icon: <Users size={16} /> },
+    { id: 'products', name: 'Produtos & Estoque', icon: <Tag size={16} /> },
+    { id: 'catalogs', name: 'Catálogos Digitais', icon: <Store size={16} /> },
+    { id: 'sales', name: 'Vendas & PDV', icon: <DollarSign size={16} /> },
+    { id: 'delivery', name: 'Delivery', icon: <Truck size={16} /> },
+    { id: 'malinha', name: 'Malinha (Eventos & Orçamentos)', icon: <Briefcase size={16} /> },
+    { id: 'customers', name: 'Clientes', icon: <Contact2 size={16} /> },
+    { id: 'broadcasts', name: 'Transmissões WhatsApp', icon: <Megaphone size={16} /> },
+    { id: 'chat', name: 'WhatsApp Chat ao Vivo', icon: <MessageCircle size={16} /> },
     { id: 'suppliers', name: 'Fornecedores', icon: <Truck size={16} /> },
     { id: 'finance', name: 'Financeiro', icon: <BarChart3 size={16} /> },
-    { id: 'users', name: 'Usuários/Equipe', icon: <Users size={16} /> },
-    { id: 'settings', name: 'Configurações', icon: <Settings size={16} /> }
+    { id: 'reports', name: 'Relatórios & DRE', icon: <FileBarChart size={16} /> },
+    { id: 'users', name: 'Usuários / Equipe', icon: <Users size={16} /> },
+    { id: 'settings', name: 'Configurações do Sistema', icon: <Settings size={16} /> }
 ];
 
 const ACTIONS = [
@@ -27,6 +36,7 @@ const ACTIONS = [
 ];
 
 export default function RoleManager({ isEditing }: { isEditing: boolean }) {
+    const { showSuccess, showError, showWarning } = useFeedback();
     const [managerMode, setManagerMode] = useState<'roles' | 'users'>('roles');
     
     // Roles mode state
@@ -90,28 +100,67 @@ export default function RoleManager({ isEditing }: { isEditing: boolean }) {
         }
     }
 
+    // Check if role action is granted
+    const isRoleActionChecked = (roleId: string | null, moduleId: string, actionId: string): boolean => {
+        if (!roleId) return false;
+        const roleObj = roles.find(r => r.id === roleId);
+        const perm = permissions.find(p => p.role_id === roleId && p.module_name === moduleId);
+
+        if (perm && typeof perm[actionId] === 'boolean') {
+            return perm[actionId];
+        }
+
+        // Se for cargo de Administrador, novos módulos vêm 100% selecionados por padrão
+        const isAdmin = roleObj?.name?.toLowerCase().includes('admin') || roleId === 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+        if (isAdmin) {
+            return true;
+        }
+
+        return false;
+    };
+
+    // Check if user action is granted (custom or inherited from role)
+    const isUserActionChecked = (userId: string, moduleId: string, actionId: string): boolean => {
+        const userObj = usersList.find(u => u.id === userId);
+        const userCustomMap = userPermissionsMap[userId];
+
+        if (userCustomMap && userCustomMap[moduleId] && typeof userCustomMap[moduleId][actionId] === 'boolean') {
+            return userCustomMap[moduleId][actionId];
+        }
+
+        return isRoleActionChecked(userObj?.role_id, moduleId, actionId);
+    };
+
     // Role Permission Toggle
     const handleToggleRolePermission = (moduleId: string, actionId: string) => {
         if (!isEditing || !selectedRole) return;
 
         setPermissions(prev => {
             const existing = prev.find(p => p.role_id === selectedRole && p.module_name === moduleId);
-            
+            const currentChecked = isRoleActionChecked(selectedRole, moduleId, actionId);
+            const newChecked = !currentChecked;
+
             if (existing) {
                 return prev.map(p => 
                     (p.role_id === selectedRole && p.module_name === moduleId)
-                        ? { ...p, [actionId]: !p[actionId] }
+                        ? { ...p, [actionId]: newChecked }
                         : p
                 );
             } else {
+                const baseView = isRoleActionChecked(selectedRole, moduleId, 'can_view');
+                const baseCreate = isRoleActionChecked(selectedRole, moduleId, 'can_create');
+                const baseEdit = isRoleActionChecked(selectedRole, moduleId, 'can_edit');
+                const baseDelete = isRoleActionChecked(selectedRole, moduleId, 'can_delete');
+                const baseManage = isRoleActionChecked(selectedRole, moduleId, 'can_manage');
+
                 return [...prev, {
                     role_id: selectedRole,
                     module_name: moduleId,
-                    can_view: actionId === 'can_view',
-                    can_create: actionId === 'can_create',
-                    can_edit: actionId === 'can_edit',
-                    can_delete: actionId === 'can_delete',
-                    can_manage: actionId === 'can_manage'
+                    can_view: actionId === 'can_view' ? newChecked : baseView,
+                    can_create: actionId === 'can_create' ? newChecked : baseCreate,
+                    can_edit: actionId === 'can_edit' ? newChecked : baseEdit,
+                    can_delete: actionId === 'can_delete' ? newChecked : baseDelete,
+                    can_manage: actionId === 'can_manage' ? newChecked : baseManage
                 }];
             }
         });
@@ -124,7 +173,7 @@ export default function RoleManager({ isEditing }: { isEditing: boolean }) {
         setUserPermissionsMap(prev => {
             const currentUserMap = prev[selectedUserId] || {};
             const currentModuleMap = currentUserMap[moduleId] || {};
-            const currentValue = !!currentModuleMap[actionId];
+            const currentVal = isUserActionChecked(selectedUserId, moduleId, actionId);
 
             return {
                 ...prev,
@@ -132,7 +181,7 @@ export default function RoleManager({ isEditing }: { isEditing: boolean }) {
                     ...currentUserMap,
                     [moduleId]: {
                         ...currentModuleMap,
-                        [actionId]: !currentValue
+                        [actionId]: !currentVal
                     }
                 }
             };
@@ -143,25 +192,34 @@ export default function RoleManager({ isEditing }: { isEditing: boolean }) {
         if (!selectedRole) return;
         setSaving(true);
         try {
-            const rolePerms = permissions.filter(p => p.role_id === selectedRole);
-            
+            const recordsToSave = MODULES.map(mod => ({
+                role_id: selectedRole,
+                module_name: mod.id,
+                can_view: isRoleActionChecked(selectedRole, mod.id, 'can_view'),
+                can_create: isRoleActionChecked(selectedRole, mod.id, 'can_create'),
+                can_edit: isRoleActionChecked(selectedRole, mod.id, 'can_edit'),
+                can_delete: isRoleActionChecked(selectedRole, mod.id, 'can_delete'),
+                can_manage: isRoleActionChecked(selectedRole, mod.id, 'can_manage'),
+            }));
+
             const { error } = await supabase.from('permissions').upsert(
-                rolePerms.map(p => ({
-                    role_id: p.role_id,
-                    module_name: p.module_name,
-                    can_view: p.can_view,
-                    can_create: p.can_create,
-                    can_edit: p.can_edit,
-                    can_delete: p.can_delete,
-                    can_manage: p.can_manage
-                })),
+                recordsToSave,
                 { onConflict: 'role_id,module_name' }
             );
 
             if (error) throw error;
-            alert('Permissões do cargo atualizadas com sucesso!');
+
+            const { data: permsData } = await supabase.from('permissions').select('*');
+            if (permsData) setPermissions(permsData);
+
+            showSuccess('Permissões do cargo atualizadas com sucesso!', 'Cargo Atualizado');
         } catch (error: any) {
-            alert('Erro ao salvar permissões do cargo: ' + error.message);
+            console.error('Erro ao salvar permissões:', error);
+            if (error.code === '42501' || error.message?.includes('Forbidden') || error.status === 403) {
+                showError('Erro de permissão (403 Forbidden) no Supabase. Por favor, execute o script SQL da migration 0009_permissions_rls_fix.sql no SQL Editor do seu Supabase para liberar o RLS da tabela permissions.', 'Erro de Permissão (403)');
+            } else {
+                showError('Erro ao salvar permissões do cargo: ' + (error.message || 'Erro desconhecido.'), 'Erro ao Salvar');
+            }
         } finally {
             setSaving(false);
         }
@@ -173,78 +231,80 @@ export default function RoleManager({ isEditing }: { isEditing: boolean }) {
         try {
             const userCustomPerms = userPermissionsMap[selectedUserId] || {};
 
-            // Save in profiles table custom_permissions column
             const { error } = await supabase
                 .from('profiles')
                 .update({ custom_permissions: userCustomPerms })
                 .eq('id', selectedUserId);
 
             if (error) throw error;
-            alert('Permissões específicas do usuário salvas com sucesso!');
+            showSuccess('Permissões específicas do usuário salvas com sucesso!', 'Usuário Atualizado');
         } catch (error: any) {
-            alert('Erro ao salvar permissões do usuário: ' + error.message);
+            showError('Erro ao salvar permissões do usuário: ' + error.message, 'Erro ao Salvar');
         } finally {
             setSaving(false);
         }
     };
 
-    if (loading) return <div className="p-12 text-center animate-pulse text-neutral-400 font-medium text-sm">Carregando permissões do sistema...</div>;
-
-    if (error) return (
-        <div className="p-8 bg-red-50 border border-red-100 rounded-2xl text-center space-y-4">
-            <ShieldCheck className="mx-auto text-red-600" size={40} />
-            <div>
-                <h3 className="font-bold text-red-900">Atenção</h3>
-                <p className="text-sm text-red-700">{error}</p>
+    if (loading) {
+        return (
+            <div className="p-8 text-center text-neutral-400 text-xs flex items-center justify-center gap-2">
+                <div className="w-4 h-4 border-2 border-neutral-400 border-t-transparent rounded-full animate-spin" />
+                Carregando gerenciador de acessos...
             </div>
-            <button 
-                onClick={fetchData}
-                className="px-4 py-2 bg-white border border-red-200 text-red-600 rounded-lg text-sm font-bold hover:bg-red-100 transition-all"
-            >
-                Tentar Novamente
-            </button>
-        </div>
-    );
+        );
+    }
 
+    if (error) {
+        return (
+            <div className="p-6 bg-red-50 text-red-700 rounded-2xl border border-red-200 text-xs space-y-2">
+                <p className="font-bold">{error}</p>
+            </div>
+        );
+    }
+
+    const selectedRoleObj = roles.find(r => r.id === selectedRole);
     const selectedUserObj = usersList.find(u => u.id === selectedUserId);
     const selectedUserRoleName = roles.find(r => r.id === selectedUserObj?.role_id)?.name || selectedUserObj?.role || 'Funcionário';
 
     return (
         <div className="space-y-6">
-            {/* Seletor do Modo de Permissão (Por Cargo vs Por Usuário) */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-neutral-100 p-1.5 rounded-2xl border border-neutral-200">
-                <div className="flex gap-1.5 w-full sm:w-auto">
+            {/* Header Switcher & Save Button */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200">
+                <div className="flex items-center gap-2 p-1 bg-neutral-100 rounded-xl w-fit">
                     <button
                         onClick={() => setManagerMode('roles')}
-                        className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
                             managerMode === 'roles'
-                            ? 'bg-neutral-900 text-white shadow-md'
-                            : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200'
+                            ? 'bg-white text-neutral-900 shadow-xs'
+                            : 'text-neutral-500 hover:text-neutral-900'
                         }`}
                     >
-                        <ShieldCheck size={16} /> Permissões por Cargo (Roles)
+                        <Shield size={15} /> Permissões por Cargo
                     </button>
-
                     <button
                         onClick={() => setManagerMode('users')}
-                        className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
                             managerMode === 'users'
-                            ? 'bg-neutral-900 text-white shadow-md'
-                            : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200'
+                            ? 'bg-white text-neutral-900 shadow-xs'
+                            : 'text-neutral-500 hover:text-neutral-900'
                         }`}
                     >
-                        <UserCheck size={16} /> Permissões por Usuário Específico
+                        <UserCheck size={15} /> Permissões por Usuário
                     </button>
                 </div>
 
                 {isEditing && (
-                    <button 
+                    <button
                         onClick={managerMode === 'roles' ? handleSaveRolePermissions : handleSaveUserPermissions}
                         disabled={saving}
-                        className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#25D366] text-white px-6 py-2.5 rounded-xl hover:bg-[#1ebd5b] font-bold text-xs transition-all shadow-md disabled:opacity-50"
+                        className="px-5 py-2.5 bg-[#25D366] text-white font-bold text-xs rounded-xl hover:bg-[#1ebd5b] transition-all flex items-center justify-center gap-2 shadow-xs disabled:opacity-50"
                     >
-                        <Save size={16} />
-                        {saving ? 'Salvando...' : managerMode === 'roles' ? 'Salvar Permissões do Cargo' : 'Salvar Permissões do Usuário'}
+                        {saving ? (
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                            <Save size={16} />
+                        )}
+                        <span>{managerMode === 'roles' ? 'Salvar Alterações do Cargo' : 'Salvar Regras do Usuário'}</span>
                     </button>
                 )}
             </div>
@@ -252,14 +312,15 @@ export default function RoleManager({ isEditing }: { isEditing: boolean }) {
             {/* MODO 1: PERMISSÕES POR CARGO */}
             {managerMode === 'roles' && (
                 <div className="space-y-6 animate-in fade-in duration-200">
+                    {/* Role Selector Pills */}
                     <div className="flex flex-wrap gap-2">
                         {roles.map(role => (
                             <button
                                 key={role.id}
                                 onClick={() => setSelectedRole(role.id)}
-                                className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
                                     selectedRole === role.id 
-                                    ? 'bg-neutral-900 text-white shadow-md' 
+                                    ? 'bg-neutral-900 text-white shadow-xs' 
                                     : 'bg-white border border-neutral-200 text-neutral-600 hover:bg-neutral-50'
                                 }`}
                             >
@@ -288,8 +349,6 @@ export default function RoleManager({ isEditing }: { isEditing: boolean }) {
                             </thead>
                             <tbody className="bg-white divide-y divide-neutral-50">
                                 {MODULES.map(module => {
-                                    const perm = permissions.find(p => p.role_id === selectedRole && p.module_name === module.id);
-                                    
                                     return (
                                         <tr key={module.id} className="hover:bg-neutral-50/50 transition-colors">
                                             <td className="px-6 py-4 whitespace-nowrap">
@@ -300,21 +359,25 @@ export default function RoleManager({ isEditing }: { isEditing: boolean }) {
                                                     <span className="text-sm font-bold text-neutral-900">{module.name}</span>
                                                 </div>
                                             </td>
-                                            {ACTIONS.map(action => (
-                                                <td key={action.id} className="px-4 py-4 text-center">
-                                                    <button
-                                                        disabled={!isEditing || selectedRole === 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11'}
-                                                        onClick={() => handleToggleRolePermission(module.id, action.id)}
-                                                        className={`w-10 h-10 rounded-xl flex items-center justify-center mx-auto transition-all ${
-                                                            perm?.[action.id] 
-                                                            ? 'bg-[#25D366]/15 text-[#25D366] border-2 border-[#25D366]/30' 
-                                                            : 'bg-neutral-50 text-neutral-300 border-2 border-transparent'
-                                                        } ${isEditing ? 'hover:scale-110 active:scale-95' : 'cursor-default'}`}
-                                                    >
-                                                        <div className={`w-3 h-3 rounded-full ${perm?.[action.id] ? 'bg-[#25D366] shadow-[0_0_8px_rgba(37,211,102,0.4)]' : 'bg-neutral-200'}`} />
-                                                    </button>
-                                                </td>
-                                            ))}
+                                            {ACTIONS.map(action => {
+                                                const isChecked = isRoleActionChecked(selectedRole, module.id, action.id);
+
+                                                return (
+                                                    <td key={action.id} className="px-4 py-4 text-center">
+                                                        <button
+                                                            disabled={!isEditing}
+                                                            onClick={() => handleToggleRolePermission(module.id, action.id)}
+                                                            className={`w-10 h-10 rounded-xl flex items-center justify-center mx-auto transition-all ${
+                                                                isChecked 
+                                                                ? 'bg-[#25D366]/15 text-[#25D366] border-2 border-[#25D366]/30' 
+                                                                : 'bg-neutral-50 text-neutral-300 border-2 border-transparent'
+                                                            } ${isEditing ? 'hover:scale-110 active:scale-95' : 'cursor-default'}`}
+                                                        >
+                                                            <div className={`w-3 h-3 rounded-full ${isChecked ? 'bg-[#25D366] shadow-[0_0_8px_rgba(37,211,102,0.4)]' : 'bg-neutral-200'}`} />
+                                                        </button>
+                                                    </td>
+                                                );
+                                            })}
                                         </tr>
                                     );
                                 })}
@@ -419,8 +482,6 @@ export default function RoleManager({ isEditing }: { isEditing: boolean }) {
                                     </thead>
                                     <tbody className="bg-white divide-y divide-neutral-50">
                                         {MODULES.map(module => {
-                                            const userPerms = userPermissionsMap[selectedUserObj.id]?.[module.id];
-                                            
                                             return (
                                                 <tr key={module.id} className="hover:bg-neutral-50/50 transition-colors">
                                                     <td className="px-6 py-4 whitespace-nowrap">
@@ -432,7 +493,7 @@ export default function RoleManager({ isEditing }: { isEditing: boolean }) {
                                                         </div>
                                                     </td>
                                                     {ACTIONS.map(action => {
-                                                        const isAllowed = !!userPerms?.[action.id];
+                                                        const isAllowed = isUserActionChecked(selectedUserObj.id, module.id, action.id);
 
                                                         return (
                                                             <td key={action.id} className="px-4 py-4 text-center">
@@ -458,15 +519,6 @@ export default function RoleManager({ isEditing }: { isEditing: boolean }) {
                             </div>
                         </div>
                     )}
-                </div>
-            )}
-
-            {selectedRole === 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11' && managerMode === 'roles' && (
-                <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-center gap-3">
-                    <ShieldCheck className="text-amber-600" size={20} />
-                    <p className="text-xs text-amber-800 font-medium">
-                        O cargo de <strong>Administrador</strong> possui permissões mestras e não pode ser editado.
-                    </p>
                 </div>
             )}
         </div>

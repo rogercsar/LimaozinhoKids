@@ -52,19 +52,19 @@ export function Sidebar({ className }: { className?: string }) {
             case 'dashboard': return true; // Always visible
             case 'profile': return true;   // Always visible
             case 'inventory': return hasPermission('products', 'can_view');
-            case 'catalogs': return hasPermission('products', 'can_view');
+            case 'catalogs': return hasPermission('catalogs', 'can_view') || hasPermission('products', 'can_view');
             case 'pos': return hasPermission('sales', 'can_view');
             case 'sales': return hasPermission('sales', 'can_view');
             case 'finance': return hasPermission('finance', 'can_view');
             case 'customers': return hasPermission('customers', 'can_view');
-            case 'broadcasts': return hasPermission('customers', 'can_view');
+            case 'broadcasts': return hasPermission('broadcasts', 'can_view') || hasPermission('customers', 'can_view');
             case 'suppliers': return hasPermission('suppliers', 'can_view');
-            case 'delivery': return hasPermission('sales', 'can_view');
-            case 'malinha': return hasPermission('sales', 'can_view');
-            case 'reports': return hasPermission('finance', 'can_view');
+            case 'delivery': return hasPermission('delivery', 'can_view') || hasPermission('sales', 'can_view');
+            case 'malinha': return hasPermission('malinha', 'can_view') || hasPermission('sales', 'can_view');
+            case 'reports': return hasPermission('reports', 'can_view') || hasPermission('finance', 'can_view');
             case 'team': return hasPermission('users', 'can_view');
             case 'settings': return hasPermission('settings', 'can_view');
-            case 'chat': return hasPermission('settings', 'can_view');
+            case 'chat': return hasPermission('chat', 'can_view') || hasPermission('settings', 'can_view');
             default: return false;
         }
     };

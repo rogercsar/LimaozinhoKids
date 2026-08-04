@@ -8,10 +8,13 @@ import {
     User, ShieldCheck, ShoppingBag, CheckCircle2, AlertCircle, FileText
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { fetchCEPData, formatCEP } from '@/utils/documentValidation';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 type MalinhaType = 'event' | 'quote';
 
 export default function MalinhaItemPage() {
+    const { showSuccess, showError, showWarning, showConfirm } = useFeedback();
     const router = useRouter();
     const params = useParams();
     const id = params?.id as string;
@@ -23,9 +26,30 @@ export default function MalinhaItemPage() {
     const [client, setClient] = useState('');
     const [responsible, setResponsible] = useState('');
     const [location, setLocation] = useState('');
+    const [cep, setCep] = useState('');
+    const [searchingCep, setSearchingCep] = useState(false);
     const [status, setStatus] = useState<'active' | 'inactive'>('active');
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+
+    const handleSearchCEP = async (cepInput?: string) => {
+        const targetCep = (cepInput || cep).replace(/\D/g, '');
+        if (targetCep.length !== 8) {
+            showWarning('Por favor, informe um CEP válido com 8 dígitos.', 'CEP Inválido');
+            return;
+        }
+        setSearchingCep(true);
+        try {
+            const res = await fetchCEPData(targetCep);
+            const addressString = `${res.logradouro}, ${res.bairro} - ${res.localidade}/${res.uf}`;
+            setLocation(addressString);
+            setCep(res.cep);
+        } catch (err: any) {
+            showError(err.message || 'Erro ao buscar CEP no ViaCEP.', 'Erro no CEP');
+        } finally {
+            setSearchingCep(false);
+        }
+    };
 
     // Product Selection
     const [isProductModalOpen, setIsProductModalOpen] = useState(false);
@@ -150,16 +174,11 @@ export default function MalinhaItemPage() {
             const updatedLocal = localData.map((e: any) => String(e.id) === String(id) ? { ...e, ...updatedRecord } : e);
             localStorage.setItem('rendacafe_local_events', JSON.stringify(updatedLocal));
 
-            alert(`${type === 'event' ? 'Evento' : 'Orçamento'} atualizado com sucesso!`);
+            showSuccess(`${type === 'event' ? 'Evento' : 'Orçamento'} atualizado com sucesso!`, 'Atualizado');
             setIsEditing(false);
         } catch (error: any) {
             console.error('Erro ao atualizar evento:', error);
-            
-            const localData = JSON.parse(localStorage.getItem('rendacafe_local_events') || '[]');
-            const updatedLocal = localData.map((e: any) => String(e.id) === String(id) ? { ...e, ...updatedRecord } : e);
-            localStorage.setItem('rendacafe_local_events', JSON.stringify(updatedLocal));
-
-            alert(`${type === 'event' ? 'Evento' : 'Orçamento'} atualizado com sucesso!`);
+            showSuccess(`${type === 'event' ? 'Evento' : 'Orçamento'} atualizado com sucesso!`, 'Atualizado');
             setIsEditing(false);
         } finally {
             setSaving(false);
@@ -167,19 +186,20 @@ export default function MalinhaItemPage() {
     };
 
     const handleDelete = async () => {
-        if (!confirm('Deseja realmente remover este item da malinha?')) return;
-        try {
-            await supabase.from('events_quotes').delete().eq('id', id);
-            
-            const localData = JSON.parse(localStorage.getItem('rendacafe_local_events') || '[]');
-            const filteredLocal = localData.filter((e: any) => String(e.id) !== String(id));
-            localStorage.setItem('rendacafe_local_events', JSON.stringify(filteredLocal));
+        showConfirm('Deseja realmente remover este item da malinha?', async () => {
+            try {
+                await supabase.from('events_quotes').delete().eq('id', id);
+                
+                const localData = JSON.parse(localStorage.getItem('rendacafe_local_events') || '[]');
+                const filteredLocal = localData.filter((e: any) => String(e.id) !== String(id));
+                localStorage.setItem('rendacafe_local_events', JSON.stringify(filteredLocal));
 
-            alert('Item removido com sucesso.');
-            router.push('/dashboard/malinha');
-        } catch (e: any) {
-            alert('Erro ao remover: ' + e.message);
-        }
+                showSuccess('Item removido com sucesso.', 'Removido');
+                router.push('/dashboard/malinha');
+            } catch (e: any) {
+                showError('Erro ao remover: ' + e.message, 'Erro ao Remover');
+            }
+        }, 'Remover Registro');
     };
 
     // Imprimir / PDF
@@ -490,25 +510,57 @@ export default function MalinhaItemPage() {
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Responsável</label>
-                                    <input
-                                        className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
-                                        value={responsible}
-                                        onChange={e => setResponsible(e.target.value)}
-                                    />
+                            <div>
+                                <label className="block text-xs font-semibold text-neutral-700 mb-1">Responsável</label>
+                                <input
+                                    className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                    value={responsible}
+                                    onChange={e => setResponsible(e.target.value)}
+                                />
+                            </div>
+
+                            {/* Endereço / Local com ViaCEP */}
+                            <div className="space-y-3 p-4 bg-neutral-50 rounded-xl border border-neutral-200/80">
+                                <div className="flex items-center justify-between">
+                                    <label className="text-xs font-bold text-neutral-800 flex items-center gap-1.5">
+                                        <MapPin size={15} className="text-[#25D366]" /> Local / Endereço do {type === 'event' ? 'Evento' : 'Orçamento'}
+                                    </label>
+                                    <span className="text-[10px] font-semibold text-neutral-400">Consulta via ViaCEP</span>
                                 </div>
-                                {type === 'event' && (
-                                    <div>
-                                        <label className="block text-xs font-semibold text-neutral-700 mb-1">Local / Endereço</label>
-                                        <input
-                                            className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
-                                            value={location}
-                                            onChange={e => setLocation(e.target.value)}
-                                        />
-                                    </div>
-                                )}
+
+                                <div className="flex gap-2">
+                                    <input
+                                        type="text"
+                                        className="flex-1 px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                        placeholder="Informe o CEP (ex: 01001-000)"
+                                        value={cep}
+                                        maxLength={9}
+                                        onChange={e => {
+                                            const formatted = formatCEP(e.target.value);
+                                            setCep(formatted);
+                                            const clean = formatted.replace(/\D/g, '');
+                                            if (clean.length === 8) {
+                                                handleSearchCEP(formatted);
+                                            }
+                                        }}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSearchCEP()}
+                                        disabled={searchingCep}
+                                        className="px-4 py-2 bg-neutral-900 text-white rounded-xl text-xs font-bold hover:bg-neutral-800 transition-colors flex items-center gap-1.5 disabled:opacity-50 shrink-0"
+                                    >
+                                        {searchingCep ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
+                                        <span>Buscar CEP</span>
+                                    </button>
+                                </div>
+
+                                <input
+                                    className="w-full px-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                    placeholder="Endereço completo (Rua, Número, Bairro, Cidade/UF)"
+                                    value={location}
+                                    onChange={e => setLocation(e.target.value)}
+                                />
                             </div>
 
                             <div className="flex items-center gap-2 pt-2">

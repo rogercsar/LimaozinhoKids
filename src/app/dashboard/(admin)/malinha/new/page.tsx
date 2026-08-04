@@ -1,12 +1,15 @@
 'use client';
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Plus, Search, Trash2, Save, X, Loader2 } from 'lucide-react';
+import { ArrowLeft, Plus, Search, Trash2, Save, X, Loader2, MapPin } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { fetchCEPData, formatCEP } from '@/utils/documentValidation';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 type MalinhaType = 'event' | 'quote';
 
 function NewMalinhaContent() {
+    const { showSuccess, showError, showWarning } = useFeedback();
     const router = useRouter();
     const searchParams = useSearchParams();
     const paramType = searchParams.get('type');
@@ -17,6 +20,8 @@ function NewMalinhaContent() {
     const [client, setClient] = useState('');
     const [responsible, setResponsible] = useState('');
     const [location, setLocation] = useState('');
+    const [cep, setCep] = useState('');
+    const [searchingCep, setSearchingCep] = useState(false);
     const [status, setStatus] = useState<'active' | 'inactive'>('active');
     const [saving, setSaving] = useState(false);
 
@@ -25,6 +30,25 @@ function NewMalinhaContent() {
     const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [products, setProducts] = useState<any[]>([]);
+
+    const handleSearchCEP = async (cepInput?: string) => {
+        const targetCep = (cepInput || cep).replace(/\D/g, '');
+        if (targetCep.length !== 8) {
+            showWarning('Por favor, informe um CEP válido com 8 dígitos.', 'CEP Inválido');
+            return;
+        }
+        setSearchingCep(true);
+        try {
+            const res = await fetchCEPData(targetCep);
+            const addressString = `${res.logradouro}, ${res.bairro} - ${res.localidade}/${res.uf}`;
+            setLocation(addressString);
+            setCep(res.cep);
+        } catch (err: any) {
+            showError(err.message || 'Erro ao buscar CEP no ViaCEP.', 'Erro ao Buscar CEP');
+        } finally {
+            setSearchingCep(false);
+        }
+    };
 
     useEffect(() => {
         if (paramType === 'quote') {
@@ -82,7 +106,7 @@ function NewMalinhaContent() {
     };
 
     const handleSave = async () => {
-        if (!title.trim()) return alert('Informe o título do evento/orçamento.');
+        if (!title.trim()) return showWarning('Informe o título do evento ou orçamento.', 'Campo Obrigatório');
         setSaving(true);
 
         const totalAmount = selectedProducts.reduce((acc, p) => acc + (p.price * p.quantity), 0);
@@ -112,11 +136,11 @@ function NewMalinhaContent() {
                 throw new Error(supabaseError.message);
             }
 
-            alert(`${type === 'event' ? 'Evento' : 'Orçamento'} criado com sucesso!`);
+            showSuccess(`${type === 'event' ? 'Evento' : 'Orçamento'} criado com sucesso!`, 'Salvo com Sucesso');
             router.push('/dashboard/malinha');
         } catch (error: any) {
             console.error('Erro ao salvar evento/orçamento:', error);
-            alert(`Erro ao salvar: ${error?.message || 'Erro desconhecido'}. Verifique se a tabela events_quotes foi criada no Supabase.`);
+            showError(`Erro ao salvar: ${error?.message || 'Erro desconhecido'}. Verifique a conexão com o Supabase.`, 'Erro ao Salvar');
         } finally {
             setSaving(false);
         }
@@ -188,27 +212,58 @@ function NewMalinhaContent() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-xs font-semibold text-neutral-700 mb-1">Responsável</label>
-                                <input
-                                    className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
-                                    placeholder="Nome da vendedora / responsável"
-                                    value={responsible}
-                                    onChange={e => setResponsible(e.target.value)}
-                                />
+                        <div>
+                            <label className="block text-xs font-semibold text-neutral-700 mb-1">Responsável</label>
+                            <input
+                                className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                placeholder="Nome da vendedora / responsável"
+                                value={responsible}
+                                onChange={e => setResponsible(e.target.value)}
+                            />
+                        </div>
+
+                        {/* Endereço / Local com ViaCEP */}
+                        <div className="space-y-3 p-4 bg-neutral-50 rounded-xl border border-neutral-200/80">
+                            <div className="flex items-center justify-between">
+                                <label className="text-xs font-bold text-neutral-800 flex items-center gap-1.5">
+                                    <MapPin size={15} className="text-[#25D366]" /> Local / Endereço do {type === 'event' ? 'Evento' : 'Orçamento'}
+                                </label>
+                                <span className="text-[10px] font-semibold text-neutral-400">Consulta via ViaCEP</span>
                             </div>
-                            {type === 'event' && (
-                                <div>
-                                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Local / Endereço</label>
-                                    <input
-                                        className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
-                                        placeholder="Endereço de entrega"
-                                        value={location}
-                                        onChange={e => setLocation(e.target.value)}
-                                    />
-                                </div>
-                            )}
+
+                            <div className="flex gap-2">
+                                <input
+                                    type="text"
+                                    className="flex-1 px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                    placeholder="Informe o CEP (ex: 01001-000)"
+                                    value={cep}
+                                    maxLength={9}
+                                    onChange={e => {
+                                        const formatted = formatCEP(e.target.value);
+                                        setCep(formatted);
+                                        const clean = formatted.replace(/\D/g, '');
+                                        if (clean.length === 8) {
+                                            handleSearchCEP(formatted);
+                                        }
+                                    }}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => handleSearchCEP()}
+                                    disabled={searchingCep}
+                                    className="px-4 py-2 bg-neutral-900 text-white rounded-xl text-xs font-bold hover:bg-neutral-800 transition-colors flex items-center gap-1.5 disabled:opacity-50 shrink-0"
+                                >
+                                    {searchingCep ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
+                                    <span>Buscar CEP</span>
+                                </button>
+                            </div>
+
+                            <input
+                                className="w-full px-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                placeholder="Endereço completo (Rua, Número, Bairro, Cidade/UF)"
+                                value={location}
+                                onChange={e => setLocation(e.target.value)}
+                            />
                         </div>
                     </div>
 

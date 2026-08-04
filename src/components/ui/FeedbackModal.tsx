@@ -38,18 +38,18 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     const showFeedback = (opts: FeedbackOptions) => {
         setOptions({
             type: 'info',
-            confirmText: opts.type === 'confirm' ? 'Confirmar' : 'OK',
+            confirmText: opts.type === 'confirm' ? 'Confirmar' : 'Entendi',
             cancelText: 'Cancelar',
             ...opts,
         });
         setIsOpen(true);
     };
 
-    const showSuccess = (message: string, title = 'Sucesso!') => {
+    const showSuccess = (message: string, title = 'Sucesso') => {
         showFeedback({ message, title, type: 'success' });
     };
 
-    const showError = (message: string, title = 'Ops! Algo deu errado') => {
+    const showError = (message: string, title = 'Aviso do Sistema') => {
         showFeedback({ message, title, type: 'error' });
     };
 
@@ -88,61 +88,43 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             {children}
 
             {isOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-neutral-100 transform animate-in zoom-in-95 duration-200">
-                        {/* Header color bar according to type */}
-                        <div className={`h-2 w-full ${
-                            options.type === 'success' ? 'bg-green-500' :
-                            options.type === 'error' ? 'bg-red-500' :
-                            options.type === 'warning' ? 'bg-amber-500' :
-                            options.type === 'confirm' ? 'bg-blue-600' : 'bg-neutral-900'
-                        }`} />
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-neutral-200/80 transform animate-in zoom-in-95 duration-150 relative">
+                        
+                        {/* Fechar no canto superior */}
+                        <button 
+                            onClick={closeFeedback}
+                            className="absolute top-4 right-4 p-1 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors"
+                        >
+                            <X size={18} />
+                        </button>
 
-                        <div className="p-6 text-center space-y-4">
-                            {/* Icon Circle */}
-                            <div className="flex justify-center">
-                                {options.type === 'success' && (
-                                    <div className="p-3.5 bg-green-100 text-green-600 rounded-2xl ring-8 ring-green-50">
-                                        <CheckCircle2 size={36} />
-                                    </div>
-                                )}
-                                {options.type === 'error' && (
-                                    <div className="p-3.5 bg-red-100 text-red-600 rounded-2xl ring-8 ring-red-50">
-                                        <XCircle size={36} />
-                                    </div>
-                                )}
-                                {options.type === 'warning' && (
-                                    <div className="p-3.5 bg-amber-100 text-amber-600 rounded-2xl ring-8 ring-amber-50">
-                                        <AlertTriangle size={36} />
-                                    </div>
-                                )}
-                                {options.type === 'info' && (
-                                    <div className="p-3.5 bg-neutral-100 text-neutral-800 rounded-2xl ring-8 ring-neutral-50">
-                                        <Info size={36} />
-                                    </div>
-                                )}
-                                {options.type === 'confirm' && (
-                                    <div className="p-3.5 bg-blue-100 text-blue-600 rounded-2xl ring-8 ring-blue-50">
-                                        <HelpCircle size={36} />
-                                    </div>
-                                )}
+                        <div className="p-6 space-y-5">
+                            {/* Cabeçalho com Ícone Discreto */}
+                            <div className="flex items-start gap-4">
+                                <div className="p-3 bg-neutral-100 rounded-xl text-neutral-900 shrink-0 border border-neutral-200/60">
+                                    {options.type === 'success' && <CheckCircle2 size={24} className="text-[#25D366]" />}
+                                    {options.type === 'error' && <XCircle size={24} className="text-red-600" />}
+                                    {options.type === 'warning' && <AlertTriangle size={24} className="text-amber-500" />}
+                                    {options.type === 'info' && <Info size={24} className="text-neutral-700" />}
+                                    {options.type === 'confirm' && <HelpCircle size={24} className="text-neutral-800" />}
+                                </div>
+
+                                <div className="space-y-1 pt-0.5 pr-6">
+                                    <h3 className="text-base font-bold text-neutral-900">{options.title}</h3>
+                                    <p className="text-xs text-neutral-600 font-medium whitespace-pre-line leading-relaxed">
+                                        {options.message}
+                                    </p>
+                                </div>
                             </div>
 
-                            {/* Title & Description */}
-                            <div>
-                                <h3 className="text-lg font-bold text-neutral-900">{options.title}</h3>
-                                <p className="text-xs text-neutral-500 font-medium mt-1.5 whitespace-pre-line leading-relaxed">
-                                    {options.message}
-                                </p>
-                            </div>
-
-                            {/* Buttons */}
-                            <div className="flex items-center justify-center gap-3 pt-2">
+                            {/* Botões alinhados com a identidade visual neutra/escura da plataforma */}
+                            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-neutral-100">
                                 {options.type === 'confirm' && (
                                     <button
                                         type="button"
                                         onClick={handleCancelAction}
-                                        className="flex-1 py-2.5 px-4 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-bold rounded-xl transition-all"
+                                        className="px-4 py-2.5 bg-white border border-neutral-200 hover:bg-neutral-50 text-neutral-700 text-xs font-bold rounded-xl transition-all"
                                     >
                                         {options.cancelText || 'Cancelar'}
                                     </button>
@@ -150,12 +132,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                                 <button
                                     type="button"
                                     onClick={handleConfirmAction}
-                                    className={`flex-1 py-2.5 px-4 text-white text-xs font-bold rounded-xl transition-all shadow-md ${
-                                        options.type === 'success' ? 'bg-green-600 hover:bg-green-700' :
-                                        options.type === 'error' ? 'bg-red-600 hover:bg-red-700' :
-                                        options.type === 'warning' ? 'bg-amber-600 hover:bg-amber-700' :
-                                        options.type === 'confirm' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-neutral-900 hover:bg-black'
-                                    }`}
+                                    className="px-5 py-2.5 bg-neutral-900 hover:bg-black text-white text-xs font-bold rounded-xl transition-all shadow-xs"
                                 >
                                     {options.confirmText || 'Entendi'}
                                 </button>
