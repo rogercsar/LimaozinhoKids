@@ -1,7 +1,15 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { FileBarChart, Download, FileText, Calendar, Filter, ChevronRight, PieChart, BarChart3, LineChart, Package, Users, DollarSign, Activity, X, Loader2 } from 'lucide-react';
+import { 
+    FileBarChart, Download, FileText, Calendar, Filter, ChevronRight, 
+    PieChart, BarChart3, LineChart, Package, Users, DollarSign, Activity, 
+    X, Loader2, Printer, TrendingUp, ShoppingBag, CreditCard, ArrowUpRight
+} from 'lucide-react';
+import { 
+    BarChart as RechartsBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, 
+    ResponsiveContainer, PieChart as RechartsPieChart, Pie, Cell, AreaChart, Area 
+} from 'recharts';
 import Select from '@/components/ui/Select';
 
 type ReportCategory = 'Vendas' | 'Financeiro' | 'Estoque' | 'Clientes' | 'Operacional';
@@ -38,7 +46,7 @@ const ALL_REPORTS: Report[] = [
     { id: 15, category: 'Clientes', title: 'Clientes Inativos', description: 'Clientes sem compras há mais de 30/90 dias', type: 'XLS' },
 
     // Operacional / Eventos
-    { id: 16, category: 'Operacional', title: 'Relatório de Loja Físca', description: 'Indicadores exclusivos do ponto físico', type: 'PDF' },
+    { id: 16, category: 'Operacional', title: 'Relatório de Loja Física', description: 'Indicadores exclusivos do ponto físico', type: 'PDF' },
     { id: 17, category: 'Operacional', title: 'Relatório de Malinhas', description: 'Performance das malinhas enviadas, taxas de conversão e retorno', type: 'CSV' },
     { id: 18, category: 'Operacional', title: 'Relatório de Orçamentos', description: 'Orçamentos gerados x convertidos em venda', type: 'XLS' },
     { id: 21, category: 'Operacional', title: 'Relatório por Entregador', description: 'Corridas, taxas pagas e entregas por motorista', type: 'XLS' },
@@ -46,7 +54,12 @@ const ALL_REPORTS: Report[] = [
     { id: 20, category: 'Estoque', title: 'Produtos sem Giro', description: 'Itens parados há mais de 90 dias', type: 'XLS' },
 ];
 
+const COLORS = ['#171717', '#25D366', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899'];
+
 export default function ReportsPage() {
+    const [activeTab, setActiveTab] = useState<'visual' | 'export'>('visual');
+    
+    // Main Reports Directory State
     const [selectedCategory, setSelectedCategory] = useState<ReportCategory | 'Todos'>('Todos');
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedReport, setSelectedReport] = useState<Report | null>(null);
@@ -64,7 +77,19 @@ export default function ReportsPage() {
     const [selectedReportMachine, setSelectedReportMachine] = useState('Todas');
     const [selectedReportSize, setSelectedReportSize] = useState('Todos');
 
-    // Fetch filters data
+    // Visual Dashboard State
+    const [visualPeriodPreset, setVisualPeriodPreset] = useState<'month' | '30days' | 'year' | 'all'>('month');
+    const [visualLoading, setVisualLoading] = useState(true);
+    const [totalRevenue, setTotalRevenue] = useState(0);
+    const [totalSalesCount, setTotalSalesCount] = useState(0);
+    const [averageTicket, setAverageTicket] = useState(0);
+    const [totalItemsSold, setTotalItemsSold] = useState(0);
+    const [dailySalesChartData, setDailySalesChartData] = useState<any[]>([]);
+    const [categoryChartData, setCategoryChartData] = useState<any[]>([]);
+    const [paymentMethodData, setPaymentMethodData] = useState<any[]>([]);
+    const [topProductsData, setTopProductsData] = useState<any[]>([]);
+
+    // Load Filter Options & Initial Visual Data
     useEffect(() => {
         const fetchFilterData = async () => {
             const { data: custs } = await supabase.from('customers').select('id, name').order('name');
@@ -82,11 +107,9 @@ export default function ReportsPage() {
             const { data: trans } = await supabase.from('financial_transactions').select('description');
             if (trans) {
                 const machines = Array.from(new Set(trans.map((t: any) => {
-                    // Try to extract machine from "(Machine Name)" pattern at the end of description
                     const match = t.description?.match(/\(([^)]+)\)$/);
                     if (match) {
                         const content = match[1];
-                        // If it contains " - ", it might be "Method - Machine"
                         const parts = content.split(' - ');
                         return parts.length > 1 ? parts[1] : content;
                     }
@@ -97,6 +120,123 @@ export default function ReportsPage() {
         };
         fetchFilterData();
     }, []);
+
+    // Load Visual Dashboard Metrics
+    useEffect(() => {
+        fetchVisualDashboard();
+    }, [visualPeriodPreset, startDate, endDate]);
+
+    const fetchVisualDashboard = async () => {
+        setVisualLoading(true);
+        try {
+            let start = startDate;
+            let end = endDate;
+
+            if (!start || !end) {
+                const now = new Date();
+                if (visualPeriodPreset === 'month') {
+                    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+                    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                    start = firstDay.toISOString().split('T')[0];
+                    end = lastDay.toISOString().split('T')[0];
+                } else if (visualPeriodPreset === '30days') {
+                    const past = new Date();
+                    past.setDate(past.getDate() - 30);
+                    start = past.toISOString().split('T')[0];
+                    end = now.toISOString().split('T')[0];
+                } else if (visualPeriodPreset === 'year') {
+                    const firstDayYear = new Date(now.getFullYear(), 0, 1);
+                    start = firstDayYear.toISOString().split('T')[0];
+                    end = now.toISOString().split('T')[0];
+                }
+            }
+
+            // Fetch Sales
+            let query = supabase.from('sales').select('id, total_amount, created_at, payment_method, status').neq('status', 'cancelled');
+            if (start) query = query.gte('created_at', start);
+            if (end) query = query.lte('created_at', end + 'T23:59:59');
+
+            const { data: salesData } = await query;
+            const sales = salesData || [];
+
+            // Calculate Totals
+            const revenue = sales.reduce((sum: number, s: any) => sum + Number(s.total_amount || 0), 0);
+            const count = sales.length;
+            const avg = count > 0 ? revenue / count : 0;
+
+            setTotalRevenue(revenue);
+            setTotalSalesCount(count);
+            setAverageTicket(avg);
+
+            // Daily Sales Chart Data
+            const daysMap: Record<string, number> = {};
+            sales.forEach((s: any) => {
+                const day = new Date(s.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+                daysMap[day] = (daysMap[day] || 0) + Number(s.total_amount || 0);
+            });
+
+            const chartArray = Object.keys(daysMap).map(d => ({
+                day: d,
+                valor: daysMap[d]
+            })).slice(-15);
+            setDailySalesChartData(chartArray);
+
+            // Payment Methods Chart Data
+            const payMap: Record<string, number> = {};
+            sales.forEach((s: any) => {
+                const method = s.payment_method || 'Outros';
+                payMap[method] = (payMap[method] || 0) + Number(s.total_amount || 0);
+            });
+            const payArray = Object.keys(payMap).map(m => ({
+                name: m,
+                value: payMap[m]
+            }));
+            setPaymentMethodData(payArray);
+
+            // Fetch Sale Items & Categories
+            let itemsQuery = supabase.from('sale_items').select('quantity, unit_price, products(name, category, image_url)');
+            const { data: itemsData } = await itemsQuery.limit(500);
+            const items = itemsData || [];
+
+            let itemsCount = 0;
+            const catMap: Record<string, number> = {};
+            const prodMap: Record<string, { name: string; quantity: number; revenue: number; image?: string }> = {};
+
+            items.forEach((item: any) => {
+                const qty = Number(item.quantity || 1);
+                const price = Number(item.unit_price || 0);
+                itemsCount += qty;
+
+                const cat = item.products?.category || 'Geral';
+                catMap[cat] = (catMap[cat] || 0) + (qty * price);
+
+                const prodName = item.products?.name || 'Produto';
+                if (!prodMap[prodName]) {
+                    prodMap[prodName] = { name: prodName, quantity: 0, revenue: 0, image: item.products?.image_url };
+                }
+                prodMap[prodName].quantity += qty;
+                prodMap[prodName].revenue += (qty * price);
+            });
+
+            setTotalItemsSold(itemsCount);
+
+            // Category Array
+            const catArray = Object.keys(catMap).map(c => ({
+                category: c,
+                total: catMap[c]
+            })).sort((a, b) => b.total - a.total).slice(0, 6);
+            setCategoryChartData(catArray);
+
+            // Top Products Array
+            const topProds = Object.values(prodMap).sort((a, b) => b.quantity - a.quantity).slice(0, 5);
+            setTopProductsData(topProds);
+
+        } catch (e) {
+            console.error('Erro ao carregar dashboard visual:', e);
+        } finally {
+            setVisualLoading(false);
+        }
+    };
 
     const reportHasFilter = (reportId: number, filterType: 'customer' | 'category' | 'machine' | 'size') => {
         const customerReports = [4, 5, 12, 13, 14, 15, 22];
@@ -109,27 +249,6 @@ export default function ReportsPage() {
         if (filterType === 'machine') return machineReports.includes(reportId);
         if (filterType === 'size') return sizeReports.includes(reportId);
         return false;
-    };
-
-    const handleSetThisMonth = () => {
-        const date = new Date();
-        const firstDay = new Date(date.getFullYear(), date.getMonth(), 1);
-        const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0);
-        
-        const formatLocal = (d: Date) => {
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${y}-${m}-${day}`;
-        };
-        
-        setStartDate(formatLocal(firstDay));
-        setEndDate(formatLocal(lastDay));
-        alert('Período definido para Este Mês! As datas já estarão preenchidas quando você escolher um relatório.');
-    };
-
-    const handleAdvancedFiltersClick = () => {
-        alert('Os filtros avançados (como Cliente, Categoria, Máquina, etc) são específicos para cada tipo de relatório. Clique em um relatório abaixo para visualizá-los e aplicá-los.');
     };
 
     const handleGenerate = async () => {
@@ -147,9 +266,8 @@ export default function ReportsPage() {
             let query;
             let dateColumn = 'created_at';
 
-            // Custom queries with joins for better data readability
             if (selectedReport?.category === 'Vendas') {
-                if (selectedReport.id === 22) { // Relatório de Trocas
+                if (selectedReport.id === 22) {
                     query = supabase.from('sale_items')
                         .select('quantity, unit_price, sales(created_at, payment_method, customers(id, name), profiles!sales_user_id_fkey(full_name)), products(name, category, size, color)')
                         .lt('quantity', 0);
@@ -161,11 +279,11 @@ export default function ReportsPage() {
                         query = query.eq('products.category', selectedReportCategory);
                     }
                     dateColumn = 'sales.created_at';
-                } else if (selectedReport.id === 7) { // Cancelamentos e Devoluções
+                } else if (selectedReport.id === 7) {
                     query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone), profiles!sales_user_id_fkey(full_name)').eq('status', 'cancelled');
-                } else if (selectedReport.id === 1 || selectedReport.id === 4 || selectedReport.id === 5) { // Vendas gerais
+                } else if (selectedReport.id === 1 || selectedReport.id === 4 || selectedReport.id === 5) {
                     query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone), profiles!sales_user_id_fkey(full_name)');
-                } else { // Vendas por produto/tamanho/categoria
+                } else {
                     query = supabase.from('sale_items').select('quantity, unit_price, sales(created_at, payment_method, customers(name), profiles!sales_user_id_fkey(full_name)), products(name, category, size, color)');
                     dateColumn = 'sales.created_at';
                 }
@@ -177,7 +295,7 @@ export default function ReportsPage() {
             } else if (selectedReport?.category === 'Clientes') {
                 query = supabase.from('customers').select('name, phone, email, document, address, created_at');
             } else if (selectedReport?.category === 'Operacional') {
-                if (selectedReport.id === 21) { // Relatório por Entregador
+                if (selectedReport.id === 21) {
                     query = supabase.from('deliveries').select('created_at, driver_name, driver_phone, driver_plate, address, delivery_fee, status, customers(name)');
                     dateColumn = 'created_at';
                 } else {
@@ -187,11 +305,9 @@ export default function ReportsPage() {
                 query = supabase.from(tableName).select('*');
             }
             
-            // Simple date filtering
             if (startDate) query = query.gte(dateColumn, startDate);
             if (endDate) query = query.lte(dateColumn, endDate + 'T23:59:59');
 
-            // Apply Dynamic Filters
             if (selectedReport) {
                 if (reportHasFilter(selectedReport.id, 'customer') && selectedReportCustomer !== 'Todos') {
                     if (selectedReport.category === 'Vendas') {
@@ -221,8 +337,7 @@ export default function ReportsPage() {
 
             let flattenedData: any[] = [];
             
-            // Add Aggregations for specific reports
-            if (selectedReport?.id === 5) { // Ticket Médio por Cliente
+            if (selectedReport?.id === 5) {
                 const customerStats: Record<string, { totalSpent: number, saleCount: number }> = {};
                 data.forEach((sale: any) => {
                     const customerName = sale.customers?.name || 'Cliente Balcão';
@@ -241,7 +356,7 @@ export default function ReportsPage() {
                         Ticket_Medio: (stats.totalSpent / stats.saleCount).toFixed(2)
                     };
                 }).sort((a, b) => Number(b.Total_Gasto) - Number(a.Total_Gasto));
-            } else if (selectedReport?.id === 2) { // Vendas por Categoria
+            } else if (selectedReport?.id === 2) {
                 const categoryStats: Record<string, { quantity: number, total: number }> = {};
                 data.forEach((item: any) => {
                     const categoryName = item.products?.category || 'Sem Categoria';
@@ -256,7 +371,7 @@ export default function ReportsPage() {
                     Quantidade_Vendida: categoryStats[cat].quantity,
                     Faturamento_Total: categoryStats[cat].total.toFixed(2)
                 })).sort((a, b) => Number(b.Faturamento_Total) - Number(a.Faturamento_Total));
-            } else if (selectedReport?.id === 6) { // Vendas por Produto
+            } else if (selectedReport?.id === 6) {
                 const productStats: Record<string, { quantity: number, total: number, category: string }> = {};
                 data.forEach((item: any) => {
                     const productName = item.products?.name || 'Produto Desconhecido';
@@ -273,13 +388,11 @@ export default function ReportsPage() {
                     Faturamento_Total: productStats[prod].total.toFixed(2)
                 })).sort((a, b) => Number(b.Quantidade_Vendida) - Number(a.Quantidade_Vendida));
             } else {
-                // Flatten nested objects (like customers.name) and map to friendly Portuguese keys
                 flattenedData = data.map((item: any) => {
                     const flatObj: any = {};
                     for (const [key, value] of Object.entries(item)) {
                         if (value && typeof value === 'object' && !Array.isArray(value)) {
                             for (const [nestedKey, nestedValue] of Object.entries(value)) {
-                                // Translate common nested fields
                                 const colName = `${key}_${nestedKey}`
                                     .replace('customers_name', 'Cliente')
                                     .replace('customers_phone', 'Telefone_Cliente')
@@ -295,7 +408,6 @@ export default function ReportsPage() {
                                 flatObj[colName] = nestedValue;
                             }
                         } else {
-                            // Translate top-level fields
                             const colName = key
                                 .replace('created_at', 'Data_Registro')
                                 .replace('total_amount', 'Valor_Total')
@@ -319,7 +431,6 @@ export default function ReportsPage() {
                         }
                     }
 
-                    // Cleanup 3rd level nesting if any (like sales_customers -> { name: '...' })
                     if (flatObj['Cliente_Obj'] && typeof flatObj['Cliente_Obj'] === 'object') {
                         flatObj['Cliente'] = flatObj['Cliente_Obj'].name || 'Venda Balcão';
                         delete flatObj['Cliente_Obj'];
@@ -338,7 +449,6 @@ export default function ReportsPage() {
                 const rows = flattenedData.map((obj: any) => Object.values(obj).map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
                 const csv = `${headers}\n${rows}`;
                 
-                // Add BOM for Excel UTF-8 support
                 const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -347,7 +457,6 @@ export default function ReportsPage() {
                 a.click();
                 window.URL.revokeObjectURL(url);
             } else {
-                // PDF / Printable view
                 const printWindow = window.open('', '_blank');
                 if (printWindow) {
                     const headers = Object.keys(flattenedData[0]);
@@ -361,7 +470,7 @@ export default function ReportsPage() {
                                     p { color: #666; font-size: 12px; margin-bottom: 20px; }
                                     table { width: 100%; border-collapse: collapse; font-size: 10px; }
                                     th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-                                    th { bg-color: #f5f5f5; font-weight: bold; }
+                                    th { background-color: #f5f5f5; font-weight: bold; }
                                     .footer { margin-top: 20px; font-size: 8px; text-align: center; color: #999; }
                                 </style>
                             </head>
@@ -411,191 +520,392 @@ export default function ReportsPage() {
         { label: 'Operacional', value: 'Operacional', icon: Activity },
     ];
 
-    const uniqueCategories = ['Todos', ...Array.from(new Set(ALL_REPORTS.map((r: Report) => r.category).filter(Boolean)))];
-
     return (
         <div className="space-y-6">
-            {/* Mobile Header Structure */}
-            <div className="md:hidden space-y-4">
-                <div className="flex items-center justify-between">
-                    <h1 className="text-xl font-bold text-neutral-900">Relatórios</h1>
-                    <div className="flex gap-2">
-                        <button onClick={handleSetThisMonth} className="p-2 bg-white border border-neutral-200 text-neutral-600 rounded-lg hover:bg-neutral-50" title="Este Mês">
-                            <Calendar size={20} />
-                        </button>
-                        <button onClick={handleAdvancedFiltersClick} className="p-2 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800" title="Filtros Avançados">
-                            <Filter size={20} />
-                        </button>
-                    </div>
+            {/* Header com Alternador entre Parte Visual e Impressão */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 md:p-6 rounded-2xl border border-neutral-200 shadow-xs">
+                <div>
+                    <h1 className="text-2xl font-bold text-neutral-900 flex items-center gap-2">
+                        <FileBarChart className="text-neutral-900" size={26} /> Central de Relatórios & Indicadores
+                    </h1>
+                    <p className="text-xs text-neutral-500 mt-1">Acompanhe gráficos visuais em tempo real ou gere documentos para impressão e exportação.</p>
                 </div>
 
-                {/* Search (Mobile Position) */}
-                <div className="relative">
-                    <input
-                        type="text"
-                        placeholder="Buscar relatório..."
-                        className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900 pl-11 shadow-sm"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                    <FileBarChart className="absolute left-4 top-3.5 text-neutral-400" size={20} />
-                </div>
-
-                {/* Categories (Mobile: Select) */}
-                <div className="w-full">
-                    <Select
-                        options={categories.map(c => ({ id: c.value, name: c.label }))}
-                        value={selectedCategory}
-                        valueType="id"
-                        onChange={(val) => setSelectedCategory(val as ReportCategory | 'Todos')}
-                        placeholder="Categoria"
-                        icon={<Filter size={18} />}
-                    />
-                </div>
-            </div>
-
-            {/* Desktop Header Structure */}
-            <div className="hidden md:block space-y-6">
-                <div className="flex items-center justify-between gap-4">
-                    <div>
-                        <h1 className="text-2xl font-bold text-neutral-900">Relatórios Inteligentes</h1>
-                        <p className="text-neutral-500">Mais de 100 relatórios para facilitar suas decisões.</p>
-                    </div>
-                    <div className="flex gap-2">
-                        <button onClick={handleSetThisMonth} className="px-4 py-2 bg-white border border-neutral-200 text-neutral-700 rounded-lg hover:bg-neutral-50 flex items-center gap-2 text-sm font-medium">
-                            <Calendar size={16} /> Este Mês
-                        </button>
-                        <button onClick={handleAdvancedFiltersClick} className="px-4 py-2 bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 flex items-center gap-2 text-sm font-medium">
-                            <Filter size={16} /> Filtros Avançados
-                        </button>
-                    </div>
-                </div>
-
-                {/* Categories Desktop */}
-                <div className="w-64">
-                    <Select
-                        options={categories.map(c => ({ id: c.value, name: c.label }))}
-                        value={selectedCategory}
-                        valueType="id"
-                        onChange={(val) => setSelectedCategory(val as ReportCategory | 'Todos')}
-                        placeholder="Categoria"
-                        icon={<Filter size={18} />}
-                    />
-                </div>
-
-                {/* Search Desktop */}
-                <div className="relative">
-                    <input
-                        type="text"
-                        placeholder="Buscar relatório..."
-                        className="w-full px-4 py-3 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900 pl-11 shadow-sm"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                    <FileBarChart className="absolute left-4 top-3.5 text-neutral-400" size={20} />
-                </div>
-            </div>
-
-            {/* Reports List/Grid */}
-            <div className="md:grid md:gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {/* Mobile: Seamless List Container */}
-                <div className="md:hidden bg-white rounded-xl border border-neutral-200 divide-y divide-neutral-100 overflow-hidden">
-                    {filteredReports.map((report: Report) => (
-                        <div
-                            key={report.id}
-                            onClick={() => setSelectedReport(report)}
-                            className="p-4 active:bg-neutral-50 flex items-center justify-between gap-4 cursor-pointer"
-                        >
-                            <div className="flex-1 min-w-0">
-                                <h3 className="font-bold text-neutral-900 text-sm truncate">
-                                    {report.title}
-                                </h3>
-                                <div className="flex items-center gap-2 mt-1">
-                                    <span className="text-[10px] uppercase font-bold text-neutral-500">
-                                        {report.category}
-                                    </span>
-                                    <span className="text-[10px] font-medium text-neutral-400 border border-neutral-200 px-1.5 rounded">
-                                        {report.type}
-                                    </span>
-                                </div>
-                            </div>
-                            <ChevronRight className="text-neutral-300 flex-shrink-0" size={18} />
-                        </div>
-                    ))}
-                </div>
-
-                {/* Desktop: Cards */}
-                {filteredReports.map((report: Report) => (
-                    <div
-                        key={`desktop-${report.id}`}
-                        onClick={() => setSelectedReport(report)}
-                        className="hidden md:block bg-white p-5 rounded-xl border border-neutral-200 hover:border-neutral-400 hover:shadow-sm transition-all group cursor-pointer"
+                {/* Seletor das 2 Partes (Visual vs Impressão) */}
+                <div className="flex bg-neutral-100 p-1 rounded-xl border border-neutral-200 shrink-0">
+                    <button
+                        onClick={() => setActiveTab('visual')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                            activeTab === 'visual'
+                            ? 'bg-neutral-900 text-white shadow-sm'
+                            : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200'
+                        }`}
                     >
-                        <div className="flex justify-between items-start mb-3">
-                            <span className={`text-[10px] uppercase font-bold px-2 py-1 rounded bg-neutral-100 text-neutral-600`}>
-                                {report.category}
-                            </span>
-                            <span className="text-[10px] font-bold text-neutral-400 border border-neutral-200 px-1.5 py-0.5 rounded">
-                                {report.type}
-                            </span>
-                        </div>
-                        <h3 className="font-bold text-neutral-900 mb-1 group-hover:text-blue-600 transition-colors">
-                            {report.title}
-                        </h3>
-                        <p className="text-sm text-neutral-500 mb-4 line-clamp-2">
-                            {report.description}
-                        </p>
-                        <div className="flex justify-end">
-                            <button className="text-xs font-medium text-neutral-900 flex items-center gap-1 hover:underline">
-                                Gerar Relatório <ChevronRight size={14} />
+                        <BarChart3 size={16} /> Painel Visual & Gráficos
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('export')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                            activeTab === 'export'
+                            ? 'bg-neutral-900 text-white shadow-sm'
+                            : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200'
+                        }`}
+                    >
+                        <Printer size={16} /> Relatórios para Impressão & Exportação
+                    </button>
+                </div>
+            </div>
+
+            {/* SEÇÃO 1: PAINEL VISUAL E GRÁFICOS */}
+            {activeTab === 'visual' && (
+                <div className="space-y-6 animate-in fade-in duration-200">
+                    {/* Filtros de Data do Dashboard Visual */}
+                    <div className="bg-white p-4 rounded-2xl border border-neutral-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                            <button
+                                onClick={() => { setVisualPeriodPreset('month'); setStartDate(''); setEndDate(''); }}
+                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                                    visualPeriodPreset === 'month' && !startDate
+                                    ? 'bg-neutral-900 text-white'
+                                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                                }`}
+                            >
+                                Este Mês
+                            </button>
+                            <button
+                                onClick={() => { setVisualPeriodPreset('30days'); setStartDate(''); setEndDate(''); }}
+                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                                    visualPeriodPreset === '30days' && !startDate
+                                    ? 'bg-neutral-900 text-white'
+                                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                                }`}
+                            >
+                                Últimos 30 Dias
+                            </button>
+                            <button
+                                onClick={() => { setVisualPeriodPreset('year'); setStartDate(''); setEndDate(''); }}
+                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                                    visualPeriodPreset === 'year' && !startDate
+                                    ? 'bg-neutral-900 text-white'
+                                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                                }`}
+                            >
+                                Este Ano
                             </button>
                         </div>
-                    </div>
-                ))}
-            </div>
 
-            {filteredReports.length === 0 && (
-                <div className="text-center py-12 text-neutral-500">
-                    <div className="inline-block p-4 bg-neutral-100 rounded-full mb-4">
-                        <FileBarChart size={32} />
+                        <div className="flex items-center gap-2">
+                            <input 
+                                type="date"
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                                className="px-3 py-1.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-800 outline-none focus:ring-2 focus:ring-[#25D366]"
+                            />
+                            <span className="text-xs text-neutral-400">até</span>
+                            <input 
+                                type="date"
+                                value={endDate}
+                                onChange={(e) => setEndDate(e.target.value)}
+                                className="px-3 py-1.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-800 outline-none focus:ring-2 focus:ring-[#25D366]"
+                            />
+                        </div>
                     </div>
-                    <p>Nenhum relatório encontrado para sua busca.</p>
+
+                    {/* KPI Metric Cards */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="bg-white p-5 rounded-2xl border border-neutral-200 shadow-xs space-y-2">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold text-neutral-400 uppercase">Faturamento Total</span>
+                                <div className="p-2 bg-green-100 text-green-700 rounded-xl">
+                                    <DollarSign size={18} />
+                                </div>
+                            </div>
+                            <h3 className="text-2xl font-black text-neutral-900">
+                                {totalRevenue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                            </h3>
+                            <p className="text-[10px] text-green-600 font-bold flex items-center gap-1">
+                                <TrendingUp size={12} /> Total bruto de vendas
+                            </p>
+                        </div>
+
+                        <div className="bg-white p-5 rounded-2xl border border-neutral-200 shadow-xs space-y-2">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold text-neutral-400 uppercase">Ticket Médio</span>
+                                <div className="p-2 bg-blue-100 text-blue-700 rounded-xl">
+                                    <Activity size={18} />
+                                </div>
+                            </div>
+                            <h3 className="text-2xl font-black text-neutral-900">
+                                {averageTicket.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                            </h3>
+                            <p className="text-[10px] text-neutral-400 font-bold">Média por pedido</p>
+                        </div>
+
+                        <div className="bg-white p-5 rounded-2xl border border-neutral-200 shadow-xs space-y-2">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold text-neutral-400 uppercase">Total de Pedidos</span>
+                                <div className="p-2 bg-purple-100 text-purple-700 rounded-xl">
+                                    <ShoppingBag size={18} />
+                                </div>
+                            </div>
+                            <h3 className="text-2xl font-black text-neutral-900">{totalSalesCount}</h3>
+                            <p className="text-[10px] text-neutral-400 font-bold">Vendas concluídas</p>
+                        </div>
+
+                        <div className="bg-white p-5 rounded-2xl border border-neutral-200 shadow-xs space-y-2">
+                            <div className="flex items-center justify-between">
+                                <span className="text-xs font-bold text-neutral-400 uppercase">Peças Vendidas</span>
+                                <div className="p-2 bg-amber-100 text-amber-700 rounded-xl">
+                                    <Package size={18} />
+                                </div>
+                            </div>
+                            <h3 className="text-2xl font-black text-neutral-900">{totalItemsSold}</h3>
+                            <p className="text-[10px] text-neutral-400 font-bold">Unidades saídas do estoque</p>
+                        </div>
+                    </div>
+
+                    {/* Charts Grid */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        {/* Daily Sales Bar Chart */}
+                        <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-neutral-200 shadow-xs space-y-4">
+                            <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                                <div>
+                                    <h3 className="font-bold text-neutral-900 text-sm">Evolução do Faturamento Diário</h3>
+                                    <p className="text-xs text-neutral-400">Total vendido em cada dia no período selecionado</p>
+                                </div>
+                                <BarChart3 size={20} className="text-neutral-400" />
+                            </div>
+
+                            <div className="h-64 w-full">
+                                {visualLoading ? (
+                                    <div className="flex items-center justify-center h-full text-neutral-400">
+                                        <Loader2 className="animate-spin" size={32} />
+                                    </div>
+                                ) : (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <RechartsBarChart data={dailySalesChartData}>
+                                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F3F4F6" />
+                                            <XAxis dataKey="day" fontSize={11} tickLine={false} axisLine={false} stroke="#9CA3AF" />
+                                            <YAxis fontSize={11} tickLine={false} axisLine={false} stroke="#9CA3AF" tickFormatter={(v) => `R$${v}`} />
+                                            <Tooltip formatter={(val: any) => [`R$ ${Number(val).toFixed(2)}`, 'Vendas']} />
+                                            <Bar dataKey="valor" fill="#171717" radius={[6, 6, 0, 0]} barSize={28} />
+                                        </RechartsBarChart>
+                                    </ResponsiveContainer>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Top Products Ranking */}
+                        <div className="bg-white p-5 rounded-2xl border border-neutral-200 shadow-xs space-y-4">
+                            <div className="border-b border-neutral-100 pb-3">
+                                <h3 className="font-bold text-neutral-900 text-sm">Top 5 Peças Mais Vendidas</h3>
+                                <p className="text-xs text-neutral-400">Produtos com maior saída de estoque</p>
+                            </div>
+
+                            <div className="space-y-3">
+                                {topProductsData.length === 0 ? (
+                                    <p className="text-xs text-neutral-400 text-center py-8">Nenhum dado no período.</p>
+                                ) : (
+                                    topProductsData.map((prod, idx) => (
+                                        <div key={idx} className="flex items-center justify-between p-2.5 bg-neutral-50 rounded-xl border border-neutral-100">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <span className="w-6 h-6 rounded-full bg-neutral-900 text-white font-black text-xs flex items-center justify-center shrink-0">
+                                                    {idx + 1}
+                                                </span>
+                                                <div className="min-w-0">
+                                                    <p className="font-bold text-xs text-neutral-900 truncate">{prod.name}</p>
+                                                    <span className="text-[10px] text-neutral-400 font-semibold">{prod.quantity} un sold</span>
+                                                </div>
+                                            </div>
+                                            <span className="font-extrabold text-xs text-neutral-900 shrink-0">
+                                                {prod.revenue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                            </span>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Secondary Charts */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {/* Vendas por Categoria */}
+                        <div className="bg-white p-5 rounded-2xl border border-neutral-200 shadow-xs space-y-4">
+                            <div className="border-b border-neutral-100 pb-3">
+                                <h3 className="font-bold text-neutral-900 text-sm">Faturamento por Categoria</h3>
+                                <p className="text-xs text-neutral-400">Participação das categorias nas vendas</p>
+                            </div>
+
+                            <div className="space-y-3">
+                                {categoryChartData.map((cat, idx) => {
+                                    const percent = totalRevenue > 0 ? (cat.total / totalRevenue) * 100 : 0;
+                                    return (
+                                        <div key={idx} className="space-y-1">
+                                            <div className="flex justify-between text-xs font-bold text-neutral-800">
+                                                <span>{cat.category}</span>
+                                                <span>{cat.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} ({percent.toFixed(0)}%)</span>
+                                            </div>
+                                            <div className="w-full bg-neutral-100 rounded-full h-2 overflow-hidden">
+                                                <div 
+                                                    className="bg-neutral-900 h-full rounded-full transition-all"
+                                                    style={{ width: `${percent}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* Formas de Pagamento */}
+                        <div className="bg-white p-5 rounded-2xl border border-neutral-200 shadow-xs space-y-4">
+                            <div className="border-b border-neutral-100 pb-3">
+                                <h3 className="font-bold text-neutral-900 text-sm">Formas de Pagamento</h3>
+                                <p className="text-xs text-neutral-400">Distribuição dos recebimentos</p>
+                            </div>
+
+                            <div className="space-y-3">
+                                {paymentMethodData.map((pay, idx) => {
+                                    const percent = totalRevenue > 0 ? (pay.value / totalRevenue) * 100 : 0;
+                                    return (
+                                        <div key={idx} className="flex items-center justify-between p-3 bg-neutral-50 rounded-xl border border-neutral-100">
+                                            <div className="flex items-center gap-2">
+                                                <CreditCard size={16} className="text-neutral-500" />
+                                                <span className="text-xs font-bold text-neutral-900">{pay.name}</span>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="text-xs font-black text-neutral-900">
+                                                    {pay.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                                </p>
+                                                <span className="text-[10px] text-neutral-400 font-bold">{percent.toFixed(1)}%</span>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
                 </div>
             )}
 
-            {/* Modal de Geração de Relatório */}
+            {/* SEÇÃO 2: RELATÓRIOS PARA IMPRESSÃO E EXPORTAÇÃO */}
+            {activeTab === 'export' && (
+                <div className="space-y-6 animate-in fade-in duration-200">
+                    {/* Header de Filtros e Busca */}
+                    <div className="bg-white p-4 rounded-2xl border border-neutral-200 shadow-xs space-y-4">
+                        <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
+                            {/* Filter category pills */}
+                            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full md:w-auto">
+                                {categories.map(cat => {
+                                    const Icon = cat.icon;
+                                    const isSelected = selectedCategory === cat.value;
+
+                                    return (
+                                        <button
+                                            key={cat.value}
+                                            onClick={() => setSelectedCategory(cat.value)}
+                                            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 ${
+                                                isSelected 
+                                                ? 'bg-neutral-900 text-white shadow-sm'
+                                                : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                                            }`}
+                                        >
+                                            <Icon size={14} /> {cat.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Search bar */}
+                            <div className="relative w-full md:w-72">
+                                <input
+                                    type="text"
+                                    placeholder="Buscar relatório..."
+                                    className="w-full px-4 py-2 pl-9 bg-neutral-50 border border-neutral-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-[#25D366]"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                                <FileBarChart className="absolute left-3 top-2.5 text-neutral-400" size={16} />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Reports Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {filteredReports.map((report: Report) => (
+                            <div
+                                key={report.id}
+                                onClick={() => setSelectedReport(report)}
+                                className="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-neutral-400 hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between"
+                            >
+                                <div>
+                                    <div className="flex justify-between items-start mb-3">
+                                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-neutral-100 text-neutral-600">
+                                            {report.category}
+                                        </span>
+                                        <span className="text-[10px] font-bold text-neutral-500 border border-neutral-200 px-1.5 py-0.5 rounded">
+                                            {report.type}
+                                        </span>
+                                    </div>
+                                    <h3 className="font-bold text-neutral-900 mb-1 group-hover:text-[#25D366] transition-colors text-sm">
+                                        {report.title}
+                                    </h3>
+                                    <p className="text-xs text-neutral-500 mb-4 line-clamp-2 leading-relaxed">
+                                        {report.description}
+                                    </p>
+                                </div>
+
+                                <div className="flex justify-end pt-3 border-t border-neutral-100">
+                                    <button className="text-xs font-bold text-neutral-900 flex items-center gap-1 hover:underline">
+                                        Configurar & Gerar <ChevronRight size={14} />
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {filteredReports.length === 0 && (
+                        <div className="text-center py-12 text-neutral-400 bg-white rounded-2xl border border-neutral-200">
+                            <FileBarChart size={36} className="mx-auto mb-2 text-neutral-300" />
+                            <p className="text-xs font-semibold">Nenhum relatório encontrado para sua busca.</p>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Modal de Configuração e Geração de Relatório para Impressão */}
             {selectedReport && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !isGenerating && setSelectedReport(null)} />
-                    <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95">
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => !isGenerating && setSelectedReport(null)} />
+                    <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95">
                         <div className="p-6">
                             <div className="flex justify-between items-start mb-6">
                                 <div>
-                                    <h3 className="text-xl font-bold text-neutral-900">{selectedReport.title}</h3>
-                                    <p className="text-sm text-neutral-500 mt-1">{selectedReport.description}</p>
+                                    <h3 className="text-lg font-bold text-neutral-900">{selectedReport.title}</h3>
+                                    <p className="text-xs text-neutral-500 mt-0.5">{selectedReport.description}</p>
                                 </div>
-                                <button onClick={() => setSelectedReport(null)} className="p-2 hover:bg-neutral-100 rounded-full text-neutral-500">
-                                    <X size={20} />
+                                <button onClick={() => setSelectedReport(null)} className="p-1.5 hover:bg-neutral-100 rounded-full text-neutral-400">
+                                    <X size={18} />
                                 </button>
                             </div>
 
                             <div className="space-y-4 mb-6">
                                 <div>
-                                    <label className="block text-sm font-medium text-neutral-700 mb-1">Data Inicial (Opcional)</label>
+                                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Data Inicial (Opcional)</label>
                                     <input 
                                         type="date" 
                                         value={startDate}
                                         onChange={(e) => setStartDate(e.target.value)}
-                                        className="w-full p-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:outline-none text-neutral-900"
+                                        className="w-full p-2.5 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-neutral-700 mb-1">Data Final (Opcional)</label>
+                                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Data Final (Opcional)</label>
                                     <input 
                                         type="date" 
                                         value={endDate}
                                         onChange={(e) => setEndDate(e.target.value)}
-                                        className="w-full p-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-neutral-900 focus:outline-none text-neutral-900"
+                                        className="w-full p-2.5 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
                                     />
                                 </div>
 
@@ -603,7 +913,7 @@ export default function ReportsPage() {
                                     <>
                                         {reportHasFilter(selectedReport.id, 'customer') && (
                                             <div>
-                                                <label className="block text-sm font-medium text-neutral-700 mb-1">Cliente</label>
+                                                <label className="block text-xs font-semibold text-neutral-700 mb-1">Cliente</label>
                                                 <Select
                                                     options={[{ id: 'Todos', name: 'Todos os Clientes' }, ...reportCustomers]}
                                                     value={selectedReportCustomer}
@@ -615,7 +925,7 @@ export default function ReportsPage() {
                                         )}
                                         {reportHasFilter(selectedReport.id, 'category') && (
                                             <div>
-                                                <label className="block text-sm font-medium text-neutral-700 mb-1">Categoria</label>
+                                                <label className="block text-xs font-semibold text-neutral-700 mb-1">Categoria</label>
                                                 <Select
                                                     options={[{ id: 'Todas', name: 'Todas as Categorias' }, ...reportCategories.map(c => ({ id: c, name: c }))]}
                                                     value={selectedReportCategory}
@@ -627,7 +937,7 @@ export default function ReportsPage() {
                                         )}
                                         {reportHasFilter(selectedReport.id, 'machine') && (
                                             <div>
-                                                <label className="block text-sm font-medium text-neutral-700 mb-1">Máquina</label>
+                                                <label className="block text-xs font-semibold text-neutral-700 mb-1">Máquina</label>
                                                 <Select
                                                     options={[{ id: 'Todas', name: 'Todas as Máquinas' }, ...reportMachines.map(m => ({ id: m, name: m }))]}
                                                     value={selectedReportMachine}
@@ -639,7 +949,7 @@ export default function ReportsPage() {
                                         )}
                                         {reportHasFilter(selectedReport.id, 'size') && (
                                             <div>
-                                                <label className="block text-sm font-medium text-neutral-700 mb-1">Tamanho</label>
+                                                <label className="block text-xs font-semibold text-neutral-700 mb-1">Tamanho</label>
                                                 <Select
                                                     options={[{ id: 'Todos', name: 'Todos os Tamanhos' }, ...reportSizes.map(s => ({ id: s, name: s }))]}
                                                     value={selectedReportSize}
@@ -652,46 +962,38 @@ export default function ReportsPage() {
                                     </>
                                 )}
                                 <div>
-                                    <label className="block text-sm font-medium text-neutral-700 mb-2">Formato de Exportação</label>
+                                    <label className="block text-xs font-semibold text-neutral-700 mb-2">Formato de Exportação</label>
                                     <div className="flex gap-2">
                                         <button 
                                             onClick={() => setExportFormat('CSV')}
-                                            className={`flex-1 py-2 px-3 rounded-lg border text-sm font-bold flex items-center justify-center gap-2 transition-all ${exportFormat === 'CSV' ? 'bg-neutral-900 text-white border-neutral-900 shadow-md' : 'bg-white text-neutral-600 border-neutral-200'}`}
+                                            className={`flex-1 py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all ${exportFormat === 'CSV' ? 'bg-neutral-900 text-white border-neutral-900 shadow-md' : 'bg-white text-neutral-600 border-neutral-200'}`}
                                         >
-                                            <Download size={16} /> Excel (CSV)
+                                            <Download size={14} /> Planilha (CSV/Excel)
                                         </button>
                                         <button 
                                             onClick={() => setExportFormat('PDF')}
-                                            className={`flex-1 py-2 px-3 rounded-lg border text-sm font-bold flex items-center justify-center gap-2 transition-all ${exportFormat === 'PDF' ? 'bg-neutral-900 text-white border-neutral-900 shadow-md' : 'bg-white text-neutral-600 border-neutral-200'}`}
+                                            className={`flex-1 py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all ${exportFormat === 'PDF' ? 'bg-neutral-900 text-white border-neutral-900 shadow-md' : 'bg-white text-neutral-600 border-neutral-200'}`}
                                         >
-                                            <FileText size={16} /> Impressão / PDF
+                                            <Printer size={14} /> Impressão / PDF
                                         </button>
                                     </div>
                                 </div>
-
-                                <div className="bg-blue-50 p-3 rounded-lg border border-blue-100 mt-4">
-                                    <p className="text-xs text-blue-800">
-                                        {exportFormat === 'CSV' 
-                                            ? 'Os dados brutos serão exportados em formato CSV compatível com Excel e Google Sheets.'
-                                            : 'Será gerada uma visualização otimizada para impressão que você pode salvar como PDF.'}
-                                    </p>
-                                </div>
                             </div>
 
-                            <div className="flex gap-3">
+                            <div className="flex gap-3 pt-2">
                                 <button
                                     onClick={() => setSelectedReport(null)}
-                                    className="flex-1 px-4 py-2 border border-neutral-300 text-neutral-700 rounded-lg font-medium hover:bg-neutral-50"
+                                    className="flex-1 px-4 py-2.5 border border-neutral-200 text-neutral-700 rounded-xl font-bold text-xs hover:bg-neutral-50"
                                 >
                                     Cancelar
                                 </button>
                                 <button
                                     onClick={handleGenerate}
                                     disabled={isGenerating}
-                                    className="flex-1 px-4 py-2 bg-neutral-900 text-white rounded-lg font-bold hover:bg-neutral-800 flex items-center justify-center gap-2"
+                                    className="flex-1 px-4 py-2.5 bg-neutral-900 text-white rounded-xl font-bold text-xs hover:bg-black flex items-center justify-center gap-2 shadow-md disabled:opacity-50"
                                 >
-                                    {isGenerating ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
-                                    {isGenerating ? 'Baixando...' : 'Baixar Dados'}
+                                    {isGenerating ? <Loader2 size={16} className="animate-spin" /> : exportFormat === 'CSV' ? <Download size={16} /> : <Printer size={16} />}
+                                    {isGenerating ? 'Gerando...' : exportFormat === 'CSV' ? 'Baixar CSV' : 'Imprimir / PDF'}
                                 </button>
                             </div>
                         </div>

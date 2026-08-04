@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 
-const API_URL = process.env.EVOLUTION_API_URL || 'http://localhost:8080';
-const API_KEY = process.env.EVOLUTION_API_KEY || '';
-const INSTANCE = process.env.EVOLUTION_INSTANCE || 'rendacafe';
+const API_URL = (process.env.EVOLUTION_API_URL || 'https://apiwhats.kodeisistemas.com.br').replace(/\/$/, '');
+const API_KEY = process.env.EVOLUTION_API_KEY || 'PYMFhnH0raWYgGuvcBP80FSU8vbtBGh8KaJNG5JAGlVbZ92';
+const DEFAULT_INSTANCE = process.env.EVOLUTION_INSTANCE || 'rendacafe_1';
 
 const HEADERS = {
   'Content-Type': 'application/json',
@@ -12,34 +12,37 @@ const HEADERS = {
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const action = searchParams.get('action');
+  const instance = searchParams.get('instance') || DEFAULT_INSTANCE;
 
   try {
     if (action === 'status') {
-      // 1. Tenta buscar o status da conexão
       try {
-        const res = await fetch(`${API_URL}/instance/connectionState/${INSTANCE}`, { headers: HEADERS });
+        const res = await fetch(`${API_URL}/instance/connectionState/${instance}`, { headers: HEADERS });
         if (!res.ok) {
-          // Se a instância não existe, o status será 404, indicando necessidade de criar
-          return NextResponse.json({ status: 'not_found', state: 'unpaired' });
+          return NextResponse.json({ status: 'not_found', state: 'unpaired', instance });
         }
         
         const data = await res.json();
-        // data.instance.state -> "open", "connecting", "close"
-        return NextResponse.json({ status: 'success', state: data.instance?.state || 'unpaired' });
+        return NextResponse.json({ 
+          status: 'success', 
+          state: data.instance?.state || 'unpaired', 
+          instance,
+          ownerJid: data.instance?.ownerJid || data.owner || null,
+          profileName: data.instance?.profileName || null
+        });
       } catch (error) {
-        return NextResponse.json({ status: 'error', state: 'disconnected', message: 'API Offline' });
+        return NextResponse.json({ status: 'error', state: 'disconnected', instance, message: 'API Offline' });
       }
     }
 
     if (action === 'connect') {
-      console.log(`[WhatsApp API] Solicitando conexão para: ${INSTANCE}`);
+      console.log(`[WhatsApp API] Solicitando conexão para: ${instance}`);
       
-      // 1. Garante que a instância existe
       const createRes = await fetch(`${API_URL}/instance/create`, {
         method: 'POST',
         headers: HEADERS,
         body: JSON.stringify({
-          instanceName: INSTANCE,
+          instanceName: instance,
           qrcode: true,
           integration: "WHATSAPP-BAILEYS"
         })
@@ -48,9 +51,7 @@ export async function GET(request: Request) {
       const createData = await createRes.json().catch(() => ({}));
       console.log(`[WhatsApp API] Resposta create (${createRes.status}):`, createData);
 
-      // 2. Busca o QR Code
-      console.log(`[WhatsApp API] Buscando QR Code em: ${API_URL}/instance/connect/${INSTANCE}`);
-      const res = await fetch(`${API_URL}/instance/connect/${INSTANCE}`, { headers: HEADERS });
+      const res = await fetch(`${API_URL}/instance/connect/${instance}`, { headers: HEADERS });
       
       if (!res.ok) {
         const errorText = await res.text();
@@ -59,12 +60,7 @@ export async function GET(request: Request) {
       }
 
       const data = await res.json();
-      console.log(`[WhatsApp API] Resposta connect:`, { 
-        hasBase64: !!data.base64,
-        state: data.instance?.state 
-      });
-
-      return NextResponse.json(data);
+      return NextResponse.json({ ...data, instance });
     }
 
     return NextResponse.json({ error: 'Ação não especificada ou inválida.' }, { status: 400 });
@@ -75,15 +71,18 @@ export async function GET(request: Request) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const instance = searchParams.get('instance') || DEFAULT_INSTANCE;
+
   try {
-    const res = await fetch(`${API_URL}/instance/logout/${INSTANCE}`, { 
+    const res = await fetch(`${API_URL}/instance/logout/${instance}`, { 
       method: 'DELETE',
       headers: HEADERS 
     });
     
     if (res.ok) {
-      return NextResponse.json({ success: true, message: 'Desconectado com sucesso' });
+      return NextResponse.json({ success: true, message: 'Desconectado com sucesso', instance });
     }
     return NextResponse.json({ error: 'Falha ao desconectar' }, { status: 400 });
   } catch (error) {

@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
-import { ZApiService } from '@/services/whatsapp/ZApiService';
+import { WhatsAppService } from '@/services/whatsapp/WhatsAppService';
 
-const zapiService = new ZApiService();
+const whatsappService = new WhatsAppService();
 
 // Chave de segurança simples para evitar chamadas maliciosas
 const CRON_SECRET = process.env.CRON_SECRET || 'renda_cafe_secret_123';
@@ -51,7 +51,7 @@ export async function GET(request: Request) {
       const message = `Olá *${firstName}*! 🥳\n\nToda a equipe da *Renda Café* passa por aqui para te desejar um *Feliz Aniversário!* 🎂☕\n\nQue seu dia seja repleto de alegrias e momentos especiais. Como presente, você ganhou um café por nossa conta na sua próxima visita! 🎁\n\nTenha um dia maravilhoso! ✨`;
 
       try {
-        await zapiService.sendMessage(person.whatsapp, message);
+        await whatsappService.sendMessage(person.whatsapp, message);
         results.push({ name: person.name, status: 'success' });
       } catch (err: any) {
         results.push({ name: person.name, status: 'error', error: err.message });

@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { ZApiService } from '@/services/whatsapp/ZApiService';
+import { WhatsAppService } from '@/services/whatsapp/WhatsAppService';
 
-const zapiService = new ZApiService();
+const whatsappService = new WhatsAppService();
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { to, message } = body;
+    const { to, message, instance } = body;
 
     // 1. Validação de Inputs
     if (!to || typeof to !== 'string') {
@@ -23,9 +23,10 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Chama o Service (que já sanitiza o número internamente)
+    // 2. Chama o Service da Evolution API
     console.log(`[API /send] Recebida requisição para enviar mensagem a ${to}`);
-    await zapiService.sendMessage(to, message);
+    const service = instance ? new WhatsAppService(instance) : whatsappService;
+    await service.sendMessage(to, message);
 
     return NextResponse.json(
       { success: true, message: 'Mensagem enviada com sucesso.' },

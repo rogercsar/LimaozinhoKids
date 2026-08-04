@@ -70,12 +70,15 @@ export function Sidebar({ className }: { className?: string }) {
     };
 
     return (
-        <aside className={cn("flex flex-col bg-white border-r border-neutral-200 h-full", className)}>
-            <div className="p-6">
-                <h1 className="text-2xl font-bold tracking-tight text-neutral-900">Renda Café</h1>
+        <aside className={cn("w-64 flex flex-col bg-white border-r border-neutral-200 h-full md:fixed md:top-0 md:bottom-0 md:left-0 md:z-20", className)}>
+            <div className="p-6 border-b border-neutral-100">
+                <h1 className="text-xl font-black tracking-tight text-neutral-900 flex items-center gap-2">
+                    <span className="p-1.5 bg-neutral-900 text-white rounded-lg text-xs font-black">RC</span>
+                    Renda Café
+                </h1>
             </div>
 
-            <nav className="flex-1 px-4 space-y-1 overflow-y-auto">
+            <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto no-scrollbar">
                 {!isLoading && navItems.filter(item => isVisible(item.id)).map((item) => {
                     const Icon = item.icon;
                     const isActive = pathname === item.href;
@@ -84,13 +87,13 @@ export function Sidebar({ className }: { className?: string }) {
                             key={item.href}
                             href={item.href}
                             className={cn(
-                                "flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-md transition-colors",
+                                "flex items-center gap-3 px-3.5 py-2.5 text-xs font-bold rounded-xl transition-all",
                                 isActive
-                                    ? "bg-neutral-900 text-white"
+                                    ? "bg-neutral-900 text-white shadow-sm"
                                     : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
                             )}
                         >
-                            <Icon size={20} />
+                            <Icon size={18} />
                             {item.label}
                         </Link>
                     );
@@ -98,13 +101,13 @@ export function Sidebar({ className }: { className?: string }) {
                 {isLoading && <div className="p-4 text-xs text-neutral-400">Carregando menu...</div>}
             </nav>
 
-            <div className="p-4 border-t border-neutral-200">
+            <div className="p-4 border-t border-neutral-100">
                 <button
                     onClick={signOut}
-                    className="flex items-center gap-3 w-full px-4 py-3 text-sm font-medium text-red-600 rounded-md hover:bg-red-50 transition-colors"
+                    className="flex items-center gap-3 w-full px-3.5 py-2.5 text-xs font-bold text-red-600 rounded-xl hover:bg-red-50 transition-colors"
                 >
-                    <LogOut size={20} />
-                    Sair
+                    <LogOut size={18} />
+                    Sair da Conta
                 </button>
             </div>
         </aside>

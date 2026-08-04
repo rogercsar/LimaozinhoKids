@@ -1,36 +1,28 @@
 import { NextResponse } from 'next/server';
-import { ZApiService } from '@/services/whatsapp/ZApiService';
+import { WhatsAppService } from '@/services/whatsapp/WhatsAppService';
 
-const zapiService = new ZApiService();
+const whatsappService = new WhatsAppService();
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { messages } = body;
+    const { messages, instance } = body;
 
     // 1. Validação de Inputs
-    if (!messages || !Array.isArray(messages)) {
+    if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return NextResponse.json(
-        { error: 'O campo "messages" é obrigatório e deve ser um array de objetos.' },
+        { error: 'O campo "messages" é obrigatório e deve ser um array de objetos não vazio.' },
         { status: 400 }
       );
     }
 
-    if (messages.length === 0) {
-      return NextResponse.json(
-        { error: 'O array "messages" não pode estar vazio.' },
-        { status: 400 }
-      );
-    }
-
-    // Valida estrutura básica de cada item
     const hasInvalidItem = messages.some(
       (msg) => !msg.to || typeof msg.to !== 'string' || !msg.message || typeof msg.message !== 'string'
     );
 
     if (hasInvalidItem) {
       return NextResponse.json(
-        { error: 'Todos os objetos no array "messages" devem conter as propriedades "to" (string) e "message" (string).' },
+        { error: 'Todos os objetos no array "messages" devem conter as propriedades "to" e "message".' },
         { status: 400 }
       );
     }
@@ -38,13 +30,13 @@ export async function POST(request: Request) {
     // 2. Chama o Service para envio em lote
     console.log(`[API /send-bulk] Recebida requisição para envio em massa de ${messages.length} mensagens`);
     
-    await zapiService.sendBulkMessages(messages);
+    const service = instance ? new WhatsAppService(instance) : whatsappService;
+    await service.sendBulkMessages(messages);
 
     return NextResponse.json(
       { 
         success: true, 
-        message: 'Lote processado.', 
-        note: 'As mensagens foram encaminhadas para o Z-API.' 
+        message: 'Lote de mensagens encaminhado com sucesso para a Evolution API.' 
       },
       { status: 200 }
     );

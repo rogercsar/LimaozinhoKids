@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Briefcase, FileText, Calendar, Plus, Archive, ChevronRight, Search } from 'lucide-react';
+import { Briefcase, FileText, Calendar, Plus, Archive, ChevronRight, Search, X, Loader2, User } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Pagination } from '@/components/ui/Pagination';
-import { Loader2 } from 'lucide-react';
 
 type Tab = 'events' | 'quotes';
 
@@ -13,149 +12,221 @@ export default function MalinhaPage() {
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<Tab>('events');
     const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [list, setList] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
     const itemsPerPage = 10;
 
+    // Debounce search term
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchTerm);
+            setCurrentPage(1);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
+
     useEffect(() => {
         const fetchData = async () => {
             setLoading(true);
             try {
-                const from = (currentPage - 1) * itemsPerPage;
-                const to = from + itemsPerPage - 1;
+                const targetType = activeTab === 'events' ? 'event' : 'quote';
 
-                const { data, error, count } = await supabase
+                // 1. Fetch from Supabase
+                const { data: dbData } = await supabase
                     .from('events_quotes')
-                    .select('*', { count: 'exact' })
-                    .eq('type', activeTab === 'events' ? 'event' : 'quote')
-                    .order('created_at', { ascending: false })
-                    .range(from, to);
+                    .select('*')
+                    .eq('type', targetType)
+                    .order('created_at', { ascending: false });
 
-                if (error) throw error;
-                if (data) {
-                    setList(data);
-                    setTotalCount(count || 0);
+                // 2. Fetch from LocalStorage fallback
+                const localData = JSON.parse(localStorage.getItem('rendacafe_local_events') || '[]');
+                const filteredLocal = localData.filter((item: any) => item.type === targetType);
+
+                // Combine and deduplicate
+                const combinedMap = new Map<string, any>();
+                (dbData || []).forEach((item: any) => combinedMap.set(String(item.id), item));
+                filteredLocal.forEach((item: any) => {
+                    if (!combinedMap.has(String(item.id))) {
+                        combinedMap.set(String(item.id), item);
+                    }
+                });
+
+                let combinedList = Array.from(combinedMap.values());
+
+                // Apply Search filter
+                if (debouncedSearch.trim()) {
+                    const term = debouncedSearch.toLowerCase().trim();
+                    combinedList = combinedList.filter(item => 
+                        (item.title || '').toLowerCase().includes(term) ||
+                        (item.customer_name || item.client || '').toLowerCase().includes(term) ||
+                        (item.location || '').toLowerCase().includes(term)
+                    );
                 }
+
+                setTotalCount(combinedList.length);
+
+                // Apply pagination
+                const from = (currentPage - 1) * itemsPerPage;
+                const paginated = combinedList.slice(from, from + itemsPerPage);
+                setList(paginated);
+
             } catch (error) {
-                console.error('Error fetching events/quotes:', error);
+                console.error('Erro ao carregar eventos/orçamentos:', error);
             } finally {
                 setLoading(false);
             }
         };
+
         fetchData();
-    }, [activeTab, currentPage]);
-
-    const filteredList = list.filter((item: any) => 
-        item.title.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-
+    }, [activeTab, currentPage, debouncedSearch]);
 
     return (
         <div className="space-y-6">
+            {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-neutral-900">Malinha</h1>
-                    <p className="text-neutral-500">Gerencie seus eventos e orçamentos.</p>
+                    <h1 className="text-2xl font-bold text-neutral-900 flex items-center gap-2">
+                        <Briefcase className="text-neutral-900" size={26} /> Eventos & Orçamentos
+                    </h1>
+                    <p className="text-xs text-neutral-500 mt-0.5">Gerencie malinhas enviadas, eventos e orçamentos para clientes.</p>
                 </div>
                 <button
-                    onClick={() => router.push('/dashboard/malinha/new')}
-                    className="flex items-center justify-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-lg hover:bg-neutral-800 transition-colors"
+                    onClick={() => router.push(`/dashboard/malinha/new?type=${activeTab === 'events' ? 'event' : 'quote'}`)}
+                    className="flex items-center justify-center gap-2 bg-neutral-900 text-white px-5 py-2.5 rounded-xl font-bold text-xs hover:bg-black transition-all shadow-md"
                 >
-                    <Plus size={20} />
-                    <span>Novo {activeTab === 'events' ? 'Evento' : 'Orçamento'}</span>
+                    <Plus size={18} />
+                    <span>Novo {activeTab === 'events' ? 'Evento / Malinha' : 'Orçamento'}</span>
                 </button>
             </div>
 
             {/* Tabs & Filter */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-white p-2 rounded-xl border border-neutral-200">
-                <div className="flex p-1 bg-neutral-100 rounded-lg w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-white p-2 rounded-2xl border border-neutral-200 shadow-xs">
+                <div className="flex p-1 bg-neutral-100 rounded-xl w-full sm:w-auto">
                     <button
                         onClick={() => {
                             setActiveTab('events');
                             setCurrentPage(1);
                         }}
-                        className={`flex-1 sm:flex-none flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === 'events' ? 'bg-white shadow text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
-                            }`}
+                        className={`flex-1 sm:flex-none flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                            activeTab === 'events' ? 'bg-neutral-900 text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
+                        }`}
                     >
-                        <Calendar size={16} />
-                        Eventos
+                        <Calendar size={16} /> Eventos / Malinha
                     </button>
                     <button
                         onClick={() => {
                             setActiveTab('quotes');
                             setCurrentPage(1);
                         }}
-                        className={`flex-1 sm:flex-none flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === 'quotes' ? 'bg-white shadow text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
-                            }`}
+                        className={`flex-1 sm:flex-none flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                            activeTab === 'quotes' ? 'bg-neutral-900 text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
+                        }`}
                     >
-                        <FileText size={16} />
-                        Orçamentos
+                        <FileText size={16} /> Orçamentos
                     </button>
                 </div>
 
-                <div className="relative w-full sm:w-64">
+                <div className="relative w-full sm:w-72">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={16} />
                     <input
                         type="text"
-                        placeholder="Buscar..."
-                        className="w-full pl-10 pr-4 py-2 bg-transparent border-none focus:ring-0 text-sm"
+                        placeholder="Buscar por título ou cliente..."
+                        className="w-full pl-9 pr-8 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
-                    <Search className="absolute left-3 top-2.5 text-neutral-400" size={18} />
+                    {searchTerm && (
+                        <button
+                            onClick={() => setSearchTerm('')}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
+                        >
+                            <X size={14} />
+                        </button>
+                    )}
                 </div>
             </div>
 
-            {/* List */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {filteredList.length > 0 ? (
-                    filteredList.map((item: any) => (
-
-                        <div
-                            key={item.id}
-                            className="bg-white p-5 rounded-xl border border-neutral-200 hover:border-neutral-400 hover:shadow-sm transition-all cursor-pointer group"
-                            onClick={() => router.push(`/dashboard/malinha/${item.id}`)}
-                        >
-                            <div className="flex justify-between items-start mb-3">
-                                <div className={`p-2 rounded-lg ${activeTab === 'events' ? 'bg-purple-50 text-purple-600' : 'bg-blue-50 text-blue-600'}`}>
-                                    {activeTab === 'events' ? <Calendar size={20} /> : <FileText size={20} />}
-                                </div>
-                                <span className={`px-2 py-1 rounded text-xs font-bold ${item.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-neutral-100 text-neutral-500'}`}>
-                                    {item.status === 'active' ? 'ATIVO' : 'INATIVO'}
-                                </span>
-                            </div>
-
-                            <h3 className="font-bold text-neutral-900 mb-1 group-hover:text-blue-600 transition-colors">{item.title}</h3>
-                            <p className="text-sm text-neutral-500 mb-4">{new Date(item.created_at).toLocaleDateString()}</p>
-
-
-                            <div className="flex items-center justify-between pt-4 border-t border-neutral-100">
-                                <span className="text-xs font-medium text-neutral-500">
-                                    {activeTab === 'events' ? `${item.items} itens` : `R$ ${item.total?.toFixed(2)}`}
-                                </span>
-                                <ChevronRight size={16} className="text-neutral-300 group-hover:text-neutral-500" />
-                            </div>
-                        </div>
-                    ))
-                ) : (
-                    <div className="col-span-full py-12 text-center text-neutral-500 bg-white rounded-xl border border-neutral-200 border-dashed">
-                        <div className="inline-flex p-4 bg-neutral-50 rounded-full mb-3">
-                            <Archive size={24} className="text-neutral-400" />
-                        </div>
-                        <p>Nenhum {activeTab === 'events' ? 'evento' : 'orçamento'} encontrado.</p>
-                        <button className="text-sm font-medium text-neutral-900 mt-2 hover:underline">
-                            Criar novo
-                        </button>
-                    </div>
-                )}
-            </div>
-
+            {/* Event List */}
             {loading ? (
-                <div className="flex justify-center py-8">
-                    <Loader2 className="animate-spin text-neutral-400" size={32} />
+                <div className="flex flex-col items-center justify-center py-16 text-neutral-400 gap-2">
+                    <Loader2 className="animate-spin text-neutral-500" size={32} />
+                    <span className="text-xs font-medium">Carregando malinhas...</span>
+                </div>
+            ) : list.length > 0 ? (
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {list.map((item: any) => {
+                        const itemsList = Array.isArray(item.items) ? item.items : [];
+                        const itemsCount = itemsList.reduce((acc: number, i: any) => acc + (i.quantity || 1), 0);
+                        const totalValue = Number(item.total_amount || item.total || 0);
+
+                        return (
+                            <div
+                                key={item.id}
+                                className="bg-white p-5 rounded-2xl border border-neutral-200 hover:border-neutral-400 hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+                                onClick={() => router.push(`/dashboard/malinha/${item.id}`)}
+                            >
+                                <div>
+                                    <div className="flex justify-between items-start mb-3">
+                                        <div className={`p-2 rounded-xl ${activeTab === 'events' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                                            {activeTab === 'events' ? <Calendar size={18} /> : <FileText size={18} />}
+                                        </div>
+                                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${
+                                            item.status === 'active' || !item.status ? 'bg-green-100 text-green-700' : 'bg-neutral-100 text-neutral-500'
+                                        }`}>
+                                            {item.status === 'active' || !item.status ? 'ATIVO' : 'INATIVO'}
+                                        </span>
+                                    </div>
+
+                                    <h3 className="font-bold text-neutral-900 mb-1 group-hover:text-blue-600 transition-colors text-sm">
+                                        {item.title}
+                                    </h3>
+
+                                    {(item.customer_name || item.client) && (
+                                        <p className="text-xs font-semibold text-neutral-600 flex items-center gap-1.5 mb-2">
+                                            <User size={12} className="text-neutral-400" />
+                                            {item.customer_name || item.client}
+                                        </p>
+                                    )}
+
+                                    <p className="text-xs text-neutral-400 mb-4">
+                                        Data: {new Date(item.event_date || item.created_at).toLocaleDateString('pt-BR')}
+                                    </p>
+                                </div>
+
+                                <div className="flex items-center justify-between pt-3 border-t border-neutral-100 text-xs">
+                                    <span className="font-bold text-neutral-700">
+                                        {itemsCount > 0 ? `${itemsCount} peças` : '0 peças'}
+                                    </span>
+                                    <span className="font-black text-neutral-900">
+                                        {totalValue > 0 ? totalValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'R$ 0,00'}
+                                    </span>
+                                </div>
+                            </div>
+                        );
+                    })}
                 </div>
             ) : (
+                <div className="col-span-full py-16 text-center text-neutral-500 bg-white rounded-2xl border border-neutral-200 border-dashed space-y-3">
+                    <div className="inline-flex p-4 bg-neutral-50 rounded-full text-neutral-400">
+                        <Archive size={32} />
+                    </div>
+                    <div>
+                        <p className="font-bold text-neutral-900 text-sm">Nenhum {activeTab === 'events' ? 'evento' : 'orçamento'} encontrado.</p>
+                        <p className="text-xs text-neutral-400 mt-0.5">Crie novos eventos de malinhas enviadas para acompanhar seu estoque com clientes.</p>
+                    </div>
+                    <button 
+                        onClick={() => router.push(`/dashboard/malinha/new?type=${activeTab === 'events' ? 'event' : 'quote'}`)}
+                        className="px-4 py-2 bg-neutral-900 text-white rounded-xl text-xs font-bold hover:bg-black transition-colors inline-flex items-center gap-1.5 shadow-sm"
+                    >
+                        <Plus size={14} /> Criar novo {activeTab === 'events' ? 'Evento' : 'Orçamento'}
+                    </button>
+                </div>
+            )}
+
+            {totalCount > itemsPerPage && (
                 <div className="mt-6">
                     <Pagination 
                         currentPage={currentPage}

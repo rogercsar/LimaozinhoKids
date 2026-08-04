@@ -7,7 +7,7 @@ import { useState, useEffect } from 'react';
 
 export default function FloatingWhatsApp({ isVisible = true }: { isVisible?: boolean }) {
     const { cart, cartTotal } = useCart();
-    const [phoneNumber, setPhoneNumber] = useState('5565999086582');
+    const [phoneNumber, setPhoneNumber] = useState('');
 
     useEffect(() => {
         const fetchConfig = async () => {

@@ -5,10 +5,10 @@ export class WhatsAppService implements MessageProvider {
   private apiKey: string;
   private instanceName: string;
 
-  constructor() {
-    this.apiUrl = (process.env.EVOLUTION_API_URL || 'http://localhost:8080').replace(/\/$/, '');
-    this.apiKey = process.env.EVOLUTION_API_KEY || '';
-    this.instanceName = process.env.EVOLUTION_INSTANCE || 'rendacafe';
+  constructor(instanceName?: string) {
+    this.apiUrl = (process.env.EVOLUTION_API_URL || 'https://apiwhats.kodeisistemas.com.br').replace(/\/$/, '');
+    this.apiKey = process.env.EVOLUTION_API_KEY || 'PYMFhnH0raWYgGuvcBP80FSU8vbtBGh8KaJNG5JAGlVbZ92';
+    this.instanceName = instanceName || process.env.EVOLUTION_INSTANCE || 'rendacafe_1';
   }
 
   public async sendMessage(to: string, message: string, retries = 2): Promise<void> {

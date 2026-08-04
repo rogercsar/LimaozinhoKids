@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Truck, Plus, Phone, Mail, MessageCircle, Building2, Trash2, Edit, Eye } from 'lucide-react';
+import { Truck, Plus, Phone, Mail, MessageCircle, Building2, Trash2, Edit, Eye, Search, X, Loader2 } from 'lucide-react';
 import { WhatsAppActionMenu } from '@/components/whatsapp/WhatsAppActionMenu';
 
 import { supabase } from '@/lib/supabase';
@@ -12,11 +12,22 @@ export default function SuppliersPage() {
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const itemsPerPage = 10;
+
+    // Debounce search term
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchTerm);
+            setCurrentPage(1);
+        }, 400);
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
 
     useEffect(() => {
         fetchSuppliers();
-    }, [currentPage]);
+    }, [currentPage, debouncedSearch]);
 
     const fetchSuppliers = async () => {
         setLoading(true);
@@ -24,9 +35,16 @@ export default function SuppliersPage() {
             const from = (currentPage - 1) * itemsPerPage;
             const to = from + itemsPerPage - 1;
 
-            const { data, error, count } = await supabase
+            let query = supabase
                 .from('suppliers')
-                .select('*', { count: 'exact' })
+                .select('*', { count: 'exact' });
+
+            if (debouncedSearch.trim()) {
+                const term = debouncedSearch.trim();
+                query = query.or(`name.ilike.%${term}%,cnpj.ilike.%${term}%,email.ilike.%${term}%,phone.ilike.%${term}%,contact_name.ilike.%${term}%`);
+            }
+
+            const { data, error, count } = await query
                 .order('name')
                 .range(from, to);
 
@@ -34,9 +52,14 @@ export default function SuppliersPage() {
             if (data) {
                 setSuppliers(data);
                 setTotalCount(count || 0);
+            } else {
+                setSuppliers([]);
+                setTotalCount(0);
             }
         } catch (error) {
             console.error('Error fetching suppliers:', error);
+            setSuppliers([]);
+            setTotalCount(0);
         } finally {
             setLoading(false);
         }
@@ -54,22 +77,43 @@ export default function SuppliersPage() {
         }
     };
 
-
-
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-neutral-900">Fornecedores</h1>
                     <p className="text-neutral-500">Gestão de parceiros e compras.</p>
                 </div>
                 <Link
                     href="/dashboard/suppliers/new"
-                    className="flex items-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md hover:bg-neutral-800"
+                    className="flex items-center justify-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md hover:bg-neutral-800 transition-colors"
                 >
                     <Plus size={20} />
                     Novo Fornecedor
                 </Link>
+            </div>
+
+            {/* Search Input Bar */}
+            <div className="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
+                <div className="relative">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
+                    <input
+                        type="text"
+                        placeholder="Buscar por nome, CNPJ, e-mail, telefone ou contato..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="w-full pl-10 pr-10 py-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:bg-white transition-all"
+                    />
+                    {searchTerm && (
+                        <button
+                            onClick={() => setSearchTerm('')}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 p-1 rounded-full hover:bg-neutral-200 transition-colors"
+                            title="Limpar busca"
+                        >
+                            <X size={16} />
+                        </button>
+                    )}
+                </div>
             </div>
 
             <div className="bg-white rounded-md border border-neutral-200">

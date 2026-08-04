@@ -423,8 +423,10 @@ export default function ProductDetailsPage({ params, searchParams }: { params: P
                                         import('@/lib/zapi').then(m => m.sendZApiMessage(text.replace(/%0A/g, '\n')));
                                         
                                         // Open WhatsApp for customer
-                                        const finalRecipient = theme?.zapi_recipient || '5565999086582';
-                                        window.open(`https://wa.me/${finalRecipient.replace(/\D/g, '')}?text=${text}`, '_blank');
+                                        const finalRecipient = theme?.zapi_recipient || '';
+                                        if (finalRecipient) {
+                                            window.open(`https://wa.me/${finalRecipient.replace(/\D/g, '')}?text=${text}`, '_blank');
+                                        }
                                     }}
                                     className="w-full bg-[#25D366] text-white font-black py-5 rounded-2xl flex items-center justify-center gap-3 transition-all hover:scale-[1.02] active:scale-95 shadow-xl shadow-green-200"
                                 >

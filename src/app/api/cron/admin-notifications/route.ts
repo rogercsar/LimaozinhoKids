@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
-import { ZApiService } from '@/services/whatsapp/ZApiService';
+import { WhatsAppService } from '@/services/whatsapp/WhatsAppService';
 
-const zapiService = new ZApiService();
+const whatsappService = new WhatsAppService();
 const CRON_SECRET = process.env.CRON_SECRET || 'renda_cafe_secret_123';
 
 export async function GET(request: Request) {
@@ -101,7 +101,7 @@ export async function GET(request: Request) {
         message += `\n_Tenha um ótimo dia de vendas!_ 🚀`;
 
         // 6. Enviar para o Admin
-        await zapiService.sendMessage(adminPhone, message);
+        await whatsappService.sendMessage(adminPhone, message);
 
         return NextResponse.json({
             success: true,

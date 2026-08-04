@@ -34,7 +34,7 @@ export default function BroadcastsPage() {
             if (error) throw error;
             
             // Tratamento do count retornado no JOIN
-            const formatted = data?.map(b => ({
+            const formatted = data?.map((b: any) => ({
                 ...b,
                 recipientsCount: b.broadcast_recipients?.[0]?.count || 0
             })) || [];
