@@ -188,7 +188,8 @@ function ChatContent() {
     const compileProductMessage = (selectedProds: any[], fields: typeof productFields) => {
         if (selectedProds.length === 0) return '';
 
-        const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+        const rawDomain = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://rendacafe.com.br');
+        const baseUrl = rawDomain.endsWith('/') ? rawDomain.slice(0, -1) : rawDomain;
         const lines: string[] = [];
 
         if (selectedProds.length === 1) {
@@ -203,7 +204,7 @@ function ChatContent() {
             if (fields.category && p.category) lines.push(`🏷️ *Categoria:* ${p.category}`);
             if (fields.barcode && (p.barcode || p.reference_code)) lines.push(`🔢 *Ref/Cód:* ${p.barcode || p.reference_code}`);
             if (fields.link) {
-                lines.push(`\n🔗 *Confira no catálogo:* ${baseUrl}/catalogo`);
+                lines.push(`\n🔗 *Confira no catálogo:* ${baseUrl}/catalogo/${p.id}`);
             }
             lines.push(`\n✨ *Gostaria de garantir este produto? Responda a esta mensagem para separarmos para você!*`);
         } else {

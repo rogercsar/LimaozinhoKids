@@ -1,106 +1,116 @@
 'use client';
 import { useEffect, useState } from 'react';
-
 import { supabase } from '@/lib/supabase';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
-export function OverviewChart() {
-    const [data, setData] = useState([
-        { name: 'Seg', total: 0 },
-        { name: 'Ter', total: 0 },
-        { name: 'Qua', total: 0 },
-        { name: 'Qui', total: 0 },
-        { name: 'Sex', total: 0 },
-        { name: 'Sab', total: 0 },
-        { name: 'Dom', total: 0 },
-    ]);
+interface OverviewChartProps {
+    selectedYear: number;
+    selectedMonth: string; // '1' - '12' or 'all'
+}
+
+const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+export function OverviewChart({ selectedYear, selectedMonth }: OverviewChartProps) {
+    const [chartData, setChartData] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const fetchWeeklySales = async () => {
+        const fetchChartSales = async () => {
+            setLoading(true);
             try {
-                // Get date from 7 days ago
-                const sevenDaysAgo = new Date();
-                sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-                sevenDaysAgo.setHours(0, 0, 0, 0);
+                let startDate: string;
+                let endDate: string;
+
+                if (selectedMonth === 'all') {
+                    startDate = new Date(Date.UTC(selectedYear, 0, 1, 0, 0, 0)).toISOString();
+                    endDate = new Date(Date.UTC(selectedYear, 11, 31, 23, 59, 59)).toISOString();
+                } else {
+                    const mIdx = parseInt(selectedMonth, 10) - 1;
+                    startDate = new Date(Date.UTC(selectedYear, mIdx, 1, 0, 0, 0)).toISOString();
+                    const lastDay = new Date(selectedYear, mIdx + 1, 0).getDate();
+                    endDate = new Date(Date.UTC(selectedYear, mIdx, lastDay, 23, 59, 59)).toISOString();
+                }
 
                 const { data: salesData, error } = await supabase
                     .from('sales')
                     .select('total_amount, created_at')
-                    .gte('created_at', sevenDaysAgo.toISOString());
+                    .gte('created_at', startDate)
+                    .lte('created_at', endDate);
 
                 if (error) throw error;
 
-                const dayMap: { [key: string]: number } = {
-                    'seg': 0, 'ter': 1, 'qua': 2, 'qui': 3, 'sex': 4, 'sab': 5, 'dom': 6
-                };
-                
-                const daysOfWeek = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'];
-                const ptDaysOfWeek = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'];
+                if (selectedMonth === 'all') {
+                    // Agrupar por Mês (Jan - Dez)
+                    const monthlyTotals = Array.from({ length: 12 }, (_, i) => ({
+                        name: MONTH_NAMES[i],
+                        total: 0
+                    }));
 
-                // Initialize empty week starting from 7 days ago until today
-                const weeklyData: any[] = [];
-                for (let i = 6; i >= 0; i--) {
-
-                    const date = new Date();
-                    date.setDate(date.getDate() - i);
-                    weeklyData.push({
-                        name: ptDaysOfWeek[date.getDay()],
-                        total: 0,
-                        dateStr: date.toISOString().split('T')[0]
+                    salesData?.forEach((sale: any) => {
+                        const d = new Date(sale.created_at);
+                        const month = d.getUTCMonth();
+                        if (month >= 0 && month < 12) {
+                            monthlyTotals[month].total += sale.total_amount || 0;
+                        }
                     });
+
+                    setChartData(monthlyTotals);
+                } else {
+                    // Agrupar por Dia do Mês Selecionado
+                    const mIdx = parseInt(selectedMonth, 10) - 1;
+                    const daysInMonth = new Date(selectedYear, mIdx + 1, 0).getDate();
+                    const dailyTotals = Array.from({ length: daysInMonth }, (_, i) => ({
+                        name: `${i + 1}`,
+                        total: 0
+                    }));
+
+                    salesData?.forEach((sale: any) => {
+                        const d = new Date(sale.created_at);
+                        const day = d.getUTCDate();
+                        if (day >= 1 && day <= daysInMonth) {
+                            dailyTotals[day - 1].total += sale.total_amount || 0;
+                        }
+                    });
+
+                    setChartData(dailyTotals);
                 }
-
-                // Sum totals by date
-                salesData?.forEach((sale: any) => {
-                    const saleDateStr = new Date(sale.created_at).toISOString().split('T')[0];
-                    const dayEntry = weeklyData.find((d: any) => d.dateStr === saleDateStr);
-                    if (dayEntry) {
-
-                        dayEntry.total += sale.total_amount;
-                    }
-                });
-
-                setData(weeklyData);
             } catch (error) {
-                console.error('Error fetching weekly sales:', error);
+                console.error('Erro ao carregar dados do gráfico:', error);
             } finally {
                 setLoading(false);
             }
         };
 
-        fetchWeeklySales();
-    }, []);
+        fetchChartSales();
+    }, [selectedYear, selectedMonth]);
 
     return (
         <div className="h-[350px] w-full">
             <ResponsiveContainer width="100%" height={350}>
-                <BarChart data={data}>
+                <BarChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
                     <XAxis
                         dataKey="name"
                         stroke="#6B7280"
-                        fontSize={12}
+                        fontSize={11}
                         tickLine={false}
                         axisLine={false}
                     />
                     <YAxis
                         stroke="#6B7280"
-                        fontSize={12}
+                        fontSize={11}
                         tickLine={false}
                         axisLine={false}
                         tickFormatter={(value) => `R$${value}`}
                     />
                     <Tooltip
-                        cursor={{ fill: 'transparent' }}
-                        contentStyle={{ borderRadius: '8px', border: '1px solid #E5E7EB' }}
-                        formatter={(value: any) => [`R$ ${Number(value || 0).toFixed(2)}`, 'Vendas']}
+                        cursor={{ fill: 'rgba(0, 0, 0, 0.04)' }}
+                        contentStyle={{ borderRadius: '12px', border: '1px solid #E5E7EB', boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}
+                        formatter={(value: any) => [`R$ ${Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, 'Vendas']}
                     />
-
-                    <Bar dataKey="total" fill="#171717" radius={[4, 4, 0, 0]} barSize={40} />
+                    <Bar dataKey="total" fill="#171717" radius={[4, 4, 0, 0]} maxBarSize={45} />
                 </BarChart>
             </ResponsiveContainer>
         </div>
     );
 }
-
