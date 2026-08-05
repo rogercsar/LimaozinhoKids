@@ -107,11 +107,41 @@ export class WhatsAppService implements MessageProvider {
     }
   }
 
+  public async getProfilePictureUrl(number: string): Promise<string | null> {
+    try {
+      const formattedNumber = this.formatNumber(number);
+      const response = await fetch(`${this.apiUrl}/chat/fetchProfilePictureUrl/${this.instanceName}`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'apikey': this.apiKey 
+        },
+        body: JSON.stringify({
+          number: formattedNumber
+        })
+      });
+
+      if (!response.ok) return null;
+      const data = await response.json();
+      return data.profilePictureUrl || data.picture || data.url || null;
+    } catch (error) {
+      console.error('[WhatsAppService] Erro ao buscar foto de perfil:', error);
+      return null;
+    }
+  }
+
   public async getMessages(number: string): Promise<any[]> {
     try {
-      // Normaliza o número para a busca
-      const cleanNumber = number.replace(/\D/g, '');
-      const response = await fetch(`${this.apiUrl}/chat/findMessages/${this.instanceName}`, {
+      let targetJid = number.trim();
+
+      // Se for número puro de dígitos, formata para @s.whatsapp.net
+      if (!targetJid.includes('@')) {
+        const clean = targetJid.replace(/\D/g, '');
+        targetJid = `${clean}@s.whatsapp.net`;
+      }
+
+      // Payload 1: where.key.remoteJid (Padrão Evolution API v2)
+      let response = await fetch(`${this.apiUrl}/chat/findMessages/${this.instanceName}`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -119,15 +149,72 @@ export class WhatsAppService implements MessageProvider {
         },
         body: JSON.stringify({
           where: {
-            remoteJid: cleanNumber.includes('@') ? cleanNumber : `${cleanNumber}@s.whatsapp.net`
-          }
+            key: {
+              remoteJid: targetJid
+            }
+          },
+          count: 100,
+          page: 1
         })
       });
 
-      if (!response.ok) throw new Error('Erro ao buscar mensagens');
-      const data = await response.json();
-      // A Evolution v2 retorna as mensagens em data.messages ou data.response.messages
-      return data.messages || data.response?.messages || [];
+      let data = await response.json().catch(() => ({}));
+      let msgs = Array.isArray(data) ? data : (data.messages || data.response?.messages || data.records || []);
+
+      // Payload 2: fallback (where.remoteJid)
+      if (!Array.isArray(msgs) || msgs.length === 0) {
+        response = await fetch(`${this.apiUrl}/chat/findMessages/${this.instanceName}`, {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'apikey': this.apiKey 
+          },
+          body: JSON.stringify({
+            where: {
+              remoteJid: targetJid
+            },
+            count: 100,
+            page: 1
+          })
+        });
+        data = await response.json().catch(() => ({}));
+        msgs = Array.isArray(data) ? data : (data.messages || data.response?.messages || data.records || []);
+      }
+
+      // Payload 3: se for número brasileiro, testar variação de 9º dígito (55659... <-> 5565...)
+      if ((!Array.isArray(msgs) || msgs.length === 0) && targetJid.endsWith('@s.whatsapp.net')) {
+        const raw = targetJid.split('@')[0];
+        let altRaw = '';
+        if (raw.length === 13 && raw.startsWith('55') && raw[4] === '9') {
+          altRaw = raw.substring(0, 4) + raw.substring(5);
+        } else if (raw.length === 12 && raw.startsWith('55')) {
+          altRaw = raw.substring(0, 4) + '9' + raw.substring(4);
+        }
+
+        if (altRaw) {
+          const altJid = `${altRaw}@s.whatsapp.net`;
+          response = await fetch(`${this.apiUrl}/chat/findMessages/${this.instanceName}`, {
+            method: 'POST',
+            headers: { 
+              'Content-Type': 'application/json',
+              'apikey': this.apiKey 
+            },
+            body: JSON.stringify({
+              where: {
+                key: {
+                  remoteJid: altJid
+                }
+              },
+              count: 100,
+              page: 1
+            })
+          });
+          data = await response.json().catch(() => ({}));
+          msgs = Array.isArray(data) ? data : (data.messages || data.response?.messages || data.records || []);
+        }
+      }
+
+      return Array.isArray(msgs) ? msgs : [];
     } catch (error) {
       console.error('[WhatsAppService] Erro ao buscar mensagens:', error);
       return [];

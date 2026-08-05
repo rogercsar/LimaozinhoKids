@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { WhatsAppService } from '@/services/whatsapp/WhatsAppService';
 
+export const dynamic = 'force-dynamic';
+
 const whatsappService = new WhatsAppService();
 
 export async function GET(request: Request) {

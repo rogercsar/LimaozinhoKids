@@ -467,7 +467,11 @@ function ChatContent() {
         try {
             const res = await fetch('/api/whatsapp/chats');
             const data = await res.json();
-            setChats(Array.isArray(data) ? data : []);
+            const validChats = (Array.isArray(data) ? data : []).filter((c: any) => {
+                const jid = c.remoteJid || c.id || '';
+                return jid && !jid.includes('status@broadcast') && jid !== '0@s.whatsapp.net' && !jid.includes('newsletter');
+            });
+            setChats(validChats);
         } catch (error) {
             console.error('Erro ao buscar chats:', error);
         } finally {
@@ -532,6 +536,20 @@ function ChatContent() {
     useEffect(() => {
         if (selectedChat) {
             fetchMessages(selectedChat.remoteJid);
+
+            // Buscar foto de perfil dinamicamente se ainda não possuir
+            if (!getChatProfilePic(selectedChat)) {
+                const number = selectedChat.remoteJid.split('@')[0];
+                fetch(`/api/whatsapp/profile-picture?number=${number}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.profilePictureUrl) {
+                            setSelectedChat(prev => prev ? { ...prev, profilePicUrl: data.profilePictureUrl } : null);
+                        }
+                    })
+                    .catch(() => {});
+            }
+
             if (typeof window !== 'undefined' && window.innerWidth < 768) {
                 setShowContactList(false);
             }
@@ -549,19 +567,20 @@ function ChatContent() {
     const fetchMessages = async (remoteJid: string) => {
         setLoadingMessages(true);
         try {
-            const number = remoteJid.split('@')[0];
-            const res = await fetch(`/api/whatsapp/messages?number=${number}`);
+            const res = await fetch(`/api/whatsapp/messages?number=${encodeURIComponent(remoteJid)}`);
             const data = await res.json();
             
             const mappedMessages = (Array.isArray(data) ? data : []).map((m: any) => ({
-                id: m.key.id,
-                fromMe: m.key.fromMe,
+                id: m.key?.id || Math.random().toString(),
+                fromMe: m.key?.fromMe ?? false,
                 pushName: m.pushName,
                 messageTimestamp: m.messageTimestamp,
                 content: m.message?.conversation || 
                          m.message?.extendedTextMessage?.text || 
                          m.message?.imageMessage?.caption ||
-                         '[Mídia/Arquivo]'
+                         (m.message?.imageMessage ? '[Imagem]' : 
+                          m.message?.documentMessage ? '[Documento]' : 
+                          m.message?.audioMessage ? '[Áudio]' : '[Mensagem]')
             }));
             
             setMessages(mappedMessages);
