@@ -15,6 +15,11 @@ interface Chat {
     id: string;
     remoteJid: string;
     pushName?: string;
+    name?: string;
+    profilePicUrl?: string;
+    profilePictureUrl?: string;
+    picture?: string;
+    avatar?: string;
     unreadCount: number;
     message?: string;
     leadStatus?: 'new' | 'contacted' | 'qualified' | 'converted' | 'lost';
@@ -135,15 +140,58 @@ function ChatContent() {
         }
     }, [selectedChat]);
 
+    const getPhoneVariations = (phoneStr: string): string[] => {
+        const clean = (phoneStr || '').replace(/\D/g, '');
+        if (!clean) return [];
+
+        const variations = new Set<string>();
+        variations.add(clean);
+
+        let dddAndNumber = clean;
+        if (clean.length >= 12 && clean.startsWith('55')) {
+            dddAndNumber = clean.substring(2);
+        }
+        variations.add(dddAndNumber);
+
+        if (dddAndNumber.length >= 10) {
+            const ddd = dddAndNumber.substring(0, 2);
+            const rest = dddAndNumber.substring(2);
+
+            if (rest.length === 8) {
+                variations.add(rest);
+                variations.add(`9${rest}`);
+                variations.add(`${ddd}${rest}`);
+                variations.add(`${ddd}9${rest}`);
+                variations.add(`55${ddd}${rest}`);
+                variations.add(`55${ddd}9${rest}`);
+            } else if (rest.length === 9 && rest.startsWith('9')) {
+                const rest8 = rest.substring(1);
+                variations.add(rest);
+                variations.add(rest8);
+                variations.add(`${ddd}${rest}`);
+                variations.add(`${ddd}${rest8}`);
+                variations.add(`55${ddd}${rest}`);
+                variations.add(`55${ddd}${rest8}`);
+            }
+        } else if (clean.length >= 8) {
+            const last8 = clean.slice(-8);
+            variations.add(last8);
+        }
+
+        return Array.from(variations);
+    };
+
     const fetchCustomerDetails = async (remoteJid: string) => {
         try {
-            const phone = remoteJid.split('@')[0].replace(/\D/g, '');
-            const cleanShortPhone = phone.length > 10 && phone.startsWith('55') ? phone.substring(2) : phone;
+            const rawPhone = remoteJid.split('@')[0].replace(/\D/g, '');
+            const phoneVars = getPhoneVariations(rawPhone);
+
+            const orClauses = phoneVars.map(v => `phone.ilike.%${v}%,whatsapp.ilike.%${v}%`).join(',');
 
             const { data } = await supabase
                 .from('customers')
                 .select('*')
-                .or(`phone.ilike.%${cleanShortPhone}%,whatsapp.ilike.%${cleanShortPhone}%,phone.ilike.%${phone}%,whatsapp.ilike.%${phone}%`)
+                .or(orClauses)
                 .limit(1)
                 .maybeSingle();
 
@@ -333,16 +381,81 @@ function ChatContent() {
         }
     };
 
+    const [customerNameMap, setCustomerNameMap] = useState<Map<string, string>>(new Map());
+
+    const formatPhoneNumber = (rawPhone: string) => {
+        const clean = rawPhone.replace(/\D/g, '');
+        if (clean.length < 8) return rawPhone;
+        
+        if (clean.length >= 12 && clean.startsWith('55')) {
+            const ddd = clean.substring(2, 4);
+            const num = clean.substring(4);
+            if (num.length === 9) {
+                return `+55 (${ddd}) ${num.substring(0, 5)}-${num.substring(5)}`;
+            } else if (num.length === 8) {
+                return `+55 (${ddd}) ${num.substring(0, 4)}-${num.substring(4)}`;
+            }
+        } else if (clean.length === 10 || clean.length === 11) {
+            const ddd = clean.substring(0, 2);
+            const num = clean.substring(2);
+            if (num.length === 9) {
+                return `(${ddd}) ${num.substring(0, 5)}-${num.substring(5)}`;
+            } else if (num.length === 8) {
+                return `(${ddd}) ${num.substring(0, 4)}-${num.substring(4)}`;
+            }
+        }
+        return rawPhone;
+    };
+
+    const getChatDisplayName = (chat: Chat | null) => {
+        if (!chat) return '';
+        const rawPhone = chat.remoteJid.split('@')[0].replace(/\D/g, '');
+        const phoneVars = getPhoneVariations(rawPhone);
+
+        // 1. Procurar nome no banco de clientes cadastrados testando todas as variações do telefone
+        for (const v of phoneVars) {
+            const name = customerNameMap.get(v);
+            if (name) return name;
+        }
+
+        // 2. Procurar pushName do WhatsApp
+        const rawPush = chat.name || chat.pushName;
+        if (rawPush && rawPush.trim() && !/^\d+$/.test(rawPush.trim()) && !rawPush.includes('@s.whatsapp.net')) {
+            return rawPush.trim();
+        }
+
+        // 3. Formatar telefone bonitinho
+        return formatPhoneNumber(rawPhone);
+    };
+
+    const getChatProfilePic = (chat: Chat | null) => {
+        if (!chat) return null;
+        return chat.profilePicUrl || chat.profilePictureUrl || chat.picture || chat.avatar || (chat as any).profilePic || null;
+    };
+
     const fetchRegisteredCustomers = async () => {
         try {
-            const { data } = await supabase.from('customers').select('phone, whatsapp');
+            const { data } = await supabase.from('customers').select('name, phone, whatsapp');
             if (data) {
                 const phones = new Set<string>();
+                const map = new Map<string, string>();
+
                 data.forEach((c: any) => {
-                    if (c.phone) phones.add(c.phone.replace(/\D/g, ''));
-                    if (c.whatsapp) phones.add(c.whatsapp.replace(/\D/g, ''));
+                    const processPhone = (pStr: string) => {
+                        if (!pStr) return;
+                        const vars = getPhoneVariations(pStr);
+                        vars.forEach(v => {
+                            phones.add(v);
+                            if (c.name) map.set(v, c.name);
+                        });
+                    };
+
+                    processPhone(c.phone);
+                    processPhone(c.whatsapp);
                 });
+
                 setRegisteredCustomerPhones(phones);
+                setCustomerNameMap(map);
             }
         } catch (e) {
             console.error('Erro ao buscar clientes cadastrados:', e);
@@ -533,8 +646,10 @@ function ChatContent() {
 
     // Lógica de filtragem
     const filteredChats = allChats.filter(c => {
-        return (c.pushName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-               c.remoteJid.includes(searchTerm);
+        const displayName = getChatDisplayName(c);
+        const rawPhone = c.remoteJid.split('@')[0];
+        const search = searchTerm.toLowerCase().trim();
+        return displayName.toLowerCase().includes(search) || rawPhone.includes(search);
     });
 
     const isConnected = connectionStatus === 'open';
@@ -586,7 +701,7 @@ function ChatContent() {
                         <div className="relative flex items-center">
                             <Search size={18} className="absolute left-3 text-neutral-400" />
                             <input 
-                                placeholder="Pesquisar conversa..." 
+                                placeholder="Pesquisar por nome ou telefone..." 
                                 type="text" 
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -615,32 +730,42 @@ function ChatContent() {
                             </div>
                         ) : (
                             <div className="divide-y divide-neutral-100">
-                                {filteredChats.map((chat) => (
-                                    <button
-                                        key={chat.remoteJid}
-                                        onClick={() => setSelectedChat(chat)}
-                                        className={`w-full p-3 flex items-center gap-3 transition-all hover:bg-neutral-50 text-left relative ${selectedChat?.remoteJid === chat.remoteJid ? 'bg-neutral-100/70 border-l-4 border-l-[#25D366]' : ''}`}
-                                    >
-                                        <div className="w-10 h-10 bg-neutral-200 rounded-full flex items-center justify-center text-neutral-600 shrink-0 font-bold text-sm">
-                                            {chat.pushName ? chat.pushName[0].toUpperCase() : <User size={20} />}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex justify-between items-center mb-0.5 gap-2">
-                                                <span className="font-bold text-neutral-900 text-sm truncate">
-                                                    {chat.pushName || chat.remoteJid.split('@')[0]}
-                                                </span>
-                                                {chat.unreadCount > 0 && (
-                                                    <span className="bg-[#25D366] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0">
-                                                        {chat.unreadCount}
-                                                    </span>
+                                {filteredChats.map((chat) => {
+                                    const displayName = getChatDisplayName(chat);
+                                    const profilePic = getChatProfilePic(chat);
+                                    const rawPhone = chat.remoteJid.split('@')[0];
+
+                                    return (
+                                        <button
+                                            key={chat.remoteJid}
+                                            onClick={() => setSelectedChat(chat)}
+                                            className={`w-full p-3 flex items-center gap-3 transition-all hover:bg-neutral-50 text-left relative ${selectedChat?.remoteJid === chat.remoteJid ? 'bg-neutral-100/70 border-l-4 border-l-[#25D366]' : ''}`}
+                                        >
+                                            <div className="w-10 h-10 bg-neutral-200 rounded-full flex items-center justify-center text-neutral-700 font-bold shrink-0 overflow-hidden border border-neutral-100">
+                                                {profilePic ? (
+                                                    <img src={profilePic} alt={displayName} className="w-full h-full object-cover" />
+                                                ) : (
+                                                    displayName ? displayName[0].toUpperCase() : <User size={18} />
                                                 )}
                                             </div>
-                                            <p className="text-xs text-neutral-400 truncate mt-0.5">
-                                                {chat.remoteJid.split('@')[0]}
-                                            </p>
-                                        </div>
-                                    </button>
-                                ))}
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex justify-between items-center mb-0.5 gap-2">
+                                                    <span className="font-bold text-neutral-900 text-sm truncate">
+                                                        {displayName}
+                                                    </span>
+                                                    {chat.unreadCount > 0 && (
+                                                        <span className="bg-[#25D366] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0">
+                                                            {chat.unreadCount}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p className="text-xs text-neutral-400 truncate mt-0.5">
+                                                    {formatPhoneNumber(rawPhone)}
+                                                </p>
+                                            </div>
+                                        </button>
+                                    );
+                                })}
                             </div>
                         )}
                     </div>
@@ -669,43 +794,55 @@ function ChatContent() {
                             {/* Main Chat Conversation Container */}
                             <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
                                 {/* Chat Header */}
-                                <div className="px-4 py-3 border-b border-[var(--border-color)] flex items-center justify-between bg-[var(--bg-surface)] z-20 min-w-0">
-                                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                                        <button 
-                                            onClick={() => setShowContactList(true)}
-                                            className="md:hidden p-1.5 -ml-1 text-neutral-500 hover:bg-neutral-100 rounded-lg shrink-0"
-                                        >
-                                            <ArrowLeft size={22} />
-                                        </button>
-                                        <div className="w-10 h-10 bg-neutral-100 rounded-full flex items-center justify-center text-neutral-600 font-bold shrink-0">
-                                            {selectedChat.pushName ? selectedChat.pushName[0].toUpperCase() : <User size={22} />}
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                            <h3 className="font-bold text-neutral-900 text-sm leading-tight truncate">
-                                                {matchedCustomer?.name || selectedChat.pushName || selectedChat.remoteJid.split('@')[0]}
-                                            </h3>
-                                            <p className="text-xs text-neutral-400 truncate">{selectedChat.remoteJid.split('@')[0]}</p>
-                                        </div>
-                                    </div>
+                                {(() => {
+                                    const displayName = matchedCustomer?.name || getChatDisplayName(selectedChat);
+                                    const profilePic = getChatProfilePic(selectedChat);
+                                    const rawPhone = selectedChat.remoteJid.split('@')[0];
 
-                                    <div className="flex items-center gap-2 shrink-0">
-                                        <button 
-                                            onClick={() => fetchMessages(selectedChat.remoteJid)}
-                                            className="p-2 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors"
-                                            title="Atualizar mensagens"
-                                        >
-                                            <RotateCw size={18} className={loadingMessages ? 'animate-spin' : ''} />
-                                        </button>
-                                        <button 
-                                            onClick={() => setShowContactDetails(!showContactDetails)}
-                                            className={`p-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-bold ${showContactDetails ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-100'}`}
-                                            title="Ver Detalhes do Contato"
-                                        >
-                                            <UserCheck size={18} />
-                                            <span className="hidden sm:inline">Detalhes</span>
-                                        </button>
-                                    </div>
-                                </div>
+                                    return (
+                                        <div className="px-4 py-3 border-b border-[var(--border-color)] flex items-center justify-between bg-[var(--bg-surface)] z-20 min-w-0">
+                                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                                                <button 
+                                                    onClick={() => setShowContactList(true)}
+                                                    className="md:hidden p-1.5 -ml-1 text-neutral-500 hover:bg-neutral-100 rounded-lg shrink-0"
+                                                >
+                                                    <ArrowLeft size={22} />
+                                                </button>
+                                                <div className="w-10 h-10 bg-neutral-200 rounded-full flex items-center justify-center text-neutral-700 font-bold shrink-0 overflow-hidden border border-neutral-100">
+                                                    {profilePic ? (
+                                                        <img src={profilePic} alt={displayName} className="w-full h-full object-cover" />
+                                                    ) : (
+                                                        displayName ? displayName[0].toUpperCase() : <User size={20} />
+                                                    )}
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                    <h3 className="font-bold text-neutral-900 text-sm leading-tight truncate">
+                                                        {displayName}
+                                                    </h3>
+                                                    <p className="text-xs text-neutral-400 truncate">{formatPhoneNumber(rawPhone)}</p>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                <button 
+                                                    onClick={() => fetchMessages(selectedChat.remoteJid)}
+                                                    className="p-2 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors"
+                                                    title="Atualizar mensagens"
+                                                >
+                                                    <RotateCw size={18} className={loadingMessages ? 'animate-spin' : ''} />
+                                                </button>
+                                                <button 
+                                                    onClick={() => setShowContactDetails(!showContactDetails)}
+                                                    className={`p-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-bold ${showContactDetails ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-100'}`}
+                                                    title="Ver Detalhes do Contato"
+                                                >
+                                                    <UserCheck size={18} />
+                                                    <span className="hidden sm:inline">Detalhes</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    );
+                                })()}
 
                                 {/* Mensagens */}
                                 <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 no-scrollbar bg-neutral-50/50">
