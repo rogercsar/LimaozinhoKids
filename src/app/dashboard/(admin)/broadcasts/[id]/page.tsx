@@ -1,13 +1,18 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { ArrowLeft, Megaphone, Send, CheckCircle2, AlertCircle, Zap, Loader2, Pause, ExternalLink, RefreshCw, Smartphone } from 'lucide-react';
+import { ArrowLeft, Megaphone, Send, CheckCircle2, AlertCircle, Zap, Loader2, Pause, ExternalLink, RefreshCw, Smartphone, Search, X } from 'lucide-react';
 import Link from 'next/link';
 
 export default function BroadcastDetailsPage({ params }: { params: { id: string } }) {
+    const searchParams = useSearchParams();
+    const autoSend = searchParams.get('autoSend') === 'true';
+
     const [broadcast, setBroadcast] = useState<any>(null);
     const [recipients, setRecipients] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [recipientSearch, setRecipientSearch] = useState('');
 
     // Evolution API Batch Sending State
     const [selectedInstance, setSelectedInstance] = useState<'rendacafe_1' | 'rendacafe_2' | 'rendacafe_3'>('rendacafe_1');
@@ -15,6 +20,7 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
     const [sendingProgress, setSendingProgress] = useState<{ current: number; total: number; activeName: string }>({ current: 0, total: 0, activeName: '' });
     const [sendingRecipientId, setSendingRecipientId] = useState<string | null>(null);
     const stopRequestedRef = useRef(false);
+    const autoSendTriggeredRef = useRef(false);
 
     useEffect(() => {
         fetchData();
@@ -44,6 +50,17 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
             
             if (rError) throw rError;
             setRecipients(rData || []);
+
+            // Disparo automático caso venha pela URL ?autoSend=true
+            if (autoSend && !autoSendTriggeredRef.current) {
+                const pending = (rData || []).filter((r: any) => r.status === 'pending');
+                if (pending.length > 0) {
+                    autoSendTriggeredRef.current = true;
+                    setTimeout(() => {
+                        handleSendAllViaApiCustom(rData || [], bData);
+                    }, 500);
+                }
+            }
 
         } catch (error) {
             console.error('Erro ao carregar transmissão:', error);
@@ -114,15 +131,9 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
         }
     };
 
-    // Envio em Lote Automático via Evolution API
-    const handleSendAllViaApi = async () => {
-        const pending = recipients.filter(r => r.status === 'pending');
-        if (pending.length === 0) {
-            return alert('Todos os destinatários desta lista já receberam a transmissão!');
-        }
-
-        const confirmMsg = `Deseja iniciar o disparo automático para os ${pending.length} clientes pendentes via Evolution API?\n\n(Haverá uma pausa de 1.5s entre cada envio para segurança do WhatsApp).`;
-        if (!confirm(confirmMsg)) return;
+    const handleSendAllViaApiCustom = async (recList: any[], bData: any) => {
+        const pending = recList.filter(r => r.status === 'pending');
+        if (pending.length === 0) return;
 
         setIsSendingAll(true);
         stopRequestedRef.current = false;
@@ -145,17 +156,17 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
                     cleanPhone = `55${cleanPhone}`;
                 }
 
-                let fullMessage = broadcast.message;
-                if (broadcast.link) fullMessage += `\n\n${broadcast.link}`;
+                let fullMessage = bData.message;
+                if (bData.link) fullMessage += `\n\n${bData.link}`;
 
                 try {
-                    if (broadcast.image_url) {
+                    if (bData.image_url) {
                         await fetch('/api/whatsapp/send-image', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
                                 to: cleanPhone,
-                                image: broadcast.image_url,
+                                image: bData.image_url,
                                 caption: fullMessage,
                                 instance: selectedInstance
                             })
@@ -192,6 +203,37 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
 
         setIsSendingAll(false);
         setSendingProgress({ current: 0, total: 0, activeName: '' });
+    };
+
+    // Envio em Lote Automático via Evolution API
+    const handleSendAllViaApi = async () => {
+        const pending = recipients.filter(r => r.status === 'pending');
+        if (pending.length === 0) {
+            return alert('Todos os destinatários desta lista já receberam a transmissão!');
+        }
+
+        const confirmMsg = `Deseja iniciar o disparo automático para os ${pending.length} clientes pendentes via Evolution API?\n\n(Haverá uma pausa de 1.5s entre cada envio para segurança do WhatsApp).`;
+        if (!confirm(confirmMsg)) return;
+
+        handleSendAllViaApiCustom(recipients, broadcast);
+    };
+
+    // Reiniciar status para reenviar
+    const handleResetAllStatus = async () => {
+        if (!confirm('Deseja marcar todos os destinatários novamente como PENDENTES para reenviar a transmissão via API?')) return;
+        try {
+            const { error } = await supabase
+                .from('broadcast_recipients')
+                .update({ status: 'pending', sent_at: null })
+                .eq('broadcast_id', params.id);
+            
+            if (error) throw error;
+
+            setRecipients(prev => prev.map(r => ({ ...r, status: 'pending', sent_at: null })));
+            alert('Status dos destinatários reiniciado com sucesso! Agora você pode disparar novamente via API.');
+        } catch (err: any) {
+            alert('Erro ao reiniciar status: ' + err.message);
+        }
     };
 
     const handleStopSending = () => {
@@ -250,6 +292,17 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
     const sentCount = recipients.filter(r => r.status === 'sent').length;
     const pendingCount = recipients.filter(r => r.status === 'pending').length;
 
+    // Filter recipients by contact name or phone
+    const filteredRecipients = recipients.filter(r => {
+        if (!recipientSearch.trim()) return true;
+        const term = recipientSearch.toLowerCase().trim();
+        return (
+            r.customer?.name?.toLowerCase().includes(term) ||
+            r.customer?.phone?.includes(term) ||
+            r.customer?.whatsapp?.includes(term)
+        );
+    });
+
     return (
         <div className="space-y-6 max-w-5xl mx-auto pb-12">
             {/* Header */}
@@ -267,7 +320,7 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
                     </div>
                 </div>
 
-                {/* Seleção de Instância & Botão de Disparo Geral */}
+                {/* Seleção de Instância & Botão de Disparo Geral via API */}
                 <div className="flex flex-wrap items-center gap-2">
                     <div className="flex items-center gap-1.5 bg-white border border-neutral-200 p-1.5 rounded-xl">
                         <Smartphone size={14} className="text-neutral-500 ml-1" />
@@ -275,7 +328,7 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
                             value={selectedInstance}
                             onChange={(e) => setSelectedInstance(e.target.value as any)}
                             disabled={isSendingAll}
-                            className="bg-transparent text-xs font-bold text-neutral-800 outline-none pr-1"
+                            className="bg-transparent text-xs font-bold text-neutral-800 outline-none pr-1 cursor-pointer"
                         >
                             <option value="rendacafe_1">Dispositivo 1 (Principal)</option>
                             <option value="rendacafe_2">Dispositivo 2 (Atendimento)</option>
@@ -291,13 +344,25 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
                             <Pause size={16} /> Pausar Disparo ({sendingProgress.current}/{sendingProgress.total})
                         </button>
                     ) : (
-                        <button
-                            onClick={handleSendAllViaApi}
-                            disabled={pendingCount === 0}
-                            className="flex items-center gap-2 px-5 py-2.5 bg-[#25D366] text-white font-bold text-xs rounded-xl hover:bg-[#1ebd5b] transition-colors shadow-md disabled:opacity-50"
-                        >
-                            <Zap size={16} /> Disparar Automaticamente ({pendingCount})
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={handleSendAllViaApi}
+                                disabled={pendingCount === 0}
+                                className="flex items-center gap-2 px-5 py-2.5 bg-[#25D366] text-white font-bold text-xs rounded-xl hover:bg-[#1ebd5b] transition-colors shadow-md disabled:opacity-50"
+                                title="Enviar mensagem via Evolution API para todos os pendentes"
+                            >
+                                <Zap size={16} /> Disparar Automaticamente via API ({pendingCount})
+                            </button>
+                            {pendingCount === 0 && recipients.length > 0 && (
+                                <button
+                                    onClick={handleResetAllStatus}
+                                    className="p-2.5 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 rounded-xl transition-colors text-xs font-bold flex items-center gap-1 border border-neutral-200"
+                                    title="Marcar todos como pendentes para disparar novamente"
+                                >
+                                    <RefreshCw size={14} /> Reenviar API
+                                </button>
+                            )}
+                        </div>
                     )}
                 </div>
             </div>
@@ -308,7 +373,7 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
                     <div className="flex justify-between items-center text-xs font-bold text-green-900">
                         <span className="flex items-center gap-2">
                             <Loader2 size={16} className="animate-spin text-green-600" />
-                            Enviando para: <span className="underline">{sendingProgress.activeName}</span>
+                            Enviando via API para: <span className="underline">{sendingProgress.activeName}</span>
                         </span>
                         <span>{sendingProgress.current} de {sendingProgress.total}</span>
                     </div>
@@ -372,14 +437,36 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
                     </div>
                 </div>
 
-                {/* Lista de Destinatários */}
+                {/* Lista de Destinatários com Pesquisa de Contato */}
                 <div className="md:col-span-2">
                     <div className="bg-white rounded-2xl border border-neutral-200 shadow-sm overflow-hidden flex flex-col h-full min-h-[500px]">
-                        <div className="p-4 border-b border-neutral-100 bg-neutral-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-700">Destinatários ({recipients.length})</h2>
-                            <span className="text-[11px] text-neutral-500 font-medium">
-                                Disparo via Evolution API ou WhatsApp Web
-                            </span>
+                        <div className="p-4 border-b border-neutral-100 bg-neutral-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-700">Destinatários ({filteredRecipients.length}/{recipients.length})</h2>
+                                <span className="text-[11px] text-neutral-500 font-medium">
+                                    Disparo via Evolution API ou WhatsApp Web
+                                </span>
+                            </div>
+
+                            {/* Campo de Pesquisa de Destinatário */}
+                            <div className="relative w-full sm:w-64">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={14} />
+                                <input 
+                                    type="text"
+                                    placeholder="Pesquisar contato..."
+                                    value={recipientSearch}
+                                    onChange={(e) => setRecipientSearch(e.target.value)}
+                                    className="w-full pl-8 pr-7 py-1.5 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                />
+                                {recipientSearch && (
+                                    <button 
+                                        onClick={() => setRecipientSearch('')}
+                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
+                                    >
+                                        <X size={12} />
+                                    </button>
+                                )}
+                            </div>
                         </div>
                         
                         <div className="flex-1 overflow-y-auto">
@@ -392,54 +479,64 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
                                     </tr>
                                 </thead>
                                 <tbody className="bg-white divide-y divide-neutral-100">
-                                    {recipients.map(r => {
-                                        const isSendingThis = sendingRecipientId === r.id;
+                                    {filteredRecipients.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={3} className="px-6 py-8 text-center text-neutral-500 text-xs">
+                                                {recipientSearch ? `Nenhum contato encontrado para "${recipientSearch}".` : 'Nenhum destinatário.'}
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        filteredRecipients.map(r => {
+                                            const isSendingThis = sendingRecipientId === r.id;
 
-                                        return (
-                                            <tr key={r.id} className={r.status === 'sent' ? 'bg-green-50/30' : 'hover:bg-neutral-50 transition-colors'}>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <p className="text-sm font-bold text-neutral-900">{r.customer?.name}</p>
-                                                    <p className="text-xs text-neutral-400">{r.customer?.whatsapp || r.customer?.phone}</p>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-center">
-                                                    {r.status === 'sent' ? (
-                                                        <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-2.5 py-1 rounded-full text-xs font-bold">
-                                                            <CheckCircle2 size={12} /> Enviado
-                                                        </span>
-                                                    ) : (
-                                                        <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full text-xs font-bold">
-                                                            Pendente
-                                                        </span>
-                                                    )}
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-right">
-                                                    <div className="flex justify-end gap-1.5">
-                                                        <button
-                                                            onClick={() => handleSendSingleViaApi(r)}
-                                                            disabled={isSendingThis || isSendingAll}
-                                                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors shadow-xs
-                                                                ${r.status === 'sent' 
-                                                                    ? 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 border border-neutral-200' 
-                                                                    : 'bg-[#25D366] text-white hover:bg-[#1ebd5b] shadow-green-600/20'
-                                                                }`}
-                                                            title="Enviar via Evolution API"
-                                                        >
-                                                            {isSendingThis ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
-                                                            {r.status === 'sent' ? 'Reenviar API' : 'Enviar via API'}
-                                                        </button>
+                                            return (
+                                                <tr key={r.id} className={r.status === 'sent' ? 'bg-green-50/30' : 'hover:bg-neutral-50 transition-colors'}>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <p className="text-sm font-bold text-neutral-900">{r.customer?.name}</p>
+                                                        <p className="text-xs text-neutral-400">{r.customer?.whatsapp || r.customer?.phone}</p>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap text-center">
+                                                        {r.status === 'sent' ? (
+                                                            <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-2.5 py-1 rounded-full text-xs font-bold">
+                                                                <CheckCircle2 size={12} /> Enviado
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full text-xs font-bold">
+                                                                Pendente
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                                                        <div className="flex justify-end gap-1.5">
+                                                            {/* Enviar via API */}
+                                                            <button
+                                                                onClick={() => handleSendSingleViaApi(r)}
+                                                                disabled={isSendingThis || isSendingAll}
+                                                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors shadow-xs
+                                                                    ${r.status === 'sent' 
+                                                                        ? 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 border border-neutral-200' 
+                                                                        : 'bg-[#25D366] text-white hover:bg-[#1ebd5b] shadow-green-600/20'
+                                                                    }`}
+                                                                title="Enviar individual via Evolution API"
+                                                            >
+                                                                {isSendingThis ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
+                                                                {r.status === 'sent' ? 'Reenviar API' : 'Enviar via API'}
+                                                            </button>
 
-                                                        <button
-                                                            onClick={() => handleSendWhatsAppWeb(r)}
-                                                            className="p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors border border-neutral-200"
-                                                            title="Abrir no WhatsApp Web (Manual)"
-                                                        >
-                                                            <ExternalLink size={14} />
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
+                                                            {/* WhatsApp Web (Manual) */}
+                                                            <button
+                                                                onClick={() => handleSendWhatsAppWeb(r)}
+                                                                className="p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-xl transition-colors border border-neutral-200"
+                                                                title="Abrir no WhatsApp Web (Manual)"
+                                                            >
+                                                                <ExternalLink size={14} />
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })
+                                    )}
                                 </tbody>
                             </table>
                         </div>

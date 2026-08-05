@@ -189,6 +189,10 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
             const dataToSave = { 
                 ...formData,
                 phone: formData.whatsapp || formData.phone,
+                whatsapp: formData.whatsapp || null,
+                cpf_cnpj: formData.cpf_cnpj || null,
+                cep: formData.cep || null,
+                notes: formData.notes || null,
                 measurements: `Calcinha: ${sizes.calcinha || 'N/A'} | Sutiã: ${sizes.sutia || 'N/A'}`,
                 birth_date: formData.birth_date || null,
                 email: formData.email || null,

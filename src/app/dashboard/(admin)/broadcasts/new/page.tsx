@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import { Upload, Loader2, ArrowLeft, Image as ImageIcon, X, CheckSquare, Square } from 'lucide-react';
+import { Upload, Loader2, ArrowLeft, Image as ImageIcon, X, CheckSquare, Square, Search, Zap } from 'lucide-react';
 import Link from 'next/link';
 
 export default function NewBroadcastPage() {
@@ -15,6 +15,7 @@ export default function NewBroadcastPage() {
     const [customers, setCustomers] = useState<any[]>([]);
     const [selectedCustomers, setSelectedCustomers] = useState<string[]>([]);
     const [loadingCustomers, setLoadingCustomers] = useState(true);
+    const [contactSearch, setContactSearch] = useState('');
     
     const router = useRouter();
 
@@ -70,12 +71,25 @@ export default function NewBroadcastPage() {
     };
 
     const toggleAll = () => {
-        if (selectedCustomers.length === customers.length) {
-            setSelectedCustomers([]);
+        const visibleIds = filteredCustomers.map(c => c.id);
+        const allVisibleSelected = visibleIds.every(id => selectedCustomers.includes(id));
+
+        if (allVisibleSelected) {
+            setSelectedCustomers(prev => prev.filter(id => !visibleIds.includes(id)));
         } else {
-            setSelectedCustomers(customers.map(c => c.id));
+            setSelectedCustomers(prev => Array.from(new Set([...prev, ...visibleIds])));
         }
     };
+
+    const filteredCustomers = customers.filter(c => {
+        if (!contactSearch.trim()) return true;
+        const term = contactSearch.toLowerCase().trim();
+        return (
+            c.name?.toLowerCase().includes(term) ||
+            c.phone?.includes(term) ||
+            c.whatsapp?.includes(term)
+        );
+    });
 
     const handleCreateBroadcast = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -138,8 +152,8 @@ export default function NewBroadcastPage() {
 
             if (recipientsError) throw recipientsError;
 
-            alert('Lista de transmissão criada com sucesso! Redirecionando para disparo manual...');
-            router.push(`/dashboard/broadcasts/${broadcastData.id}`);
+            alert('Lista de transmissão criada com sucesso! Abrindo tela de disparo via API...');
+            router.push(`/dashboard/broadcasts/${broadcastData.id}?autoSend=true`);
 
         } catch (error: any) {
             console.error('Erro ao criar transmissão:', error);
@@ -157,7 +171,7 @@ export default function NewBroadcastPage() {
                 </Link>
                 <div>
                     <h1 className="text-2xl font-bold text-neutral-900">Nova Transmissão</h1>
-                    <p className="text-neutral-500">Configure a mensagem e selecione os clientes.</p>
+                    <p className="text-neutral-500">Configure a mensagem e selecione os clientes para o disparo via API ou WhatsApp Web.</p>
                 </div>
             </div>
 
@@ -223,21 +237,44 @@ export default function NewBroadcastPage() {
                     </div>
                 </div>
 
-                {/* Lado Direito: Destinatários */}
+                {/* Lado Direito: Destinatários com Pesquisa de Contato */}
                 <div className="bg-white rounded-xl border border-neutral-200 shadow-sm flex flex-col h-[600px]">
-                    <div className="p-6 border-b border-neutral-100 flex justify-between items-center">
-                        <div>
-                            <h2 className="text-lg font-bold text-neutral-900">Destinatários</h2>
-                            <p className="text-xs text-neutral-500">{selectedCustomers.length} de {customers.length} clientes selecionados</p>
+                    <div className="p-6 border-b border-neutral-100 space-y-3">
+                        <div className="flex justify-between items-center">
+                            <div>
+                                <h2 className="text-lg font-bold text-neutral-900">Destinatários</h2>
+                                <p className="text-xs text-neutral-500">{selectedCustomers.length} de {customers.length} clientes selecionados</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={toggleAll}
+                                className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-blue-50 px-2.5 py-1.5 rounded-lg"
+                            >
+                                {selectedCustomers.length === customers.length ? <CheckSquare size={16} /> : <Square size={16} />}
+                                {selectedCustomers.length === customers.length ? 'Desmarcar Todos' : 'Selecionar Visíveis'}
+                            </button>
                         </div>
-                        <button
-                            type="button"
-                            onClick={toggleAll}
-                            className="text-sm font-medium text-blue-600 hover:text-blue-800 flex items-center gap-1"
-                        >
-                            {selectedCustomers.length === customers.length ? <CheckSquare size={16} /> : <Square size={16} />}
-                            {selectedCustomers.length === customers.length ? 'Desmarcar Todos' : 'Selecionar Todos'}
-                        </button>
+
+                        {/* Campo de Pesquisa de Contatos */}
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={16} />
+                            <input 
+                                type="text"
+                                placeholder="Pesquisar contato por nome ou telefone..."
+                                value={contactSearch}
+                                onChange={(e) => setContactSearch(e.target.value)}
+                                className="w-full pl-9 pr-8 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-[#25D366]"
+                            />
+                            {contactSearch && (
+                                <button 
+                                    type="button"
+                                    onClick={() => setContactSearch('')}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
+                                >
+                                    <X size={14} />
+                                </button>
+                            )}
+                        </div>
                     </div>
                     
                     <div className="flex-1 overflow-y-auto p-2">
@@ -245,13 +282,13 @@ export default function NewBroadcastPage() {
                             <div className="flex justify-center items-center h-full text-neutral-400 text-sm gap-2">
                                 <Loader2 className="animate-spin" size={16} /> Carregando clientes...
                             </div>
-                        ) : customers.length === 0 ? (
-                            <div className="flex justify-center items-center h-full text-neutral-400 text-sm">
-                                Nenhum cliente com telefone cadastrado.
+                        ) : filteredCustomers.length === 0 ? (
+                            <div className="flex justify-center items-center h-full text-neutral-400 text-sm p-4 text-center">
+                                {contactSearch ? `Nenhum contato encontrado para "${contactSearch}".` : 'Nenhum cliente com telefone cadastrado.'}
                             </div>
                         ) : (
                             <ul className="divide-y divide-neutral-100">
-                                {customers.map(c => {
+                                {filteredCustomers.map(c => {
                                     const isSelected = selectedCustomers.includes(c.id);
                                     return (
                                         <li 
@@ -277,15 +314,16 @@ export default function NewBroadcastPage() {
                         <button
                             type="submit"
                             disabled={uploading || loadingCustomers || customers.length === 0}
-                            className="w-full flex justify-center items-center gap-2 bg-neutral-900 text-white py-3 px-4 rounded-md font-bold hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900 disabled:opacity-50 transition-colors"
+                            className="w-full flex justify-center items-center gap-2 bg-[#25D366] hover:bg-[#1ebd5b] text-white py-3 px-4 rounded-xl font-bold text-xs disabled:opacity-50 transition-colors shadow-md"
                         >
                             {uploading ? (
                                 <>
-                                    <Loader2 className="animate-spin" size={20} /> Processando...
+                                    <Loader2 className="animate-spin" size={18} /> Processando...
                                 </>
                             ) : (
                                 <>
-                                    Preparar Disparo Manual ({selectedCustomers.length})
+                                    <Zap size={18} />
+                                    Criar e Disparar via API ({selectedCustomers.length})
                                 </>
                             )}
                         </button>
