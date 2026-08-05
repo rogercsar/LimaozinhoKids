@@ -272,15 +272,19 @@ export default function CustomerDetailsPage() {
                                             </div>
                                         </a>
 
-                                        <a href={`https://wa.me/55${contactPhone?.replace(/\D/g, '') || ''}`} target="_blank" rel="noreferrer" className={`flex items-center gap-4 p-3 rounded-lg transition-colors group border ${contactPhone ? 'bg-green-50 hover:bg-green-100 border-green-100' : 'bg-neutral-50 opacity-50 cursor-not-allowed'}`} onClick={e => !contactPhone && e.preventDefault()}>
+                                        <Link 
+                                            href={`/dashboard/chat?number=${contactPhone?.replace(/\D/g, '') || ''}&name=${encodeURIComponent(customer.name || '')}`} 
+                                            className={`flex items-center gap-4 p-3 rounded-lg transition-colors group border ${contactPhone ? 'bg-green-50 hover:bg-green-100 border-green-100' : 'bg-neutral-50 opacity-50 cursor-not-allowed'}`} 
+                                            onClick={e => !contactPhone && e.preventDefault()}
+                                        >
                                             <div className={`p-2 rounded-md ${contactPhone ? 'bg-green-600 text-white' : 'bg-neutral-400 text-white'}`}>
                                                 <MessageCircle size={18} />
                                             </div>
                                             <div>
                                                 <p className={`text-xs font-bold uppercase ${contactPhone ? 'text-green-700' : 'text-neutral-500'}`}>WhatsApp</p>
-                                                <p className={`font-bold ${contactPhone ? 'text-green-900' : 'text-neutral-700'}`}>{contactPhone ? 'Enviar Mensagem' : 'Não informado'}</p>
+                                                <p className={`font-bold ${contactPhone ? 'text-green-900' : 'text-neutral-700'}`}>{contactPhone ? 'Abrir no Chat Interno' : 'Não informado'}</p>
                                             </div>
-                                        </a>
+                                        </Link>
                                     </>
                                 );
                             })()}
