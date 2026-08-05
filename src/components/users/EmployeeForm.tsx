@@ -31,28 +31,29 @@ export function EmployeeForm({ initialData, onSuccess, isEditing = false }: { in
         e.preventDefault();
         setLoading(true);
         try {
-            if (isEditing) {
-                const { success, error } = await updateEmployee(formData.id, {
-                    full_name: formData.full_name,
-                    cpf: formData.cpf,
-                    role: formData.role,
-                    admission_date: formData.admission_date,
-                    email: formData.email,
-                    phone: formData.phone,
-                    commission_percentage: parseFloat(formData.commission_percentage as any) || 0,
-                    must_change_password: formData.must_change_password
-                });
-                if (!success) throw new Error(error);
-            } else {
-                const { success, error } = await createEmployee(formData);
-                if (!success) throw new Error(error);
+            const { id, ...cleanData } = formData;
+            const res = await fetch('/api/employees', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    isEditing,
+                    id,
+                    ...cleanData,
+                    commission_percentage: parseFloat(formData.commission_percentage as any) || 0
+                })
+            });
+
+            const data = await res.json();
+
+            if (!res.ok || !data.success) {
+                throw new Error(data.error || 'Erro ao processar requisição.');
             }
             
             alert(`Funcionário ${isEditing ? 'atualizado' : 'cadastrado'} com sucesso!`);
             if (onSuccess) onSuccess();
         } catch (error: any) {
             console.error('Error saving employee:', error);
-            alert('Erro ao salvar funcionário: ' + error.message + '\n\nCertifique-se de que a SUPABASE_SERVICE_ROLE_KEY está configurada no seu .env.local');
+            alert('Erro ao salvar funcionário: ' + (error.message || 'Verifique as configurações do servidor.'));
         } finally {
             setLoading(false);
         }

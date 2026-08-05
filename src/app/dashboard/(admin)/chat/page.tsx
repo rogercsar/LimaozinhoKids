@@ -4,7 +4,8 @@ import {
     Search, Send, User, MessageSquare, RefreshCw, RotateCw, Loader2, Phone, 
     ArrowLeft, MoreVertical, Check, CheckCheck, QrCode, MessageSquarePlus, 
     CircleAlert, Paperclip, Image as ImageIcon, FileText, X, Plus,
-    UserCheck, UserPlus, Package, ShoppingBag, ExternalLink, CheckCircle2, MessageCircle, Info
+    UserCheck, UserPlus, Package, ShoppingBag, ExternalLink, CheckCircle2, MessageCircle, Info,
+    CheckSquare, Square, Edit3, SlidersHorizontal, Zap
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -69,7 +70,22 @@ function ChatContent() {
     const [products, setProducts] = useState<any[]>([]);
     const [loadingProducts, setLoadingProducts] = useState(false);
     const [productSearchTerm, setProductSearchTerm] = useState('');
-    const [sendingProduct, setSendingProduct] = useState<string | null>(null);
+
+    // Modal de Envio de Produtos Aprimorado (Etapas, Multi-seleção, Filtros de Conteúdo e Edição)
+    const [productModalStep, setProductModalStep] = useState<1 | 2>(1);
+    const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+    const [productFields, setProductFields] = useState({
+        name: true,
+        price: true,
+        size: true,
+        color: true,
+        category: false,
+        barcode: false,
+        images: true,
+        link: true
+    });
+    const [customMessage, setCustomMessage] = useState('');
+    const [isSendingProducts, setIsSendingProducts] = useState(false);
     
     const mediaInputRef = useRef<HTMLInputElement>(null);
     const documentInputRef = useRef<HTMLInputElement>(null);
@@ -169,56 +185,140 @@ function ChatContent() {
         }
     };
 
-    const handleSendProductToChat = async (product: any) => {
-        if (!selectedChat) return;
-        setSendingProduct(product.id);
+    const compileProductMessage = (selectedProds: any[], fields: typeof productFields) => {
+        if (selectedProds.length === 0) return '';
+
+        const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+        const lines: string[] = [];
+
+        if (selectedProds.length === 1) {
+            const p = selectedProds[0];
+            lines.push(`🛍️ *${p.name}*\n`);
+            if (fields.price && (p.sale_price || p.price)) {
+                const price = Number(p.sale_price || p.price).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                lines.push(`💰 *Preço:* ${price}`);
+            }
+            if (fields.size && p.size) lines.push(`📏 *Tamanho:* ${p.size}`);
+            if (fields.color && p.color) lines.push(`🎨 *Cor:* ${p.color}`);
+            if (fields.category && p.category) lines.push(`🏷️ *Categoria:* ${p.category}`);
+            if (fields.barcode && (p.barcode || p.reference_code)) lines.push(`🔢 *Ref/Cód:* ${p.barcode || p.reference_code}`);
+            if (fields.link) {
+                lines.push(`\n🔗 *Confira no catálogo:* ${baseUrl}/catalogo`);
+            }
+            lines.push(`\n✨ *Gostaria de garantir este produto? Responda a esta mensagem para separarmos para você!*`);
+        } else {
+            lines.push(`🛍️ *CONFIRA OS PRODUTOS SELECIONADOS:* ✨\n`);
+            selectedProds.forEach((p, idx) => {
+                lines.push(`${idx + 1}️⃣ *${p.name}*`);
+                if (fields.price && (p.sale_price || p.price)) {
+                    const price = Number(p.sale_price || p.price).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                    lines.push(`   💰 *Preço:* ${price}`);
+                }
+                if (fields.size && p.size) lines.push(`   📏 *Tamanho:* ${p.size}`);
+                if (fields.color && p.color) lines.push(`   🎨 *Cor:* ${p.color}`);
+                if (fields.category && p.category) lines.push(`   🏷️ *Categoria:* ${p.category}`);
+                if (fields.barcode && (p.barcode || p.reference_code)) lines.push(`   🔢 *Ref:* ${p.barcode || p.reference_code}`);
+                lines.push('');
+            });
+
+            if (fields.link) {
+                lines.push(`🔗 *Veja todos os itens no nosso catálogo online:* ${baseUrl}/catalogo\n`);
+            }
+            lines.push(`✨ *Qual desses você deseja reservar? Responda aqui para garantir!*`);
+        }
+
+        return lines.join('\n').trim();
+    };
+
+    const toggleProductSelection = (id: string) => {
+        setSelectedProductIds(prev => 
+            prev.includes(id) ? prev.filter(pId => pId !== id) : [...prev, id]
+        );
+    };
+
+    const toggleSelectAllVisibleProducts = (visibleProducts: any[]) => {
+        const visibleIds = visibleProducts.map(p => p.id);
+        const allVisibleSelected = visibleIds.every(id => selectedProductIds.includes(id));
+        if (allVisibleSelected) {
+            setSelectedProductIds(prev => prev.filter(id => !visibleIds.includes(id)));
+        } else {
+            setSelectedProductIds(prev => Array.from(new Set([...prev, ...visibleIds])));
+        }
+    };
+
+    const handleGoToStep2 = () => {
+        const selectedProds = products.filter(p => selectedProductIds.includes(p.id));
+        if (selectedProds.length === 0) return alert('Selecione pelo menos um produto para continuar.');
+        const generated = compileProductMessage(selectedProds, productFields);
+        setCustomMessage(generated);
+        setProductModalStep(2);
+    };
+
+    const handleSendProductsToChat = async () => {
+        if (!selectedChat || !customMessage.trim()) return;
+
+        setIsSendingProducts(true);
 
         const chatJid = selectedChat.remoteJid;
         const targetPhone = chatJid.split('@')[0];
+        const selectedProds = products.filter(p => selectedProductIds.includes(p.id));
 
-        const price = Number(product.sale_price || product.price || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-        const stock = product.stock_quantity ?? product.quantity ?? 0;
-        const sizeColor = [product.size, product.color].filter(Boolean).join(' / ');
-
-        let msgText = `🛍️ *PRODUTO EM DESTAQUE* ☕\n\n`;
-        msgText += `📌 *Item:* ${product.name}\n`;
-        msgText += `💲 *Preço:* ${price}\n`;
-        if (sizeColor) msgText += `📐 *Tamanho/Cor:* ${sizeColor}\n`;
-        msgText += `📦 *Estoque:* ${stock} un disponíveis\n\n`;
-        msgText += `Gostaria de garantir esta peça? Responda a esta mensagem para separarmos para você! ✨`;
-
+        // Optimistic UI update
         const tempMsg: Message = {
             id: Date.now().toString(),
             fromMe: true,
             messageTimestamp: Math.floor(Date.now() / 1000),
-            content: msgText
+            content: customMessage
         };
         setMessages(prev => [...prev, tempMsg]);
 
         try {
-            await fetch('/api/whatsapp/send', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ to: targetPhone, message: msgText })
-            });
+            const prodsWithImages = selectedProds.filter(p => p.image_url);
 
-            if (product.image_url) {
-                await fetch('/api/whatsapp/send-image', {
+            if (productFields.images && prodsWithImages.length > 0) {
+                // Send main text message first
+                await fetch('/api/whatsapp/send', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        to: targetPhone,
-                        image: product.image_url,
-                        caption: product.name
-                    })
-                }).catch(() => {});
+                    body: JSON.stringify({ to: targetPhone, message: customMessage })
+                });
+
+                // Send each product image natively with preview & caption via /api/whatsapp/send-image
+                for (const prod of prodsWithImages) {
+                    const price = Number(prod.sale_price || prod.price || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                    const captionText = `${prod.name} - ${price}`;
+                    await fetch('/api/whatsapp/send-image', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            to: targetPhone,
+                            image: prod.image_url,
+                            caption: captionText
+                        })
+                    }).catch(err => console.error('Erro enviando imagem do produto:', err));
+
+                    // 800ms delay between sending images
+                    await new Promise(r => setTimeout(r, 800));
+                }
+            } else {
+                // Send text only
+                await fetch('/api/whatsapp/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ to: targetPhone, message: customMessage })
+                });
             }
 
+            // Close modal & reset
             setShowProductModal(false);
+            setProductModalStep(1);
+            setSelectedProductIds([]);
+            setCustomMessage('');
         } catch (error) {
-            console.error('Erro ao enviar produto:', error);
+            console.error('Erro ao enviar produtos:', error);
+            alert('Falha ao enviar produtos via WhatsApp. Verifique a conexão API.');
         } finally {
-            setSendingProduct(null);
+            setIsSendingProducts(false);
         }
     };
 
@@ -798,106 +898,329 @@ function ChatContent() {
                 </div>
             </div>
 
-            {/* Modal de Seleção de Produto do Estoque */}
+            {/* Modal de Seleção e Envio de Produtos do Estoque */}
             {showProductModal && (
                 <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl p-6 max-w-2xl w-full space-y-4 shadow-2xl relative max-h-[85vh] flex flex-col">
+                    <div className="bg-white rounded-2xl p-6 max-w-3xl w-full space-y-4 shadow-2xl relative max-h-[90vh] flex flex-col">
                         <button 
                             onClick={() => setShowProductModal(false)}
-                            className="absolute top-4 right-4 text-neutral-400 hover:text-neutral-600 p-1 rounded-full hover:bg-neutral-100"
+                            className="absolute top-4 right-4 text-neutral-400 hover:text-neutral-600 p-1 rounded-full hover:bg-neutral-100 z-10"
                         >
                             <X size={20} />
                         </button>
 
-                        <div>
-                            <h3 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
-                                <Package size={22} className="text-amber-600" /> Selecionar Produto do Estoque
-                            </h3>
-                            <p className="text-xs text-neutral-500 mt-0.5">Escolha um item para enviar os detalhes diretamente no chat do cliente.</p>
-                        </div>
-
-                        {/* Search Bar */}
-                        <div className="relative">
-                            <Search size={18} className="absolute left-3 top-2.5 text-neutral-400" />
-                            <input 
-                                type="text" 
-                                placeholder="Pesquisar produto por nome, código ou categoria..."
-                                value={productSearchTerm}
-                                onChange={(e) => setProductSearchTerm(e.target.value)}
-                                className="w-full pl-9 pr-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
-                            />
-                        </div>
-
-                        {/* Products List */}
-                        <div className="flex-1 overflow-y-auto no-scrollbar space-y-2 min-h-[300px] p-1">
-                            {loadingProducts ? (
-                                <div className="flex flex-col items-center justify-center h-48 gap-2 text-neutral-400">
-                                    <Loader2 className="animate-spin text-neutral-500" size={32} />
-                                    <span className="text-xs font-medium">Carregando produtos do estoque...</span>
+                        {/* ETAPA 1: Seleção de Produtos e Escolha de Informações */}
+                        {productModalStep === 1 ? (
+                            <>
+                                <div className="border-b border-neutral-100 pb-3">
+                                    <div className="flex items-center justify-between">
+                                        <h3 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
+                                            <Package size={22} className="text-amber-600" /> Selecionar Produtos para Enviar
+                                        </h3>
+                                        <span className="text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">
+                                            Etapa 1 de 2
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-neutral-500 mt-0.5">Selecione um ou mais produtos do estoque e escolha quais informações enviar na mensagem.</p>
                                 </div>
-                            ) : (
-                                (() => {
-                                    const filtered = products.filter(p => 
-                                        (p.name || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
-                                        (p.category || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
-                                        (p.barcode || p.reference_code || '').toLowerCase().includes(productSearchTerm.toLowerCase())
-                                    );
 
-                                    if (filtered.length === 0) {
-                                        return (
-                                            <div className="text-center py-12 text-neutral-400 text-xs font-medium">
-                                                Nenhum produto encontrado no estoque.
-                                            </div>
-                                        );
-                                    }
+                                {/* Search Bar & Toggles Bar */}
+                                <div className="space-y-3">
+                                    <div className="relative">
+                                        <Search size={18} className="absolute left-3 top-2.5 text-neutral-400" />
+                                        <input 
+                                            type="text" 
+                                            placeholder="Pesquisar por nome, código de barras ou categoria..."
+                                            value={productSearchTerm}
+                                            onChange={(e) => setProductSearchTerm(e.target.value)}
+                                            className="w-full pl-9 pr-4 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                        />
+                                    </div>
 
-                                    return (
-                                        <div className="grid sm:grid-cols-2 gap-3">
-                                            {filtered.map((prod) => {
-                                                const isSending = sendingProduct === prod.id;
-                                                const stock = prod.stock_quantity ?? prod.quantity ?? 0;
-                                                const price = Number(prod.sale_price || prod.price || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                                    {/* Informações que seguem na mensagem */}
+                                    <div className="p-3 bg-neutral-50 rounded-xl border border-neutral-200/80 space-y-2">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-xs font-bold text-neutral-800 flex items-center gap-1.5">
+                                                <SlidersHorizontal size={14} className="text-neutral-600" /> Informações incluídas na mensagem:
+                                            </span>
+                                        </div>
+                                        <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-neutral-700">
+                                            <label className="flex items-center gap-1.5 cursor-pointer">
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={productFields.name}
+                                                    onChange={(e) => setProductFields({ ...productFields, name: e.target.checked })}
+                                                    className="rounded text-neutral-900 focus:ring-neutral-900"
+                                                />
+                                                <span>Nome</span>
+                                            </label>
+                                            <label className="flex items-center gap-1.5 cursor-pointer">
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={productFields.price}
+                                                    onChange={(e) => setProductFields({ ...productFields, price: e.target.checked })}
+                                                    className="rounded text-neutral-900 focus:ring-neutral-900"
+                                                />
+                                                <span>Preço (R$)</span>
+                                            </label>
+                                            <label className="flex items-center gap-1.5 cursor-pointer">
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={productFields.size}
+                                                    onChange={(e) => setProductFields({ ...productFields, size: e.target.checked })}
+                                                    className="rounded text-neutral-900 focus:ring-neutral-900"
+                                                />
+                                                <span>Tamanho</span>
+                                            </label>
+                                            <label className="flex items-center gap-1.5 cursor-pointer">
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={productFields.color}
+                                                    onChange={(e) => setProductFields({ ...productFields, color: e.target.checked })}
+                                                    className="rounded text-neutral-900 focus:ring-neutral-900"
+                                                />
+                                                <span>Cor</span>
+                                            </label>
+                                            <label className="flex items-center gap-1.5 cursor-pointer">
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={productFields.category}
+                                                    onChange={(e) => setProductFields({ ...productFields, category: e.target.checked })}
+                                                    className="rounded text-neutral-900 focus:ring-neutral-900"
+                                                />
+                                                <span>Categoria</span>
+                                            </label>
+                                            <label className="flex items-center gap-1.5 cursor-pointer">
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={productFields.barcode}
+                                                    onChange={(e) => setProductFields({ ...productFields, barcode: e.target.checked })}
+                                                    className="rounded text-neutral-900 focus:ring-neutral-900"
+                                                />
+                                                <span>Código/Ref</span>
+                                            </label>
+                                            <label className="flex items-center gap-1.5 cursor-pointer font-semibold text-green-800">
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={productFields.images}
+                                                    onChange={(e) => setProductFields({ ...productFields, images: e.target.checked })}
+                                                    className="rounded text-green-600 focus:ring-green-600"
+                                                />
+                                                <span>Fotos com pré-visualização direta</span>
+                                            </label>
+                                            <label className="flex items-center gap-1.5 cursor-pointer font-semibold text-blue-800">
+                                                <input 
+                                                    type="checkbox" 
+                                                    checked={productFields.link}
+                                                    onChange={(e) => setProductFields({ ...productFields, link: e.target.checked })}
+                                                    className="rounded text-blue-600 focus:ring-blue-600"
+                                                />
+                                                <span>Link do Catálogo</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
 
+                                {/* Products Grid */}
+                                <div className="flex-1 overflow-y-auto no-scrollbar min-h-[250px] max-h-[350px] p-1">
+                                    {loadingProducts ? (
+                                        <div className="flex flex-col items-center justify-center h-48 gap-2 text-neutral-400">
+                                            <Loader2 className="animate-spin text-neutral-500" size={32} />
+                                            <span className="text-xs font-medium">Carregando produtos do estoque...</span>
+                                        </div>
+                                    ) : (
+                                        (() => {
+                                            const filtered = products.filter(p => 
+                                                (p.name || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
+                                                (p.category || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
+                                                (p.barcode || p.reference_code || '').toLowerCase().includes(productSearchTerm.toLowerCase())
+                                            );
+
+                                            if (filtered.length === 0) {
                                                 return (
-                                                    <div key={prod.id} className="p-3 bg-white border border-neutral-200 rounded-xl hover:border-neutral-300 shadow-sm flex items-center gap-3">
-                                                        <div className="w-14 h-14 bg-neutral-100 rounded-lg overflow-hidden shrink-0 flex items-center justify-center border border-neutral-100">
-                                                            {prod.image_url ? (
-                                                                <img src={prod.image_url} alt={prod.name} className="w-full h-full object-cover" />
-                                                            ) : (
-                                                                <Package size={24} className="text-neutral-400" />
-                                                            )}
-                                                        </div>
-
-                                                        <div className="flex-1 min-w-0">
-                                                            <h4 className="font-bold text-neutral-900 text-xs truncate mb-0.5">{prod.name}</h4>
-                                                            <div className="flex items-center gap-2 text-[10px] text-neutral-500 mb-1">
-                                                                {prod.size && <span>Tam: {prod.size}</span>}
-                                                                {prod.color && <span>Cor: {prod.color}</span>}
-                                                            </div>
-                                                            <div className="flex items-center justify-between gap-1">
-                                                                <span className="font-extrabold text-neutral-900 text-xs">{price}</span>
-                                                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${stock > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                                                                    {stock} em estoque
-                                                                </span>
-                                                            </div>
-                                                        </div>
-
-                                                        <button
-                                                            onClick={() => handleSendProductToChat(prod)}
-                                                            disabled={isSending}
-                                                            className="px-3 py-2 bg-neutral-900 hover:bg-black text-white font-bold text-xs rounded-lg transition-colors flex items-center gap-1 shrink-0 disabled:opacity-50"
-                                                        >
-                                                            {isSending ? <Loader2 className="animate-spin" size={14} /> : <Send size={14} />}
-                                                            Enviar
-                                                        </button>
+                                                    <div className="text-center py-12 text-neutral-400 text-xs font-medium">
+                                                        Nenhum produto encontrado no estoque.
                                                     </div>
                                                 );
-                                            })}
+                                            }
+
+                                            return (
+                                                <div className="grid sm:grid-cols-2 gap-3">
+                                                    {filtered.map((prod) => {
+                                                        const isSelected = selectedProductIds.includes(prod.id);
+                                                        const stock = prod.stock_quantity ?? prod.quantity ?? 0;
+                                                        const price = Number(prod.sale_price || prod.price || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+                                                        return (
+                                                            <div 
+                                                                key={prod.id} 
+                                                                onClick={() => toggleProductSelection(prod.id)}
+                                                                className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3 relative ${
+                                                                    isSelected 
+                                                                        ? 'bg-amber-50/60 border-amber-400 shadow-sm ring-2 ring-amber-400/30' 
+                                                                        : 'bg-white border-neutral-200 hover:border-neutral-300'
+                                                                }`}
+                                                            >
+                                                                <div className="text-amber-600 shrink-0">
+                                                                    {isSelected ? <CheckSquare size={20} /> : <Square size={20} className="text-neutral-400" />}
+                                                                </div>
+
+                                                                <div className="w-12 h-12 bg-neutral-100 rounded-lg overflow-hidden shrink-0 flex items-center justify-center border border-neutral-100">
+                                                                    {prod.image_url ? (
+                                                                        <img src={prod.image_url} alt={prod.name} className="w-full h-full object-cover" />
+                                                                    ) : (
+                                                                        <Package size={20} className="text-neutral-400" />
+                                                                    )}
+                                                                </div>
+
+                                                                <div className="flex-1 min-w-0">
+                                                                    <h4 className="font-bold text-neutral-900 text-xs truncate mb-0.5">{prod.name}</h4>
+                                                                    <div className="flex items-center gap-2 text-[10px] text-neutral-500 mb-0.5">
+                                                                        {prod.size && <span>Tam: {prod.size}</span>}
+                                                                        {prod.color && <span>Cor: {prod.color}</span>}
+                                                                    </div>
+                                                                    <div className="flex items-center justify-between gap-1">
+                                                                        <span className="font-extrabold text-neutral-900 text-xs">{price}</span>
+                                                                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${stock > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                                                                            {stock} est.
+                                                                        </span>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            );
+                                        })()
+                                    )}
+                                </div>
+
+                                {/* Footer Step 1 */}
+                                <div className="pt-3 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2 text-xs">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const filtered = products.filter(p => 
+                                                    (p.name || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
+                                                    (p.category || '').toLowerCase().includes(productSearchTerm.toLowerCase()) ||
+                                                    (p.barcode || p.reference_code || '').toLowerCase().includes(productSearchTerm.toLowerCase())
+                                                );
+                                                toggleSelectAllVisibleProducts(filtered);
+                                            }}
+                                            className="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 px-3 py-1.5 rounded-lg"
+                                        >
+                                            {products.length > 0 && selectedProductIds.length === products.length ? 'Desmarcar Todos' : 'Selecionar Visíveis'}
+                                        </button>
+                                        <span className="font-bold text-neutral-700">
+                                            {selectedProductIds.length} produto(s) selecionado(s)
+                                        </span>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={handleGoToStep2}
+                                        disabled={selectedProductIds.length === 0}
+                                        className="w-full sm:w-auto px-5 py-2.5 bg-neutral-900 hover:bg-black text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-md"
+                                    >
+                                        <span>Avançar: Revisar Mensagem ({selectedProductIds.length})</span>
+                                        <ArrowLeft size={16} className="rotate-180" />
+                                    </button>
+                                </div>
+                            </>
+                        ) : (
+                            /* ETAPA 2: Pré-Visualização e Edição da Mensagem */
+                            <>
+                                <div className="border-b border-neutral-100 pb-3 flex items-center justify-between">
+                                    <div>
+                                        <button
+                                            onClick={() => setProductModalStep(1)}
+                                            className="text-xs font-bold text-neutral-500 hover:text-neutral-900 flex items-center gap-1 mb-1"
+                                        >
+                                            <ArrowLeft size={14} /> Voltar para Seleção
+                                        </button>
+                                        <h3 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
+                                            <Edit3 size={20} className="text-blue-600" /> Revisar e Editar Mensagem
+                                        </h3>
+                                    </div>
+                                    <span className="text-xs font-bold bg-blue-100 text-blue-800 px-2.5 py-1 rounded-full">
+                                        Etapa 2 de 2
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1 overflow-y-auto no-scrollbar">
+                                    {/* Editor de Texto */}
+                                    <div className="md:col-span-2 space-y-2 flex flex-col">
+                                        <label className="text-xs font-bold text-neutral-700 flex items-center justify-between">
+                                            <span>Mensagem (editável antes do envio):</span>
+                                            <span className="text-[10px] text-neutral-400 font-normal">{customMessage.length} caracteres</span>
+                                        </label>
+                                        <textarea
+                                            value={customMessage}
+                                            onChange={(e) => setCustomMessage(e.target.value)}
+                                            className="w-full flex-1 min-h-[220px] p-3 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366] font-mono leading-relaxed resize-none"
+                                            placeholder="Digite ou ajuste a mensagem..."
+                                        />
+                                    </div>
+
+                                    {/* Pré-visualização de Imagens Anexadas */}
+                                    <div className="space-y-3 bg-neutral-50 p-3.5 rounded-xl border border-neutral-200 flex flex-col">
+                                        <h4 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                                            <ImageIcon size={16} className="text-green-600" /> Fotos com Pré-Visualização
+                                        </h4>
+                                        <p className="text-[11px] text-neutral-500">
+                                            As fotos dos produtos serão enviadas diretamente no WhatsApp para que o cliente veja a pré-visualização na conversa sem precisar clicar em links.
+                                        </p>
+
+                                        <div className="flex-1 overflow-y-auto max-h-[160px] space-y-2 pt-1">
+                                            {(() => {
+                                                const selectedProds = products.filter(p => selectedProductIds.includes(p.id));
+                                                const prodsWithImages = selectedProds.filter(p => p.image_url);
+
+                                                if (!productFields.images || prodsWithImages.length === 0) {
+                                                    return (
+                                                        <div className="p-3 bg-white rounded-lg border border-dashed border-neutral-200 text-center text-[11px] text-neutral-400">
+                                                            Nenhuma foto anexada. O envio será apenas em formato de texto.
+                                                        </div>
+                                                    );
+                                                }
+
+                                                return prodsWithImages.map(p => (
+                                                    <div key={p.id} className="flex items-center gap-2 bg-white p-2 rounded-lg border border-neutral-200">
+                                                        <img src={p.image_url} alt={p.name} className="w-10 h-10 object-cover rounded-md border border-neutral-100" />
+                                                        <div className="min-w-0 flex-1">
+                                                            <p className="text-xs font-bold text-neutral-800 truncate">{p.name}</p>
+                                                            <p className="text-[10px] text-green-700 font-semibold">Pré-visualização ativa</p>
+                                                        </div>
+                                                    </div>
+                                                ));
+                                            })()}
                                         </div>
-                                    );
-                                })()
-                            )}
-                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Footer Step 2 */}
+                                <div className="pt-3 border-t border-neutral-100 flex justify-between items-center gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => setProductModalStep(1)}
+                                        className="px-4 py-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-bold text-xs rounded-xl transition-colors"
+                                    >
+                                        ← Alterar Seleção
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={handleSendProductsToChat}
+                                        disabled={isSendingProducts || !customMessage.trim()}
+                                        className="px-6 py-2.5 bg-[#25D366] hover:bg-[#1ebd5b] text-white font-bold text-xs rounded-xl transition-all flex items-center gap-2 shadow-md disabled:opacity-50"
+                                    >
+                                        {isSendingProducts ? <Loader2 className="animate-spin" size={16} /> : <Zap size={16} />}
+                                        <span>Enviar ({selectedProductIds.length}) no WhatsApp</span>
+                                    </button>
+                                </div>
+                            </>
+                        )}
                     </div>
                 </div>
             )}
