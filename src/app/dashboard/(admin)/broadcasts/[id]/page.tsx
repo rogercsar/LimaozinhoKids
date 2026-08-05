@@ -1,11 +1,13 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { ArrowLeft, Megaphone, Send, CheckCircle2, AlertCircle, Zap, Loader2, Pause, ExternalLink, RefreshCw, Smartphone, Search, X } from 'lucide-react';
 import Link from 'next/link';
 
-export default function BroadcastDetailsPage({ params }: { params: { id: string } }) {
+export default function BroadcastDetailsPage() {
+    const routeParams = useParams();
+    const broadcastId = typeof routeParams?.id === 'string' ? routeParams.id : Array.isArray(routeParams?.id) ? routeParams.id[0] : '';
     const searchParams = useSearchParams();
     const autoSend = searchParams.get('autoSend') === 'true';
 
@@ -23,17 +25,20 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
     const autoSendTriggeredRef = useRef(false);
 
     useEffect(() => {
-        fetchData();
-    }, [params.id]);
+        if (broadcastId) {
+            fetchData();
+        }
+    }, [broadcastId]);
 
     const fetchData = async () => {
+        if (!broadcastId) return;
         setLoading(true);
         try {
             // Fetch broadcast info
             const { data: bData, error: bError } = await supabase
                 .from('broadcasts')
                 .select('*')
-                .eq('id', params.id)
+                .eq('id', broadcastId)
                 .single();
             
             if (bError) throw bError;
@@ -46,7 +51,7 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
                     id, status, sent_at,
                     customer:customers(id, name, phone, whatsapp)
                 `)
-                .eq('broadcast_id', params.id);
+                .eq('broadcast_id', broadcastId);
             
             if (rError) throw rError;
             setRecipients(rData || []);
@@ -225,7 +230,7 @@ export default function BroadcastDetailsPage({ params }: { params: { id: string 
             const { error } = await supabase
                 .from('broadcast_recipients')
                 .update({ status: 'pending', sent_at: null })
-                .eq('broadcast_id', params.id);
+                .eq('broadcast_id', broadcastId);
             
             if (error) throw error;
 
