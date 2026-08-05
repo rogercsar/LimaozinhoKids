@@ -3,6 +3,8 @@ import { WhatsAppService } from '@/services/whatsapp/WhatsAppService';
 
 const whatsappService = new WhatsAppService();
 
+export const dynamic = 'force-dynamic';
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
