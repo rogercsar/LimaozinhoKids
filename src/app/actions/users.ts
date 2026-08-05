@@ -2,9 +2,13 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 
 export async function createEmployee(employeeData: any) {
-    const { email, password, full_name, ...profileData } = employeeData;
+    const { email, password, full_name, id: _ignoredId, ...profileData } = employeeData;
 
     try {
+        if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+            throw new Error('A chave SUPABASE_SERVICE_ROLE_KEY não está configurada no arquivo de ambiente (.env.local).');
+        }
+
         // 1. Create Auth User
         const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
             email,
@@ -14,6 +18,7 @@ export async function createEmployee(employeeData: any) {
         });
 
         if (authError) throw authError;
+        if (!authData?.user?.id) throw new Error('Falha ao criar usuário no sistema de autenticação.');
 
         // 2. Map Role and Role ID
         let dbRole = 'employee';
@@ -27,24 +32,30 @@ export async function createEmployee(employeeData: any) {
             roleId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22';
         }
 
-        // 3. Create Profile
+        // 3. Create Profile with explicit clean payload
+        const payload = {
+            id: authData.user.id,
+            email,
+            full_name,
+            cpf: profileData.cpf || null,
+            phone: profileData.phone || null,
+            admission_date: profileData.admission_date || null,
+            commission_percentage: parseFloat(profileData.commission_percentage) || 0,
+            must_change_password: profileData.must_change_password ?? true,
+            role: dbRole,
+            role_id: roleId
+        };
+
         const { error: profileError } = await supabaseAdmin
             .from('profiles')
-            .upsert([{
-                id: authData.user.id,
-                email,
-                full_name,
-                ...profileData,
-                role: dbRole,
-                role_id: roleId
-            }]);
+            .upsert([payload]);
 
         if (profileError) throw profileError;
 
         return { success: true };
     } catch (error: any) {
         console.error('Error creating employee:', error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message || 'Erro ao cadastrar funcionário.' };
     }
 }
 
@@ -52,6 +63,10 @@ export async function updateEmployee(id: string, employeeData: any) {
     const { password, ...profileData } = employeeData;
     
     try {
+        if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+            throw new Error('A chave SUPABASE_SERVICE_ROLE_KEY não está configurada no arquivo de ambiente (.env.local).');
+        }
+
         // 1. Map Role and Role ID
         let dbRole = 'employee';
         let roleId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a33';
@@ -64,13 +79,21 @@ export async function updateEmployee(id: string, employeeData: any) {
             roleId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22';
         }
 
+        const payload = {
+            full_name: profileData.full_name,
+            cpf: profileData.cpf || null,
+            email: profileData.email,
+            phone: profileData.phone || null,
+            admission_date: profileData.admission_date || null,
+            commission_percentage: parseFloat(profileData.commission_percentage) || 0,
+            must_change_password: profileData.must_change_password ?? true,
+            role: dbRole,
+            role_id: roleId
+        };
+
         const { error: profileError } = await supabaseAdmin
             .from('profiles')
-            .update({
-                ...profileData,
-                role: dbRole,
-                role_id: roleId
-            })
+            .update(payload)
             .eq('id', id);
 
         if (profileError) throw profileError;
@@ -87,16 +110,20 @@ export async function updateEmployee(id: string, employeeData: any) {
         return { success: true };
     } catch (error: any) {
         console.error('Error updating employee:', error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message || 'Erro ao atualizar funcionário.' };
     }
 }
 
 export async function deleteEmployee(id: string) {
     try {
-        // 1. Delete from Auth (usando admin privileges)
+        if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+            throw new Error('A chave SUPABASE_SERVICE_ROLE_KEY não está configurada no arquivo de ambiente (.env.local).');
+        }
+
+        // 1. Delete from Auth
         const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(id);
         if (authError) {
-            console.error('Erro ao deletar do Auth (pode ser que o usuário não exista no Auth):', authError.message);
+            console.error('Erro ao deletar do Auth:', authError.message);
         }
 
         // 2. Delete from Profiles
@@ -110,7 +137,6 @@ export async function deleteEmployee(id: string) {
         return { success: true };
     } catch (error: any) {
         console.error('Error deleting employee:', error);
-        return { success: false, error: error.message };
+        return { success: false, error: error.message || 'Erro ao excluir funcionário.' };
     }
 }
-
