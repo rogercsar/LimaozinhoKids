@@ -24,6 +24,7 @@ export default function DashboardPage() {
     const today = new Date();
     const [selectedYear, setSelectedYear] = useState<number>(today.getFullYear());
     const [selectedMonth, setSelectedMonth] = useState<string>((today.getMonth() + 1).toString()); // Mês atual padrão
+    const [selectedDay, setSelectedDay] = useState<string>('all'); // 'all' ou '1'-'31'
 
     const [metrics, setMetrics] = useState({
         totalSales: 0,
@@ -50,16 +51,22 @@ export default function DashboardPage() {
         return () => {
             supabase.removeChannel(salesSubscription);
         };
-    }, [selectedYear, selectedMonth]);
+    }, [selectedYear, selectedMonth, selectedDay]);
 
     const fetchMetrics = async () => {
         setLoading(true);
         try {
-            // 1. Data boundaries for selected month/year
+            // Data boundaries for selected day/month/year
             let startDate: string;
             let endDate: string;
 
-            if (selectedMonth === 'all') {
+            if (selectedDay !== 'all') {
+                const d = parseInt(selectedDay, 10);
+                const m = selectedMonth === 'all' ? (today.getMonth() + 1) : parseInt(selectedMonth, 10);
+                const mIdx = m - 1;
+                startDate = new Date(Date.UTC(selectedYear, mIdx, d, 0, 0, 0)).toISOString();
+                endDate = new Date(Date.UTC(selectedYear, mIdx, d, 23, 59, 59)).toISOString();
+            } else if (selectedMonth === 'all') {
                 startDate = new Date(Date.UTC(selectedYear, 0, 1, 0, 0, 0)).toISOString();
                 endDate = new Date(Date.UTC(selectedYear, 11, 31, 23, 59, 59)).toISOString();
             } else {
@@ -69,7 +76,7 @@ export default function DashboardPage() {
                 endDate = new Date(Date.UTC(selectedYear, mIdx, lastDay, 23, 59, 59)).toISOString();
             }
 
-            // 2. Fetch Sales in date range
+            // Fetch Sales in date range
             const { data: salesData } = await supabase
                 .from('sales')
                 .select('total_amount, created_at, customers(name)')
@@ -84,13 +91,13 @@ export default function DashboardPage() {
                 ? [...salesData].sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 5)
                 : [];
 
-            // 3. Low Stock
+            // Low Stock
             const { count: lowStock } = await supabase
                 .from('products')
                 .select('*', { count: 'exact', head: true })
                 .lte('stock_quantity', 0);
 
-            // 4. Customers Count
+            // Customers Count
             const { count: customersCount } = await supabase
                 .from('customers')
                 .select('*', { count: 'exact', head: true });
@@ -111,9 +118,24 @@ export default function DashboardPage() {
     };
 
     // Atalhos Rápidos de Filtro
+    const handleSetToday = () => {
+        setSelectedYear(today.getFullYear());
+        setSelectedMonth((today.getMonth() + 1).toString());
+        setSelectedDay(today.getDate().toString());
+    };
+
+    const handleSetYesterday = () => {
+        const yest = new Date();
+        yest.setDate(yest.getDate() - 1);
+        setSelectedYear(yest.getFullYear());
+        setSelectedMonth((yest.getMonth() + 1).toString());
+        setSelectedDay(yest.getDate().toString());
+    };
+
     const handleSetCurrentMonth = () => {
         setSelectedYear(today.getFullYear());
         setSelectedMonth((today.getMonth() + 1).toString());
+        setSelectedDay('all');
     };
 
     const handleSetPreviousMonth = () => {
@@ -125,38 +147,67 @@ export default function DashboardPage() {
         }
         setSelectedYear(y);
         setSelectedMonth(m.toString());
+        setSelectedDay('all');
     };
 
     const handleSetEntireYear = () => {
         setSelectedYear(today.getFullYear());
         setSelectedMonth('all');
+        setSelectedDay('all');
     };
 
-    const selectedMonthLabel = selectedMonth === 'all'
-        ? `Ano de ${selectedYear}`
-        : `${MONTHS.find(m => m.value === selectedMonth)?.label} / ${selectedYear}`;
+    // Rótulo amigável do filtro ativo
+    const getPeriodLabel = () => {
+        const monthLabel = MONTHS.find(m => m.value === selectedMonth)?.label || '';
+
+        if (selectedDay !== 'all') {
+            return `Dia ${selectedDay} de ${monthLabel || (today.getMonth() + 1)} de ${selectedYear}`;
+        }
+        if (selectedMonth !== 'all') {
+            return `${monthLabel} de ${selectedYear}`;
+        }
+        return `Ano de ${selectedYear}`;
+    };
+
+    const selectedPeriodLabel = getPeriodLabel();
 
     return (
         <div className="space-y-8">
-            {/* Header com Seletor de Mês e Ano */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-neutral-200 shadow-xs">
+            {/* Header com Seletor de Dia, Mês e Ano */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-neutral-200 shadow-xs">
                 <div>
                     <h2 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
                         Dashboard
                     </h2>
                     <p className="text-xs text-neutral-500 mt-0.5">
-                        Exibindo métricas de <span className="font-bold text-neutral-800">{selectedMonthLabel}</span>
+                        Exibindo métricas de <span className="font-bold text-neutral-800">{selectedPeriodLabel}</span>
                     </p>
                 </div>
 
-                {/* Filtros por Mês e Ano */}
+                {/* Filtros por Dia, Mês e Ano */}
                 <div className="flex flex-wrap items-center gap-2">
                     {/* Atalhos Rápidos */}
-                    <div className="flex items-center gap-1.5 bg-neutral-100 p-1 rounded-xl text-xs font-bold">
+                    <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-xl text-xs font-bold overflow-x-auto">
+                        <button
+                            onClick={handleSetToday}
+                            className={`px-2.5 py-1.5 rounded-lg transition-all ${
+                                selectedDay === today.getDate().toString() && selectedMonth === (today.getMonth() + 1).toString() && selectedYear === today.getFullYear()
+                                    ? 'bg-white text-neutral-900 shadow-xs'
+                                    : 'text-neutral-600 hover:text-neutral-900'
+                            }`}
+                        >
+                            Hoje
+                        </button>
+                        <button
+                            onClick={handleSetYesterday}
+                            className={`px-2.5 py-1.5 rounded-lg transition-all text-neutral-600 hover:text-neutral-900`}
+                        >
+                            Ontem
+                        </button>
                         <button
                             onClick={handleSetCurrentMonth}
-                            className={`px-3 py-1.5 rounded-lg transition-all ${
-                                selectedMonth === (today.getMonth() + 1).toString() && selectedYear === today.getFullYear()
+                            className={`px-2.5 py-1.5 rounded-lg transition-all ${
+                                selectedDay === 'all' && selectedMonth === (today.getMonth() + 1).toString() && selectedYear === today.getFullYear()
                                     ? 'bg-white text-neutral-900 shadow-xs'
                                     : 'text-neutral-600 hover:text-neutral-900'
                             }`}
@@ -165,19 +216,14 @@ export default function DashboardPage() {
                         </button>
                         <button
                             onClick={handleSetPreviousMonth}
-                            className={`px-3 py-1.5 rounded-lg transition-all ${
-                                selectedMonth === (today.getMonth() === 0 ? '12' : today.getMonth().toString()) && 
-                                selectedYear === (today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear())
-                                    ? 'bg-white text-neutral-900 shadow-xs'
-                                    : 'text-neutral-600 hover:text-neutral-900'
-                            }`}
+                            className={`px-2.5 py-1.5 rounded-lg transition-all text-neutral-600 hover:text-neutral-900`}
                         >
                             Mês Passado
                         </button>
                         <button
                             onClick={handleSetEntireYear}
-                            className={`px-3 py-1.5 rounded-lg transition-all ${
-                                selectedMonth === 'all' && selectedYear === today.getFullYear()
+                            className={`px-2.5 py-1.5 rounded-lg transition-all ${
+                                selectedDay === 'all' && selectedMonth === 'all' && selectedYear === today.getFullYear()
                                     ? 'bg-white text-neutral-900 shadow-xs'
                                     : 'text-neutral-600 hover:text-neutral-900'
                             }`}
@@ -185,6 +231,20 @@ export default function DashboardPage() {
                             Este Ano
                         </button>
                     </div>
+
+                    {/* Select Dia */}
+                    <select
+                        value={selectedDay}
+                        onChange={(e) => setSelectedDay(e.target.value)}
+                        className="px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-xl text-xs font-bold text-neutral-800 outline-none focus:ring-2 focus:ring-neutral-900 cursor-pointer"
+                    >
+                        <option value="all">📅 Todos os Dias</option>
+                        {Array.from({ length: 31 }, (_, i) => (i + 1).toString()).map(d => (
+                            <option key={d} value={d}>
+                                Dia {d}
+                            </option>
+                        ))}
+                    </select>
 
                     {/* Select Mês */}
                     <select
@@ -221,7 +281,7 @@ export default function DashboardPage() {
                     title="Vendas no Período"
                     value={`R$ ${metrics.totalSales.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                     icon={DollarSign}
-                    trend={selectedMonthLabel}
+                    trend={selectedPeriodLabel}
                     trendUp={true}
                 />
                 <StatCard
@@ -254,18 +314,18 @@ export default function DashboardPage() {
                         <div>
                             <h3 className="text-base font-bold text-neutral-900">Desempenho de Vendas</h3>
                             <p className="text-xs text-neutral-500">
-                                {selectedMonth === 'all' ? 'Vendas mensais' : 'Vendas diárias no mês'} ({selectedMonthLabel})
+                                {selectedDay !== 'all' ? 'Vendas por hora no dia' : selectedMonth === 'all' ? 'Vendas mensais' : 'Vendas diárias no mês'} ({selectedPeriodLabel})
                             </p>
                         </div>
                     </div>
-                    <OverviewChart selectedYear={selectedYear} selectedMonth={selectedMonth} />
+                    <OverviewChart selectedYear={selectedYear} selectedMonth={selectedMonth} selectedDay={selectedDay} />
                 </div>
 
                 <div className="lg:col-span-3 bg-white p-6 rounded-2xl border border-neutral-200 shadow-xs flex flex-col">
                     <div className="flex items-center justify-between mb-4">
                         <h3 className="text-base font-bold text-neutral-900">Últimas Vendas</h3>
                         <span className="text-xs font-bold text-neutral-500 bg-neutral-100 px-2.5 py-1 rounded-full">
-                            {selectedMonthLabel}
+                            {selectedPeriodLabel}
                         </span>
                     </div>
 
@@ -287,7 +347,7 @@ export default function DashboardPage() {
                             ))
                         ) : (
                             <div className="text-xs text-neutral-400 text-center py-12">
-                                Nenhuma venda registrada para {selectedMonthLabel}.
+                                Nenhuma venda registrada para {selectedPeriodLabel}.
                             </div>
                         )}
                     </div>

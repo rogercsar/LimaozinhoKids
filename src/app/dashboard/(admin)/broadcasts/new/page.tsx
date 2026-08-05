@@ -107,23 +107,48 @@ export default function NewBroadcastPage() {
         try {
             let imageUrl = null;
             
-            // Upload da imagem se houver
+            // Upload da imagem com fallback para Base64 se o bucket não existir no Supabase
             if (file) {
-                const fileExt = file.name.split('.').pop();
-                const fileName = `${crypto.randomUUID()}.${fileExt}`;
-                const filePath = `broadcasts/${fileName}`;
+                try {
+                    const fileExt = file.name.split('.').pop() || 'jpg';
+                    const fileName = `${crypto.randomUUID()}.${fileExt}`;
+                    
+                    // 1. Tentar bucket 'broadcasts'
+                    const { error: err1 } = await supabase.storage
+                        .from('broadcasts')
+                        .upload(fileName, file, { upsert: true });
 
-                const { error: uploadError } = await supabase.storage
-                    .from('public')
-                    .upload(filePath, file);
+                    if (!err1) {
+                        const { data: { publicUrl } } = supabase.storage
+                            .from('broadcasts')
+                            .getPublicUrl(fileName);
+                        if (publicUrl) imageUrl = publicUrl;
+                    } else {
+                        // 2. Tentar bucket 'public'
+                        const { error: err2 } = await supabase.storage
+                            .from('public')
+                            .upload(`broadcasts/${fileName}`, file, { upsert: true });
 
-                if (uploadError) throw uploadError;
+                        if (!err2) {
+                            const { data: { publicUrl } } = supabase.storage
+                                .from('public')
+                                .getPublicUrl(`broadcasts/${fileName}`);
+                            if (publicUrl) imageUrl = publicUrl;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Erro ao enviar imagem pro Supabase Storage:', e);
+                }
 
-                const { data: { publicUrl } } = supabase.storage
-                    .from('public')
-                    .getPublicUrl(filePath);
-                
-                imageUrl = publicUrl;
+                // 3. Fallback seguro: se não conseguiu a URL pública por falta de bucket, converte para Base64
+                if (!imageUrl) {
+                    imageUrl = await new Promise<string>((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onloadend = () => resolve(reader.result as string);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(file);
+                    });
+                }
             }
 
             // Criar a transmissão

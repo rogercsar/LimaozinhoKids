@@ -6,11 +6,12 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 interface OverviewChartProps {
     selectedYear: number;
     selectedMonth: string; // '1' - '12' or 'all'
+    selectedDay: string;   // '1' - '31' or 'all'
 }
 
 const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-export function OverviewChart({ selectedYear, selectedMonth }: OverviewChartProps) {
+export function OverviewChart({ selectedYear, selectedMonth, selectedDay }: OverviewChartProps) {
     const [chartData, setChartData] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -21,7 +22,14 @@ export function OverviewChart({ selectedYear, selectedMonth }: OverviewChartProp
                 let startDate: string;
                 let endDate: string;
 
-                if (selectedMonth === 'all') {
+                if (selectedDay !== 'all') {
+                    const d = parseInt(selectedDay, 10);
+                    const today = new Date();
+                    const m = selectedMonth === 'all' ? (today.getMonth() + 1) : parseInt(selectedMonth, 10);
+                    const mIdx = m - 1;
+                    startDate = new Date(Date.UTC(selectedYear, mIdx, d, 0, 0, 0)).toISOString();
+                    endDate = new Date(Date.UTC(selectedYear, mIdx, d, 23, 59, 59)).toISOString();
+                } else if (selectedMonth === 'all') {
                     startDate = new Date(Date.UTC(selectedYear, 0, 1, 0, 0, 0)).toISOString();
                     endDate = new Date(Date.UTC(selectedYear, 11, 31, 23, 59, 59)).toISOString();
                 } else {
@@ -39,7 +47,24 @@ export function OverviewChart({ selectedYear, selectedMonth }: OverviewChartProp
 
                 if (error) throw error;
 
-                if (selectedMonth === 'all') {
+                if (selectedDay !== 'all') {
+                    // Agrupar por Horas do Dia (00h às 23h)
+                    const hourlyTotals = Array.from({ length: 24 }, (_, i) => ({
+                        name: `${i.toString().padStart(2, '0')}h`,
+                        total: 0
+                    }));
+
+                    salesData?.forEach((sale: any) => {
+                        const d = new Date(sale.created_at);
+                        const hour = d.getHours();
+                        if (hour >= 0 && hour < 24) {
+                            hourlyTotals[hour].total += sale.total_amount || 0;
+                        }
+                    });
+
+                    // Filtrar apenas horas relevantes (ex: das 06h às 22h se tiver poucos dados)
+                    setChartData(hourlyTotals);
+                } else if (selectedMonth === 'all') {
                     // Agrupar por Mês (Jan - Dez)
                     const monthlyTotals = Array.from({ length: 12 }, (_, i) => ({
                         name: MONTH_NAMES[i],
@@ -56,7 +81,7 @@ export function OverviewChart({ selectedYear, selectedMonth }: OverviewChartProp
 
                     setChartData(monthlyTotals);
                 } else {
-                    // Agrupar por Dia do Mês Selecionado
+                    // Agrupar por Dia do Mês
                     const mIdx = parseInt(selectedMonth, 10) - 1;
                     const daysInMonth = new Date(selectedYear, mIdx + 1, 0).getDate();
                     const dailyTotals = Array.from({ length: daysInMonth }, (_, i) => ({
@@ -82,7 +107,7 @@ export function OverviewChart({ selectedYear, selectedMonth }: OverviewChartProp
         };
 
         fetchChartSales();
-    }, [selectedYear, selectedMonth]);
+    }, [selectedYear, selectedMonth, selectedDay]);
 
     return (
         <div className="h-[350px] w-full">
