@@ -37,6 +37,15 @@ export default function RootLayout({
             gtag('config', 'AW-18371498542');
           `}
         </Script>
+        <Script id="google-conversion-event" strategy="afterInteractive">
+          {`
+            gtag('event', 'conversion', {
+                'send_to': 'AW-18371498542/lC_8CMWqwNwcEK6km7hE',
+                'value': 1.0,
+                'currency': 'BRL'
+            });
+          `}
+        </Script>
       </head>
       <body className={inter.className}>
         <AuthProvider>
