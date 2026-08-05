@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Search, UserPlus, Phone, MapPin, Mail, MessageCircle, Trash2, Edit, Eye, AlertCircle, X, Loader2 } from 'lucide-react';
+import { Search, UserPlus, Phone, MapPin, Mail, MessageCircle, Trash2, Edit, Eye, AlertCircle, X, Loader2, Cake } from 'lucide-react';
 import { WhatsAppActionMenu } from '@/components/whatsapp/WhatsAppActionMenu';
 import { Pagination } from '@/components/ui/Pagination';
 
@@ -70,25 +70,30 @@ export default function CustomersPage() {
                     }
                 });
 
-                const ninetyDaysAgo = new Date();
-                ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+                const now = new Date();
 
-                const enrichedCustomers = customersData.map((c: any) => {
-                    const lastSaleDate = latestSales.get(c.id);
+                const processed = customersData.map((c: any) => {
+                    const lastSale = latestSales.get(c.id);
                     let daysSinceLastPurchase = null;
-                    if (lastSaleDate) {
-                        const diffTime = Math.abs(new Date().getTime() - lastSaleDate.getTime());
-                        daysSinceLastPurchase = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                    if (lastSale) {
+                        const diffTime = Math.abs(now.getTime() - lastSale.getTime());
+                        daysSinceLastPurchase = Math.floor(diffTime / (1000 * 60 * 60 * 24));
                     }
-                    return { ...c, lastSaleDate, daysSinceLastPurchase };
+
+                    return {
+                        ...c,
+                        lastSaleDate: lastSale || null,
+                        daysSinceLastPurchase
+                    };
                 });
 
-                setCustomers(enrichedCustomers);
-                setTotalCount(count || 0);
+                setCustomers(processed);
             } else {
                 setCustomers([]);
-                setTotalCount(0);
             }
+
+            setTotalCount(count || 0);
         } catch (error) {
             console.error('Error fetching customers:', error);
             setCustomers([]);
@@ -118,13 +123,22 @@ export default function CustomersPage() {
                     <h1 className="text-2xl font-bold text-neutral-900">Clientes</h1>
                     <p className="text-neutral-500">Gestão de relacionamento e histórico.</p>
                 </div>
-                <Link
-                    href="/dashboard/customers/new"
-                    className="flex items-center justify-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md hover:bg-neutral-800 transition-colors"
-                >
-                    <UserPlus size={20} />
-                    Novo Cliente
-                </Link>
+                <div className="flex items-center gap-2">
+                    <Link
+                        href="/dashboard/customers/birthdays"
+                        className="flex items-center justify-center gap-2 bg-pink-50 border border-pink-200 text-pink-700 hover:bg-pink-100 font-bold px-4 py-2 rounded-md transition-colors text-sm"
+                    >
+                        <Cake size={18} className="text-pink-600" />
+                        Aniversariantes
+                    </Link>
+                    <Link
+                        href="/dashboard/customers/new"
+                        className="flex items-center justify-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md hover:bg-neutral-800 transition-colors text-sm font-medium"
+                    >
+                        <UserPlus size={18} />
+                        Novo Cliente
+                    </Link>
+                </div>
             </div>
 
             {/* Search Input Bar */}
