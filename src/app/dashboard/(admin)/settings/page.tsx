@@ -1,5 +1,6 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { 
     ChevronRight, ExternalLink, ShieldCheck, Tag, Palette,
@@ -16,12 +17,20 @@ import Select from '@/components/ui/Select';
 
 import { useFeedback } from '@/components/ui/FeedbackModal';
 
-export default function SettingsPage() {
+function SettingsContent() {
+    const searchParams = useSearchParams();
+    const tabParam = searchParams.get('tab');
     const { showSuccess, showError } = useFeedback();
-    const [activeTab, setActiveTab] = useState<string>('printer');
+    const [activeTab, setActiveTab] = useState<string>(tabParam || 'printer');
     const [expandedTutorial, setExpandedTutorial] = useState<number | null>(null);
     const [isEditing, setIsEditing] = useState(false);
     const [hasChanges, setHasChanges] = useState(false);
+
+    useEffect(() => {
+        if (tabParam) {
+            setActiveTab(tabParam);
+        }
+    }, [tabParam]);
 
     const [settings, setSettings] = useState<any>({
         companyName: 'Renda Café e Moda',
@@ -586,5 +595,13 @@ export default function SettingsPage() {
                 </div>
             </div>
         </div>
+    );
+}
+
+export default function SettingsPage() {
+    return (
+        <Suspense fallback={<div className="p-8 text-center text-neutral-500">Carregando configurações...</div>}>
+            <SettingsContent />
+        </Suspense>
     );
 }

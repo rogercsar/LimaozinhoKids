@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { UserPlus, Trash2, Shield, Edit } from 'lucide-react';
+import { UserPlus, Trash2, Shield, Edit, ShieldCheck, Settings, MoreVertical } from 'lucide-react';
 import { deleteEmployee } from '@/app/actions/users';
 import { Pagination } from '@/components/ui/Pagination';
 import { useFeedback } from '@/components/ui/FeedbackModal';
@@ -14,6 +14,7 @@ export default function UsersPage() {
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
+    const [openMenuId, setOpenMenuId] = useState<string | null>(null);
     const itemsPerPage = 10;
 
     useEffect(() => {
@@ -60,23 +61,32 @@ export default function UsersPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-neutral-900">Equipe</h1>
                     <p className="text-neutral-500">Gestão de funcionários e permissões.</p>
                 </div>
-                <Link
-                    href="/dashboard/users/new"
-                    className="flex items-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md hover:bg-neutral-800"
-                >
-                    <UserPlus size={20} />
-                    Novo Funcionário
-                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                    <Link
+                        href="/dashboard/settings?tab=access"
+                        className="flex items-center gap-2 border border-neutral-300 bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 px-4 py-2 rounded-md font-medium text-sm transition-colors shadow-sm"
+                    >
+                        <ShieldCheck size={18} className="text-purple-600" />
+                        Configurações de Acesso
+                    </Link>
+                    <Link
+                        href="/dashboard/users/new"
+                        className="flex items-center gap-2 bg-neutral-900 text-white px-4 py-2 rounded-md hover:bg-neutral-800 font-medium text-sm transition-colors shadow-sm"
+                    >
+                        <UserPlus size={20} />
+                        Novo Funcionário
+                    </Link>
+                </div>
             </div>
 
-            <div className="bg-white rounded-md border border-neutral-200 overflow-hidden">
+            <div className="bg-white rounded-md border border-neutral-200 overflow-visible">
                 {/* Desktop Table */}
-                <div className="hidden md:block overflow-x-auto">
+                <div className="hidden md:block overflow-x-auto min-h-[300px]">
                     <table className="min-w-full divide-y divide-neutral-200">
                         <thead className="bg-neutral-50">
                             <tr>
@@ -110,19 +120,53 @@ export default function UsersPage() {
                                         {user.admission_date ? new Date(user.admission_date).toLocaleDateString('pt-BR') : 'Não informada'}
                                     </td>
 
-                                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium flex justify-end gap-2">
-                                        <Link 
-                                            href={`/dashboard/users/${user.id}`}
-                                            className="text-blue-600 hover:text-blue-900"
-                                        >
-                                            <Edit size={18} />
-                                        </Link>
-                                        <button 
-                                            onClick={() => handleDelete(user.id, user.full_name)}
-                                            className="text-red-600 hover:text-red-900"
-                                        >
-                                            <Trash2 size={18} />
-                                        </button>
+                                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                        <div className="flex justify-end items-center relative">
+                                            <div className="relative">
+                                                <button 
+                                                    onClick={() => setOpenMenuId(openMenuId === user.id ? null : user.id)}
+                                                    className="p-1.5 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 rounded-md transition-colors"
+                                                    title="Menu de Ações"
+                                                >
+                                                    <MoreVertical size={18} />
+                                                </button>
+
+                                                {openMenuId === user.id && (
+                                                    <>
+                                                        <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
+                                                        <div className="absolute right-0 mt-1 w-56 bg-white rounded-lg shadow-lg border border-neutral-200 py-1 z-20 text-left animate-in fade-in zoom-in-95 duration-100">
+                                                            <Link
+                                                                href={`/dashboard/users/${user.id}`}
+                                                                className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
+                                                                onClick={() => setOpenMenuId(null)}
+                                                            >
+                                                                <Edit size={16} className="text-blue-600" />
+                                                                Editar
+                                                            </Link>
+                                                            <Link
+                                                                href="/dashboard/settings?tab=access"
+                                                                className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
+                                                                onClick={() => setOpenMenuId(null)}
+                                                            >
+                                                                <ShieldCheck size={16} className="text-purple-600" />
+                                                                Permissões de Acesso
+                                                            </Link>
+                                                            <div className="my-1 border-t border-neutral-100" />
+                                                            <button
+                                                                onClick={() => {
+                                                                    setOpenMenuId(null);
+                                                                    handleDelete(user.id, user.full_name);
+                                                                }}
+                                                                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 text-left transition-colors font-medium"
+                                                            >
+                                                                <Trash2 size={16} />
+                                                                Excluir Usuário
+                                                            </button>
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                             ))}
@@ -152,16 +196,16 @@ export default function UsersPage() {
                             </div>
                              <div className="flex justify-between items-center text-sm text-neutral-500">
                                 <span>Admissão: {user.admission_date ? new Date(user.admission_date).toLocaleDateString('pt-BR') : 'Não informada'}</span>
-                                <div className="flex gap-4">
+                                <div className="flex gap-3">
                                     <Link 
                                         href={`/dashboard/users/${user.id}`}
-                                        className="text-blue-600 hover:text-blue-900 flex items-center gap-1"
+                                        className="text-blue-600 hover:text-blue-900 flex items-center gap-1 font-medium"
                                     >
                                         <Edit size={16} /> Editar
                                     </Link>
                                     <button 
                                         onClick={() => handleDelete(user.id, user.full_name)}
-                                        className="text-red-600 hover:text-red-900 flex items-center gap-1"
+                                        className="text-red-600 hover:text-red-900 flex items-center gap-1 font-medium"
                                     >
                                         <Trash2 size={16} /> Excluir
                                     </button>
