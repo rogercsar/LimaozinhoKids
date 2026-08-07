@@ -15,11 +15,25 @@ export default function UsersPage() {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
     const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+    const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
     const itemsPerPage = 10;
 
     useEffect(() => {
         fetchUsers();
     }, [currentPage]);
+
+    const toggleMenu = (e: React.MouseEvent<HTMLButtonElement>, id: string) => {
+        if (openMenuId === id) {
+            setOpenMenuId(null);
+        } else {
+            const rect = e.currentTarget.getBoundingClientRect();
+            setMenuPos({
+                top: rect.bottom + 4,
+                right: window.innerWidth - rect.right
+            });
+            setOpenMenuId(id);
+        }
+    };
 
     async function fetchUsers() {
         setLoading(true);
@@ -86,7 +100,7 @@ export default function UsersPage() {
 
             <div className="bg-white rounded-md border border-neutral-200 overflow-visible">
                 {/* Desktop Table */}
-                <div className="hidden md:block overflow-x-auto min-h-[300px]">
+                <div className="hidden md:block overflow-x-auto">
                     <table className="min-w-full divide-y divide-neutral-200">
                         <thead className="bg-neutral-50">
                             <tr>
@@ -121,51 +135,52 @@ export default function UsersPage() {
                                     </td>
 
                                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                        <div className="flex justify-end items-center relative">
-                                            <div className="relative">
-                                                <button 
-                                                    onClick={() => setOpenMenuId(openMenuId === user.id ? null : user.id)}
-                                                    className="p-1.5 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 rounded-md transition-colors"
-                                                    title="Menu de Ações"
-                                                >
-                                                    <MoreVertical size={18} />
-                                                </button>
+                                        <div className="flex justify-end items-center">
+                                            <button 
+                                                onClick={(e) => toggleMenu(e, user.id)}
+                                                className="p-1.5 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 rounded-md transition-colors"
+                                                title="Menu de Ações"
+                                            >
+                                                <MoreVertical size={18} />
+                                            </button>
 
-                                                {openMenuId === user.id && (
-                                                    <>
-                                                        <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
-                                                        <div className="absolute right-0 mt-1 w-56 bg-white rounded-lg shadow-lg border border-neutral-200 py-1 z-20 text-left animate-in fade-in zoom-in-95 duration-100">
-                                                            <Link
-                                                                href={`/dashboard/users/${user.id}`}
-                                                                className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
-                                                                onClick={() => setOpenMenuId(null)}
-                                                            >
-                                                                <Edit size={16} className="text-blue-600" />
-                                                                Editar
-                                                            </Link>
-                                                            <Link
-                                                                href="/dashboard/settings?tab=access"
-                                                                className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
-                                                                onClick={() => setOpenMenuId(null)}
-                                                            >
-                                                                <ShieldCheck size={16} className="text-purple-600" />
-                                                                Permissões de Acesso
-                                                            </Link>
-                                                            <div className="my-1 border-t border-neutral-100" />
-                                                            <button
-                                                                onClick={() => {
-                                                                    setOpenMenuId(null);
-                                                                    handleDelete(user.id, user.full_name);
-                                                                }}
-                                                                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 text-left transition-colors font-medium"
-                                                            >
-                                                                <Trash2 size={16} />
-                                                                Excluir Usuário
-                                                            </button>
-                                                        </div>
-                                                    </>
-                                                )}
-                                            </div>
+                                            {openMenuId === user.id && menuPos && (
+                                                <>
+                                                    <div className="fixed inset-0 z-40" onClick={() => setOpenMenuId(null)} />
+                                                    <div 
+                                                        style={{ top: `${menuPos.top}px`, right: `${menuPos.right}px` }}
+                                                        className="fixed w-56 bg-white rounded-lg shadow-xl border border-neutral-200 py-1 z-50 text-left animate-in fade-in zoom-in-95 duration-100"
+                                                    >
+                                                        <Link
+                                                            href={`/dashboard/users/${user.id}`}
+                                                            className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
+                                                            onClick={() => setOpenMenuId(null)}
+                                                        >
+                                                            <Edit size={16} className="text-blue-600" />
+                                                            Editar
+                                                        </Link>
+                                                        <Link
+                                                            href="/dashboard/settings?tab=access"
+                                                            className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
+                                                            onClick={() => setOpenMenuId(null)}
+                                                        >
+                                                            <ShieldCheck size={16} className="text-purple-600" />
+                                                            Permissões de Acesso
+                                                        </Link>
+                                                        <div className="my-1 border-t border-neutral-100" />
+                                                        <button
+                                                            onClick={() => {
+                                                                setOpenMenuId(null);
+                                                                handleDelete(user.id, user.full_name);
+                                                            }}
+                                                            className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 text-left transition-colors font-medium"
+                                                        >
+                                                            <Trash2 size={16} />
+                                                            Excluir Usuário
+                                                        </button>
+                                                    </div>
+                                                </>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
