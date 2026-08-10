@@ -45,6 +45,9 @@ export default function POSPage() {
     const [installments, setInstallments] = useState(1);
     const [discount, setDiscount] = useState(0);
     const [payments, setPayments] = useState<{ method: string, amount: number, machine?: string }[]>([]);
+    const [customPaymentAmount, setCustomPaymentAmount] = useState<string>('');
+    const [splitMethod, setSplitMethod] = useState<string>('pix');
+    const [splitMachine, setSplitMachine] = useState<string>('');
     const [showPixModal, setShowPixModal] = useState(false);
 
     // Delivery State
@@ -182,8 +185,11 @@ export default function POSPage() {
     const itemsTotal = cart.reduce((acc: number, item: any) => acc + (item.isMimo ? 0 : item.sale_price * item.quantity), 0);
     const returnedTotal = returnedItem ? returnedItem.sale_price * (returnedItem.quantity || 1) : 0;
 
-    const subtotal = Math.max(0, itemsTotal - returnedTotal);
-    const total = Math.max(0, subtotal + deliveryFee - discount);
+    const netDifference = itemsTotal - returnedTotal;
+    const subtotal = operationMode === 'troca' ? netDifference : itemsTotal;
+    const rawTotal = (operationMode === 'troca' ? netDifference : itemsTotal) + deliveryFee - discount;
+    const total = Math.max(0, rawTotal);
+    const customerCredit = rawTotal < 0 ? Math.abs(rawTotal) : 0;
 
     const getSearchableText = (p: Product) => {
         const getRelatedText = (field: any) => {
@@ -344,10 +350,11 @@ export default function POSPage() {
                 .insert([{
                     customer_id: customerId || null,
                     total_amount: total,
+                    delivery_fee: deliveryFee,
                     discount: discount,
-                    payment_method: payments.length > 0 ? payments.map(p => p.method).join(', ') : paymentMethod,
+                    payment_method: payments.length > 0 ? payments.map(p => p.method).join(', ') : splitMethod,
                     installments: installments,
-                    status: (payments.length > 0 ? payments.every(p => p.method !== 'nota') : paymentMethod !== 'nota') ? 'completed' : 'pending',
+                    status: (payments.length > 0 ? payments.every(p => p.method !== 'nota') : splitMethod !== 'nota') ? 'completed' : 'pending',
                     user_id: user?.id,
                     created_at: new Date(saleDate + 'T12:00:00').toISOString()
                 }])
@@ -439,9 +446,9 @@ export default function POSPage() {
 
             // 4. Register Financial Transactions (One for each payment)
             const paymentsToProcess = payments.length > 0 ? payments : [{ 
-                method: paymentMethod, 
+                method: splitMethod, 
                 amount: total, 
-                machine: ['credito', 'debito', 'pix'].includes(paymentMethod) ? selectedMachine : undefined 
+                machine: ['credito', 'debito', 'pix'].includes(splitMethod) ? splitMachine : undefined 
             }];
 
             for (const p of paymentsToProcess) {
@@ -532,12 +539,12 @@ export default function POSPage() {
 
 
     const handleCheckout = () => {
-        if (cart.length === 0) return;
+        if (cart.length === 0 && !returnedItem) return;
 
         // Validar se o valor total foi atingido APENAS se o usuário começou a usar multi-pagamento
         const paidAmount = payments.reduce((acc, p) => acc + p.amount, 0);
-        if (payments.length > 0 && total > 0 && Math.abs(paidAmount - total) > 0.01) {
-            alert(`O valor total dos pagamentos (R$ ${paidAmount.toFixed(2)}) deve ser igual ao total da venda (R$ ${total.toFixed(2)}).`);
+        if (payments.length > 0 && total > 0 && paidAmount < (total - 0.01)) {
+            alert(`O valor total dos pagamentos (R$ ${paidAmount.toFixed(2)}) é inferior ao total da venda (R$ ${total.toFixed(2)}). Faltam R$ ${(total - paidAmount).toFixed(2)}.`);
             return;
         }
 
@@ -552,7 +559,7 @@ export default function POSPage() {
         // Se a lista de pagamentos estiver vazia, verificamos o paymentMethod selecionado
         const hasPix = payments.length > 0 
             ? payments.some(p => p.method === 'pix')
-            : paymentMethod === 'pix';
+            : splitMethod === 'pix';
 
         if (hasPix) {
             setShowPixModal(true);
@@ -696,7 +703,7 @@ export default function POSPage() {
                                             />
                                         </div>
                                         {exchangeSearchTerm && (
-                                            <div className="max-h-48 overflow-y-auto space-y-1 bg-white border border-amber-100 rounded-lg p-1 shadow-sm">
+                                            <div className="max-h-60 overflow-y-auto divide-y divide-neutral-100 bg-white border border-amber-200 rounded-xl p-1.5 shadow-lg">
                                                 {products.filter(p => {
                                                     const searchWords = exchangeSearchTerm.toLowerCase().split(/\s+/).filter(w => w.length > 0);
                                                     const searchableText = getSearchableText(p);
@@ -709,15 +716,35 @@ export default function POSPage() {
                                                             setExchangeSearchTerm(''); 
                                                             setTimeout(() => searchInputRef.current?.focus(), 100);
                                                         }}
-                                                        className="w-full text-left p-2 hover:bg-amber-50 rounded flex justify-between items-center gap-2"
+                                                        className="w-full text-left p-2.5 hover:bg-amber-50 rounded-lg flex items-center gap-3 transition-colors group"
                                                     >
-                                                        <div className="flex-1">
-                                                            <p className="text-xs font-bold">{product.name}</p>
-                                                            <p className="text-[10px] text-neutral-500">
-                                                                {product.colors?.name || product.color} | {product.sizes?.name || product.size}
-                                                            </p>
+                                                        <div className="w-9 h-9 bg-neutral-100 rounded-md overflow-hidden shrink-0 flex items-center justify-center text-neutral-400 font-bold border border-neutral-200">
+                                                            {product.image_url ? (
+                                                                <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
+                                                            ) : (
+                                                                <span className="text-[9px] font-black opacity-40">FOTO</span>
+                                                            )}
                                                         </div>
-                                                        <span className="text-xs font-bold whitespace-nowrap">R$ {product.sale_price}</span>
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="text-sm font-bold text-neutral-900 truncate group-hover:text-amber-900">{product.name}</p>
+                                                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                                                {(product.colors?.name || product.color) && (
+                                                                    <span className="text-[11px] font-bold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded">
+                                                                        Cor: {product.colors?.name || product.color}
+                                                                    </span>
+                                                                )}
+                                                                {(product.sizes?.name || product.size) && (
+                                                                    <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+                                                                        Tam: {product.sizes?.name || product.size}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                        <div className="text-right shrink-0">
+                                                            <span className="text-sm font-black text-amber-800 bg-amber-100/80 px-2 py-1 rounded-md">
+                                                                R$ {product.sale_price}
+                                                            </span>
+                                                        </div>
                                                     </button>
                                                 ))}
                                             </div>
@@ -860,59 +887,6 @@ export default function POSPage() {
                             </div>
                         )}
                     </div>
-                    <div>
-                        <Select
-                            label="Pagamento"
-                            options={[
-                                { id: 'pix', name: 'Pix' },
-                                { id: 'dinheiro', name: 'Dinheiro' },
-                                { id: 'credito', name: 'C. Crédito' },
-                                { id: 'debito', name: 'C. Débito' },
-                                { id: 'nota', name: 'Nota (A Receber)' }
-                            ]}
-                            value={paymentMethod}
-                            valueType="id"
-                            onChange={(val) => setPaymentMethod(val)}
-                            placeholder="Selecione o método"
-                            icon={<CreditCard size={18} />}
-                        />
-                    </div>
-
-                    {['credito', 'debito', 'pix'].includes(paymentMethod) && (
-                        <div>
-                            <Select
-                                 label="Máquina / Conta"
-                                 options={[
-                                     { id: '', name: 'Não Identificada' },
-                                     ...dbMachines.map(m => ({ id: m.name, name: m.name }))
-                                 ]}
-                                 value={selectedMachine}
-                                 valueType="id"
-                                 onChange={(val) => setSelectedMachine(val)}
-                                 placeholder="Selecione a máquina"
-                                 icon={<Laptop size={18} />}
-                            />
-                        </div>
-                    )}
-
-                    {paymentMethod === 'credito' && (
-                        <div>
-                            <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1 px-1">Parcelas</label>
-                            <div className="flex gap-4 items-center">
-                                <Select
-                                    className="w-32"
-                                    options={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(num => ({ id: num.toString(), name: `${num}x` }))}
-                                    value={installments.toString()}
-                                    valueType="id"
-                                    onChange={(val) => setInstallments(parseInt(val))}
-                                    placeholder="Parcelas"
-                                />
-                                <span className="text-xs text-neutral-500 font-bold bg-neutral-100 px-3 py-2 rounded-lg">
-                                    R$ {(total / installments).toFixed(2)} / parcela
-                                </span>
-                            </div>
-                        </div>
-                    )}
                 </div>
 
                 <div className="p-4 space-y-4">
@@ -979,10 +953,28 @@ export default function POSPage() {
                 </div>
 
                 <div className="p-4 bg-neutral-50 border-t border-neutral-200 space-y-4 shrink-0">
-                        <div className="flex justify-between items-center text-xs text-neutral-500">
-                            <span>Subtotal</span>
-                            <span>R$ {(subtotal + deliveryFee).toFixed(2)}</span>
-                        </div>
+                        {operationMode === 'troca' ? (
+                            <div className="space-y-1 bg-white p-2.5 rounded-lg border border-amber-200 text-xs">
+                                <div className="flex justify-between text-neutral-600">
+                                    <span>Novas Peças ({cart.reduce((acc: number, item: any) => acc + item.quantity, 0)} itens)</span>
+                                    <span className="font-medium">R$ {itemsTotal.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between text-amber-700 font-medium">
+                                    <span>Peça Devolvida (Crédito)</span>
+                                    <span>- R$ {returnedTotal.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between text-neutral-900 font-bold pt-1 border-t border-neutral-100">
+                                    <span>Subtotal Líquido</span>
+                                    <span>R$ {netDifference.toFixed(2)}</span>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="flex justify-between items-center text-xs text-neutral-500">
+                                <span>Subtotal Produtos</span>
+                                <span>R$ {itemsTotal.toFixed(2)}</span>
+                            </div>
+                        )}
+
                         <div className="flex justify-between items-center gap-4 py-1">
                             <span className="text-xs font-bold text-neutral-500 uppercase">Desconto</span>
                             <div className="relative flex-1 max-w-[120px]">
@@ -996,32 +988,54 @@ export default function POSPage() {
                                 />
                             </div>
                         </div>
-                        <div className="flex justify-between items-center text-lg font-bold text-neutral-900 pt-1 border-t border-neutral-100 mt-1">
-                            <span>{operationMode === 'troca' ? 'Diferença a Pagar' : `Total (${cart.reduce((acc: number, item: any) => acc + item.quantity, 0)} itens)`}</span>
-                            <span>R$ {total.toFixed(2)}</span>
-                        </div>
+
+                        {customerCredit > 0 ? (
+                            <div className="p-3 bg-amber-50 border border-amber-300 rounded-lg text-center space-y-1">
+                                <span className="text-xs font-bold text-amber-800 uppercase tracking-wide">Crédito a Devolver ao Cliente</span>
+                                <p className="text-xl font-black text-amber-900">R$ {customerCredit.toFixed(2)}</p>
+                                <p className="text-[10px] text-amber-700">O cliente possui um saldo credor nesta troca.</p>
+                            </div>
+                        ) : (
+                            <div className="flex justify-between items-center text-lg font-bold text-neutral-900 pt-1 border-t border-neutral-100 mt-1">
+                                <span>{operationMode === 'troca' ? 'Diferença a Pagar' : `Total (${cart.reduce((acc: number, item: any) => acc + item.quantity, 0)} itens)`}</span>
+                                <span>R$ {total.toFixed(2)}</span>
+                            </div>
+                        )}
                         
                         {/* Multi-Payment Section */}
                         {total > 0 && (
                             <div className="mt-4 pt-4 border-t border-neutral-200 space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <h4 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">Pagamentos Realizados</h4>
+                                    <h4 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">Pagamentos Adicionados</h4>
                                     <span className="text-[10px] font-bold text-neutral-500">
-                                        Restante: R$ {(total - payments.reduce((acc, p) => acc + p.amount, 0)).toFixed(2)}
+                                        {payments.reduce((acc, p) => acc + p.amount, 0) >= total 
+                                            ? `Concluído (Troco: R$ ${(payments.reduce((acc, p) => acc + p.amount, 0) - total).toFixed(2)})`
+                                            : `Falta: R$ ${(total - payments.reduce((acc, p) => acc + p.amount, 0)).toFixed(2)}`
+                                        }
                                     </span>
                                 </div>
                                 
                                 {payments.map((p, idx) => (
-                                    <div key={idx} className="flex items-center justify-between bg-white border border-neutral-100 p-2 rounded text-xs">
-                                        <div className="flex flex-col">
-                                            <span className="font-bold text-neutral-900 uppercase">{p.method}</span>
-                                            {p.machine && <span className="text-[10px] text-neutral-500">{p.machine}</span>}
+                                    <div key={idx} className="flex items-center justify-between bg-white border border-neutral-200 p-2 rounded text-xs gap-2">
+                                        <div className="flex flex-col flex-1 min-w-0">
+                                            <span className="font-bold text-neutral-900 uppercase truncate">{p.method}</span>
+                                            {p.machine && <span className="text-[10px] text-neutral-500 truncate">{p.machine}</span>}
                                         </div>
-                                        <div className="flex items-center gap-3">
-                                            <span className="font-black text-neutral-900">R$ {p.amount.toFixed(2)}</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-xs text-neutral-400">R$</span>
+                                            <input 
+                                                type="number"
+                                                step="0.01"
+                                                value={p.amount}
+                                                onChange={(e) => {
+                                                    const val = parseFloat(e.target.value) || 0;
+                                                    setPayments(prev => prev.map((item, i) => i === idx ? { ...item, amount: val } : item));
+                                                }}
+                                                className="w-20 px-1.5 py-1 text-right font-bold text-neutral-900 border border-neutral-200 rounded focus:ring-1 focus:ring-neutral-900 outline-none"
+                                            />
                                             <button 
                                                 onClick={() => setPayments(prev => prev.filter((_, i) => i !== idx))}
-                                                className="text-red-500 hover:text-red-700"
+                                                className="text-red-500 hover:text-red-700 p-1"
                                             >
                                                 <Trash2 size={14} />
                                             </button>
@@ -1029,27 +1043,98 @@ export default function POSPage() {
                                     </div>
                                 ))}
 
-                                {payments.reduce((acc, p) => acc + p.amount, 0) < total && (
-                                    <button 
-                                        onClick={() => {
-                                            const remaining = total - payments.reduce((acc, p) => acc + p.amount, 0);
-                                            setPayments(prev => [...prev, { 
-                                                method: paymentMethod, 
-                                                amount: remaining,
-                                                machine: ['credito', 'debito', 'pix'].includes(paymentMethod) ? selectedMachine : undefined
-                                            }]);
-                                        }}
-                                        className="w-full flex items-center justify-center gap-2 py-2 border-2 border-dashed border-neutral-200 rounded-lg text-[10px] font-bold text-neutral-400 hover:border-neutral-900 hover:text-neutral-900 transition-all"
-                                    >
-                                        <Plus size={14} /> Adicionar Pagamento ({paymentMethod.toUpperCase()})
-                                    </button>
-                                )}
+                                <div className="space-y-2 pt-1 bg-white p-2 rounded-lg border border-neutral-200">
+                                    <div className="text-[10px] font-bold text-neutral-400 uppercase">Forma de Pagamento</div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <select
+                                            value={splitMethod}
+                                            onChange={(e) => setSplitMethod(e.target.value)}
+                                            className="px-2 py-1.5 text-xs font-bold border border-neutral-300 rounded-lg bg-neutral-50 text-neutral-900 outline-none focus:ring-1 focus:ring-neutral-900"
+                                        >
+                                            <option value="pix">Pix</option>
+                                            <option value="dinheiro">Dinheiro</option>
+                                            <option value="credito">C. Crédito</option>
+                                            <option value="debito">C. Débito</option>
+                                            <option value="nota">Nota (A Receber)</option>
+                                        </select>
+
+                                        {['credito', 'debito', 'pix'].includes(splitMethod) ? (
+                                            <select
+                                                value={splitMachine}
+                                                onChange={(e) => setSplitMachine(e.target.value)}
+                                                className="px-2 py-1.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50 text-neutral-900 outline-none focus:ring-1 focus:ring-neutral-900"
+                                            >
+                                                <option value="">Sem máquina</option>
+                                                {dbMachines.map(m => (
+                                                    <option key={m.id} value={m.name}>{m.name}</option>
+                                                ))}
+                                            </select>
+                                        ) : (
+                                            <div className="text-[10px] text-neutral-400 flex items-center justify-center font-medium">--</div>
+                                        )}
+                                    </div>
+
+                                    {splitMethod === 'credito' && (
+                                        <div className="flex items-center gap-2 pt-1">
+                                            <label className="text-[10px] font-bold text-neutral-500 uppercase">Parcelas:</label>
+                                            <select
+                                                value={installments.toString()}
+                                                onChange={(e) => setInstallments(parseInt(e.target.value))}
+                                                className="px-2 py-1 text-xs font-bold border border-neutral-300 rounded bg-neutral-50 text-neutral-900 outline-none"
+                                            >
+                                                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(num => (
+                                                    <option key={num} value={num.toString()}>{num}x (R$ {(total / num).toFixed(2)}/parc)</option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    )}
+
+                                    <div className="flex items-center gap-2">
+                                        <div className="relative flex-1">
+                                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-neutral-400 font-bold">R$</span>
+                                            <input
+                                                type="number"
+                                                step="0.01"
+                                                placeholder={(total - payments.reduce((acc, p) => acc + p.amount, 0)).toFixed(2)}
+                                                value={customPaymentAmount}
+                                                onChange={(e) => setCustomPaymentAmount(e.target.value)}
+                                                className="w-full pl-8 pr-2 py-1.5 text-xs font-bold border border-neutral-300 rounded-lg outline-none focus:ring-1 focus:ring-neutral-900 bg-white"
+                                            />
+                                        </div>
+                                        <button 
+                                            onClick={() => {
+                                                const remaining = total - payments.reduce((acc, p) => acc + p.amount, 0);
+                                                const valToAdd = customPaymentAmount ? parseFloat(customPaymentAmount) : Math.max(0, remaining);
+                                                if (valToAdd <= 0) return;
+
+                                                setPayments(prev => [...prev, { 
+                                                    method: splitMethod, 
+                                                    amount: valToAdd,
+                                                    machine: ['credito', 'debito', 'pix'].includes(splitMethod) ? (splitMachine || selectedMachine) : undefined
+                                                }]);
+                                                setCustomPaymentAmount('');
+                                            }}
+                                            className="px-3 py-1.5 bg-neutral-900 text-white rounded-lg text-xs font-bold hover:bg-neutral-800 transition-colors whitespace-nowrap flex items-center gap-1"
+                                        >
+                                            <Plus size={14} /> Adicionar
+                                        </button>
+                                    </div>
+
+                                    {payments.length > 0 && (
+                                        <button 
+                                            onClick={() => setPayments([])}
+                                            className="w-full text-right text-[10px] text-neutral-400 hover:text-red-500 transition-colors"
+                                        >
+                                            Limpar pagamentos adicionados
+                                        </button>
+                                    )}
+                                </div>
                             </div>
                         )}
 
                         <button
                             onClick={handleCheckout}
-                            disabled={cart.length === 0 || loading}
+                            disabled={(cart.length === 0 && !returnedItem) || loading}
                             className="w-full bg-neutral-900 text-white py-3 rounded-lg font-bold hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {loading ? 'Processando...' : 'Finalizar Venda'}

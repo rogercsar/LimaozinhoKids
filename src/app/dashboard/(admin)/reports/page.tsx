@@ -32,6 +32,7 @@ const ALL_REPORTS: Report[] = [
     { id: 6, category: 'Vendas', title: 'Vendas por Produto', description: 'Ranking de produtos mais vendidos e curva ABC', type: 'CSV' },
     { id: 7, category: 'Vendas', title: 'Cancelamentos e Devoluções', description: 'Produtos devolvidos e motivos', type: 'CSV' },
     { id: 22, category: 'Vendas', title: 'Relatório de Trocas', description: 'Detalhamento de produtos trocados, créditos e diferença de valores', type: 'CSV' },
+    { id: 23, category: 'Vendas', title: 'Comissões por Funcionária', description: 'Cálculo de comissão por vendedora excluindo a taxa de delivery/entrega', type: 'CSV' },
 
     // Financeiro
     { id: 8, category: 'Financeiro', title: 'Relatório por Máquina', description: 'Taxas e recebimentos agrupados por máquina (Infinity Pay, Pagseguro, etc)', type: 'XLS' },
@@ -279,6 +280,9 @@ export default function ReportsPage() {
                         query = query.eq('products.category', selectedReportCategory);
                     }
                     dateColumn = 'sales.created_at';
+                } else if (selectedReport.id === 23) {
+                    query = supabase.from('sales').select('id, created_at, total_amount, delivery_fee, discount, status, profiles!sales_user_id_fkey(full_name, commission_percentage)').neq('status', 'cancelled');
+                    dateColumn = 'created_at';
                 } else if (selectedReport.id === 7) {
                     query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone), profiles!sales_user_id_fkey(full_name)').eq('status', 'cancelled');
                 } else if (selectedReport.id === 1 || selectedReport.id === 4 || selectedReport.id === 5) {
@@ -371,6 +375,45 @@ export default function ReportsPage() {
                     Quantidade_Vendida: categoryStats[cat].quantity,
                     Faturamento_Total: categoryStats[cat].total.toFixed(2)
                 })).sort((a, b) => Number(b.Faturamento_Total) - Number(a.Faturamento_Total));
+            } else if (selectedReport?.id === 23) {
+                const employeeStats: Record<string, { name: string, commissionRate: number, totalSales: number, totalDelivery: number, netBase: number, salesCount: number }> = {};
+
+                data.forEach((sale: any) => {
+                    const empName = sale.profiles?.full_name || 'Vendedora Não Identificada';
+                    const commissionRate = Number(sale.profiles?.commission_percentage || 0);
+                    const saleTotal = Number(sale.total_amount || 0);
+                    const deliveryFee = Number(sale.delivery_fee || 0);
+                    const netBase = Math.max(0, saleTotal - deliveryFee);
+
+                    if (!employeeStats[empName]) {
+                        employeeStats[empName] = {
+                            name: empName,
+                            commissionRate,
+                            totalSales: 0,
+                            totalDelivery: 0,
+                            netBase: 0,
+                            salesCount: 0
+                        };
+                    }
+
+                    employeeStats[empName].totalSales += saleTotal;
+                    employeeStats[empName].totalDelivery += deliveryFee;
+                    employeeStats[empName].netBase += netBase;
+                    employeeStats[empName].salesCount += 1;
+                });
+
+                flattenedData = Object.values(employeeStats).map(emp => {
+                    const commissionVal = emp.netBase * (emp.commissionRate / 100);
+                    return {
+                        Funcionaria_Vendedora: emp.name,
+                        Qtd_Vendas: emp.salesCount,
+                        Total_Faturado_Bruto: emp.totalSales.toFixed(2),
+                        Taxa_Delivery_Excluida: emp.totalDelivery.toFixed(2),
+                        Base_Calculo_Comissao: emp.netBase.toFixed(2),
+                        Percentual_Comissao: `${emp.commissionRate}%`,
+                        Valor_Comissao_Pagar: commissionVal.toFixed(2)
+                    };
+                }).sort((a, b) => Number(b.Valor_Comissao_Pagar) - Number(a.Valor_Comissao_Pagar));
             } else if (selectedReport?.id === 6) {
                 const productStats: Record<string, { quantity: number, total: number, category: string }> = {};
                 data.forEach((item: any) => {
