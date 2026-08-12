@@ -48,7 +48,7 @@ export default function POSPage() {
     const [customPaymentAmount, setCustomPaymentAmount] = useState<string>('');
     const [splitMethod, setSplitMethod] = useState<string>('pix');
     const [splitMachine, setSplitMachine] = useState<string>('');
-    const [showPixModal, setShowPixModal] = useState(false);
+
 
     // Delivery State
     const [showDeliveryModal, setShowDeliveryModal] = useState(false);
@@ -515,7 +515,6 @@ export default function POSPage() {
             setSelectedCustomer('Venda Balcão');
             setInstallments(1);
             setSelectedMachine('');
-            setShowPixModal(false);
             setDeliveryMethod('retirada');
             setDeliveryDetails(null);
             setDeliveryFee(0);
@@ -553,20 +552,7 @@ export default function POSPage() {
             return;
         }
 
-        setLoading(true);
-
-        // Se houver Pix no meio dos pagamentos, mostrar o modal do Pix
-        // Se a lista de pagamentos estiver vazia, verificamos o paymentMethod selecionado
-        const hasPix = payments.length > 0 
-            ? payments.some(p => p.method === 'pix')
-            : splitMethod === 'pix';
-
-        if (hasPix) {
-            setShowPixModal(true);
-            // O usuário confirma manualmente que o Pix foi recebido no modal
-        } else {
-            confirmPayment();
-        }
+        confirmPayment();
     };
 
     // Handle Source Change
@@ -599,7 +585,7 @@ export default function POSPage() {
             {/* Catalog Section */}
             <div className="flex-1 flex flex-col min-w-0 gap-4 bg-white p-4 rounded-xl border border-neutral-200 min-h-[500px] md:min-h-0">
                 {/* Source Selector */}
-                <div className="mb-2">
+                <div className="mb-2 shrink-0">
                     <Select
                         options={[
                             { id: 'loja', name: 'Loja (Padrão)' },
@@ -613,7 +599,7 @@ export default function POSPage() {
                     />
                 </div>
 
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-4 shrink-0">
                     <div className="flex p-1 bg-neutral-100 rounded-lg">
                         <button
                             onClick={() => setOperationMode('venda')}
@@ -643,7 +629,7 @@ export default function POSPage() {
                 </div>
 
                 {operationMode === 'troca' && (
-                    <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl space-y-3">
+                    <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl space-y-3 shrink-0 max-h-[40vh] overflow-y-auto">
                         <div className="flex items-center justify-between">
                             <h3 className="text-sm font-bold text-amber-900 flex items-center gap-2">
                                 <Tag size={16} />
@@ -786,173 +772,176 @@ export default function POSPage() {
                     </div>
                 )}
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto">
-                    {filteredProducts.map(product => (
-                        <button
-                            key={product.id}
-                            onClick={() => addToCart(product)}
-                            className="flex flex-row md:flex-col items-center md:items-start p-3 border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors text-left gap-3 md:gap-0 w-full"
-                        >
-                            <div className="h-16 w-16 md:h-24 md:w-full bg-neutral-100 rounded-md md:mb-2 flex items-center justify-center text-neutral-400 font-bold shrink-0 overflow-hidden">
-                                {product.image_url ? (
-                                    <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
-                                ) : (
-                                    <span className="text-xs opacity-50">SEM FOTO</span>
-                                )}
-                            </div>
-                            <div className="flex flex-col flex-1 min-w-0 w-full">
-                                <span className="font-medium text-sm line-clamp-2 text-neutral-900 leading-tight mb-1">{product.name}</span>
-                                <div className="flex flex-wrap gap-x-2 text-[10px] text-neutral-500 mb-1">
-                                    {(product.colors?.name || product.color) && <span>Cor: {product.colors?.name || product.color}</span>}
-                                    {(product.sizes?.name || product.size) && <span>Tam: {product.sizes?.name || product.size}</span>}
+                <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {filteredProducts.map(product => (
+                            <button
+                                key={product.id}
+                                onClick={() => addToCart(product)}
+                                className="flex flex-row md:flex-col items-center md:items-start p-3 border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors text-left gap-3 md:gap-0 w-full"
+                            >
+                                <div className="h-16 w-16 md:h-24 md:w-full bg-neutral-100 rounded-md md:mb-2 flex items-center justify-center text-neutral-400 font-bold shrink-0 overflow-hidden">
+                                    {product.image_url ? (
+                                        <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
+                                    ) : (
+                                        <span className="text-xs opacity-50">SEM FOTO</span>
+                                    )}
                                 </div>
-                                <div className="flex items-center justify-between mt-auto pt-1 border-t border-neutral-50">
-                                    <span className="font-bold text-neutral-900">R$ {product.sale_price}</span>
-                                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${product.quantity <= 3 ? 'bg-amber-100 text-amber-700' : 'bg-neutral-100 text-neutral-600'}`}>
-                                        Estq: {product.quantity}
-                                    </span>
+                                <div className="flex flex-col flex-1 min-w-0 w-full">
+                                    <span className="font-medium text-sm line-clamp-2 text-neutral-900 leading-tight mb-1">{product.name}</span>
+                                    <div className="flex flex-wrap gap-x-2 text-[10px] text-neutral-500 mb-1">
+                                        {(product.colors?.name || product.color) && <span>Cor: {product.colors?.name || product.color}</span>}
+                                        {(product.sizes?.name || product.size) && <span>Tam: {product.sizes?.name || product.size}</span>}
+                                    </div>
+                                    <div className="flex items-center justify-between mt-auto pt-1 border-t border-neutral-50">
+                                        <span className="font-bold text-neutral-900">R$ {product.sale_price}</span>
+                                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${product.quantity <= 3 ? 'bg-amber-100 text-amber-700' : 'bg-neutral-100 text-neutral-600'}`}>
+                                            Estq: {product.quantity}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
-                    ))}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </div>
 
             {/* Cart Section */}
             <div className="w-full md:w-96 md:flex-none flex flex-col bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden md:min-h-0">
-                <div className="p-4 bg-neutral-50 border-b border-neutral-200 flex items-center gap-2">
+                <div className="p-4 bg-neutral-50 border-b border-neutral-200 flex items-center gap-2 shrink-0">
                     <ShoppingCart size={20} className="text-neutral-900" />
                     <h2 className="font-bold text-neutral-900">Carrinho</h2>
                 </div>
 
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 overflow-y-auto min-h-0">
                     {/* Configurations */}
-                    <div className="p-4 bg-white border-b border-neutral-200 space-y-3 shrink-0">
-                    <div>
-                        <Select
-                            label="Cliente"
-                            options={[
-                                { id: 'Venda Balcão', name: 'Venda Balcão' },
-                                ...dbCustomers.map(c => ({ id: c.name, name: c.name }))
-                            ]}
-                            value={selectedCustomer}
-                            valueType="id"
-                            onChange={(val) => setSelectedCustomer(val)}
-                            placeholder="Selecione o cliente"
-                            icon={<User size={18} />}
-                        />
-                    </div>
-
-                    <div>
-                        <label className="block text-xs font-bold text-neutral-400 uppercase tracking-widest mb-2 px-1">
-                            Data da Venda
-                        </label>
-                        <div className="flex items-center gap-3 p-3 bg-white border border-neutral-200 rounded-xl transition-all duration-200 focus-within:border-neutral-900 focus-within:ring-4 focus-within:ring-neutral-900/5 hover:border-neutral-300">
-                            <div className="text-neutral-400">
-                                <Calendar size={18} />
-                            </div>
-                            <input
-                                type="date"
-                                value={saleDate}
-                                onChange={(e) => setSaleDate(e.target.value)}
-                                className="flex-1 bg-transparent text-sm font-bold text-neutral-900 outline-none w-full"
+                    <div className="p-4 bg-white border-b border-neutral-200 space-y-3">
+                        <div>
+                            <Select
+                                label="Cliente"
+                                options={[
+                                    { id: 'Venda Balcão', name: 'Venda Balcão' },
+                                    ...dbCustomers.map(c => ({ id: c.name, name: c.name }))
+                                ]}
+                                value={selectedCustomer}
+                                valueType="id"
+                                onChange={(val) => setSelectedCustomer(val)}
+                                placeholder="Selecione o cliente"
+                                icon={<User size={18} />}
                             />
                         </div>
-                    </div>
 
-                    <div>
-                        <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1">Entrega</label>
-                        <div className="flex gap-2">
-                            <button
-                                onClick={() => handleDeliveryMethodChange('retirada')}
-                                className={`flex-1 py-1.5 text-xs font-medium rounded border ${deliveryMethod === 'retirada' ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-white text-neutral-600 border-neutral-300'}`}
-                            >
-                                Retirada (Mãos)
-                            </button>
-                            <button
-                                onClick={() => handleDeliveryMethodChange('delivery')}
-                                className={`flex-1 py-1.5 text-xs font-medium rounded border ${deliveryMethod === 'delivery' ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-white text-neutral-600 border-neutral-300'}`}
-                            >
-                                Delivery
-                            </button>
-                        </div>
-                        {deliveryMethod === 'delivery' && deliveryDetails && (
-                            <div className="mt-2 p-2 bg-neutral-50 rounded border border-neutral-100 text-xs text-neutral-600">
-                                <div className="flex justify-between items-center mb-1">
-                                    <span className="font-bold">Detalhes da Entrega</span>
-                                    <button onClick={() => setShowDeliveryModal(true)} className="text-blue-600 hover:underline">Editar</button>
+                        <div>
+                            <label className="block text-xs font-bold text-neutral-400 uppercase tracking-widest mb-2 px-1">
+                                Data da Venda
+                            </label>
+                            <div className="flex items-center gap-3 p-3 bg-white border border-neutral-200 rounded-xl transition-all duration-200 focus-within:border-neutral-900 focus-within:ring-4 focus-within:ring-neutral-900/5 hover:border-neutral-300">
+                                <div className="text-neutral-400">
+                                    <Calendar size={18} />
                                 </div>
-                                <p className="truncate">End: {deliveryDetails.address}</p>
-                                <p>Taxa: R$ {deliveryDetails.deliveryFee.toFixed(2)} ({deliveryFee > 0 ? 'Incluída no total' : 'Loja paga / Grátis'})</p>
+                                <input
+                                    type="date"
+                                    value={saleDate}
+                                    onChange={(e) => setSaleDate(e.target.value)}
+                                    className="flex-1 bg-transparent text-sm font-bold text-neutral-900 outline-none w-full"
+                                />
                             </div>
-                        )}
-                    </div>
-                </div>
+                        </div>
 
-                <div className="p-4 space-y-4">
-                    {cart.map(item => (
-                        <div key={item.cart_id} className="flex flex-col gap-2 bg-white border border-neutral-100 p-2 rounded shadow-sm">
-                            <div className="flex justify-between items-start">
-                                <div className="flex-1 min-w-0 pr-2">
-                                    <p className="text-sm font-medium text-neutral-900 line-clamp-2">{item.name}</p>
-                                    <p className={`text-xs ${item.isMimo ? 'text-green-600 font-bold' : 'text-neutral-500'}`}>
-                                        {item.isMimo ? 'R$ 0.00 (Mimo)' : `R$ ${item.sale_price} un.`}
-                                    </p>
+                        <div>
+                            <label className="block text-xs font-bold text-neutral-500 uppercase tracking-wide mb-1">Entrega</label>
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={() => handleDeliveryMethodChange('retirada')}
+                                    className={`flex-1 py-1.5 text-xs font-medium rounded border ${deliveryMethod === 'retirada' ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-white text-neutral-600 border-neutral-300'}`}
+                                >
+                                    Retirada (Mãos)
+                                </button>
+                                <button
+                                    onClick={() => handleDeliveryMethodChange('delivery')}
+                                    className={`flex-1 py-1.5 text-xs font-medium rounded border ${deliveryMethod === 'delivery' ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-white text-neutral-600 border-neutral-300'}`}
+                                >
+                                    Delivery
+                                </button>
+                            </div>
+                            {deliveryMethod === 'delivery' && deliveryDetails && (
+                                <div className="mt-2 p-2 bg-neutral-50 rounded border border-neutral-100 text-xs text-neutral-600">
+                                    <div className="flex justify-between items-center mb-1">
+                                        <span className="font-bold">Detalhes da Entrega</span>
+                                        <button onClick={() => setShowDeliveryModal(true)} className="text-blue-600 hover:underline">Editar</button>
+                                    </div>
+                                    <p className="truncate">End: {deliveryDetails.address}</p>
+                                    <p>Taxa: R$ {deliveryDetails.deliveryFee.toFixed(2)} ({deliveryFee > 0 ? 'Incluída no total' : 'Loja paga / Grátis'})</p>
                                 </div>
-                                <div className="flex items-center gap-1 shrink-0">
-                                    <button onClick={() => updateQuantity(item.cart_id, -1)} className="p-1 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-900">
-                                        <Minus size={14} />
-                                    </button>
-                                    <span className="text-sm font-bold w-6 text-center text-neutral-900">{item.quantity}</span>
-                                    <button onClick={() => updateQuantity(item.cart_id, 1)} className="p-1 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-900">
-                                        <Plus size={14} />
-                                    </button>
-                                    <button onClick={() => removeFromCart(item.cart_id)} className="p-1 text-red-500 hover:bg-red-50 rounded ml-1">
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Cart Items */}
+                    <div className="p-4 space-y-4">
+                        {cart.map(item => (
+                            <div key={item.cart_id} className="flex flex-col gap-2 bg-white border border-neutral-100 p-2 rounded shadow-sm">
+                                <div className="flex justify-between items-start">
+                                    <div className="flex-1 min-w-0 pr-2">
+                                        <p className="text-sm font-medium text-neutral-900 line-clamp-2">{item.name}</p>
+                                        <p className={`text-xs ${item.isMimo ? 'text-green-600 font-bold' : 'text-neutral-500'}`}>
+                                            {item.isMimo ? 'R$ 0.00 (Mimo)' : `R$ ${item.sale_price} un.`}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-1 shrink-0">
+                                        <button onClick={() => updateQuantity(item.cart_id, -1)} className="p-1 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-900">
+                                            <Minus size={14} />
+                                        </button>
+                                        <span className="text-sm font-bold w-6 text-center text-neutral-900">{item.quantity}</span>
+                                        <button onClick={() => updateQuantity(item.cart_id, 1)} className="p-1 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-900">
+                                            <Plus size={14} />
+                                        </button>
+                                        <button onClick={() => removeFromCart(item.cart_id)} className="p-1 text-red-500 hover:bg-red-50 rounded ml-1">
+                                            <Trash2 size={16} />
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2 mt-1 border-t border-neutral-100 pt-2">
+                                    <label className="flex items-center gap-2 cursor-pointer bg-neutral-50 px-2 py-1 rounded hover:bg-neutral-100 transition-colors">
+                                        <input type="checkbox" checked={item.isMimo} onChange={() => toggleMimo(item.cart_id)} className="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 w-3.5 h-3.5" />
+                                        <span className="text-xs font-bold text-neutral-600">Peça de Mimo (Brinde)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        ))}
+
+                        {/* Show Returned Item in Cart */}
+                        {operationMode === 'troca' && returnedItem && (
+                            <div className="flex flex-col gap-2 bg-amber-50 border border-amber-200 p-2 rounded shadow-sm">
+                                <div className="flex justify-between items-start">
+                                    <div className="flex-1 min-w-0 pr-2">
+                                        <p className="text-xs font-bold text-amber-800 uppercase tracking-tighter mb-1">Peça Devolvida</p>
+                                        <p className="text-sm font-medium text-neutral-900 line-clamp-2">{returnedItem.name}</p>
+                                        <p className="text-xs font-bold text-amber-600">- R$ {returnedItem.sale_price} (Troca)</p>
+                                    </div>
+                                    <button onClick={() => setReturnedItem(null)} className="p-1 text-amber-700 hover:bg-amber-100 rounded">
                                         <Trash2 size={16} />
                                     </button>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-2 mt-1 border-t border-neutral-100 pt-2">
-                                <label className="flex items-center gap-2 cursor-pointer bg-neutral-50 px-2 py-1 rounded hover:bg-neutral-100 transition-colors">
-                                    <input type="checkbox" checked={item.isMimo} onChange={() => toggleMimo(item.cart_id)} className="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 w-3.5 h-3.5" />
-                                    <span className="text-xs font-bold text-neutral-600">Peça de Mimo (Brinde)</span>
-                                </label>
-                            </div>
-                        </div>
-                    ))}
+                        )}
 
-                    {/* Show Returned Item in Cart */}
-                    {operationMode === 'troca' && returnedItem && (
-                        <div className="flex flex-col gap-2 bg-amber-50 border border-amber-200 p-2 rounded shadow-sm">
-                            <div className="flex justify-between items-start">
-                                <div className="flex-1 min-w-0 pr-2">
-                                    <p className="text-xs font-bold text-amber-800 uppercase tracking-tighter mb-1">Peça Devolvida</p>
-                                    <p className="text-sm font-medium text-neutral-900 line-clamp-2">{returnedItem.name}</p>
-                                    <p className="text-xs font-bold text-amber-600">- R$ {returnedItem.sale_price} (Troca)</p>
+                        {deliveryFee > 0 && (
+                            <div className="flex justify-between items-center bg-blue-50 p-2 rounded border border-blue-100">
+                                <div className="flex items-center gap-2">
+                                    <Truck size={16} className="text-blue-600" />
+                                    <p className="text-sm font-medium text-blue-900">Taxa de Entrega</p>
                                 </div>
-                                <button onClick={() => setReturnedItem(null)} className="p-1 text-amber-700 hover:bg-amber-100 rounded">
-                                    <Trash2 size={16} />
-                                </button>
+                                <span className="text-sm font-bold text-blue-900">R$ {deliveryFee.toFixed(2)}</span>
                             </div>
-                        </div>
-                    )}
-
-                    {deliveryFee > 0 && (
-                        <div className="flex justify-between items-center bg-blue-50 p-2 rounded border border-blue-100">
-                            <div className="flex items-center gap-2">
-                                <Truck size={16} className="text-blue-600" />
-                                <p className="text-sm font-medium text-blue-900">Taxa de Entrega</p>
-                            </div>
-                            <span className="text-sm font-bold text-blue-900">R$ {deliveryFee.toFixed(2)}</span>
-                        </div>
-                    )}
-                    {cart.length === 0 && !returnedItem && (
-                        <div className="text-center text-neutral-500 py-10 font-medium">Carrinho vazio</div>
-                    )}
+                        )}
+                        {cart.length === 0 && !returnedItem && (
+                            <div className="text-center text-neutral-500 py-10 font-medium">Carrinho vazio</div>
+                        )}
                     </div>
-                </div>
 
-                <div className="p-4 bg-neutral-50 border-t border-neutral-200 space-y-4 shrink-0">
+                    {/* Summary & Multi-Payment Details */}
+                    <div className="p-4 bg-neutral-50 border-t border-neutral-200 space-y-4">
                         {operationMode === 'troca' ? (
                             <div className="space-y-1 bg-white p-2.5 rounded-lg border border-amber-200 text-xs">
                                 <div className="flex justify-between text-neutral-600">
@@ -1015,33 +1004,37 @@ export default function POSPage() {
                                     </span>
                                 </div>
                                 
-                                {payments.map((p, idx) => (
-                                    <div key={idx} className="flex items-center justify-between bg-white border border-neutral-200 p-2 rounded text-xs gap-2">
-                                        <div className="flex flex-col flex-1 min-w-0">
-                                            <span className="font-bold text-neutral-900 uppercase truncate">{p.method}</span>
-                                            {p.machine && <span className="text-[10px] text-neutral-500 truncate">{p.machine}</span>}
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs text-neutral-400">R$</span>
-                                            <input 
-                                                type="number"
-                                                step="0.01"
-                                                value={p.amount}
-                                                onChange={(e) => {
-                                                    const val = parseFloat(e.target.value) || 0;
-                                                    setPayments(prev => prev.map((item, i) => i === idx ? { ...item, amount: val } : item));
-                                                }}
-                                                className="w-20 px-1.5 py-1 text-right font-bold text-neutral-900 border border-neutral-200 rounded focus:ring-1 focus:ring-neutral-900 outline-none"
-                                            />
-                                            <button 
-                                                onClick={() => setPayments(prev => prev.filter((_, i) => i !== idx))}
-                                                className="text-red-500 hover:text-red-700 p-1"
-                                            >
-                                                <Trash2 size={14} />
-                                            </button>
-                                        </div>
+                                {payments.length > 0 && (
+                                    <div className="max-h-36 overflow-y-auto space-y-2 pr-1">
+                                        {payments.map((p, idx) => (
+                                            <div key={idx} className="flex items-center justify-between bg-white border border-neutral-200 p-2 rounded text-xs gap-2">
+                                                <div className="flex flex-col flex-1 min-w-0">
+                                                    <span className="font-bold text-neutral-900 uppercase truncate">{p.method}</span>
+                                                    {p.machine && <span className="text-[10px] text-neutral-500 truncate">{p.machine}</span>}
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs text-neutral-400">R$</span>
+                                                    <input 
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={p.amount}
+                                                        onChange={(e) => {
+                                                            const val = parseFloat(e.target.value) || 0;
+                                                            setPayments(prev => prev.map((item, i) => i === idx ? { ...item, amount: val } : item));
+                                                        }}
+                                                        className="w-20 px-1.5 py-1 text-right font-bold text-neutral-900 border border-neutral-200 rounded focus:ring-1 focus:ring-neutral-900 outline-none"
+                                                    />
+                                                    <button 
+                                                        onClick={() => setPayments(prev => prev.filter((_, i) => i !== idx))}
+                                                        className="text-red-500 hover:text-red-700 p-1"
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
-                                ))}
+                                )}
 
                                 <div className="space-y-2 pt-1 bg-white p-2 rounded-lg border border-neutral-200">
                                     <div className="text-[10px] font-bold text-neutral-400 uppercase">Forma de Pagamento</div>
@@ -1131,60 +1124,31 @@ export default function POSPage() {
                                 </div>
                             </div>
                         )}
-
-                        <button
-                            onClick={handleCheckout}
-                            disabled={(cart.length === 0 && !returnedItem) || loading}
-                            className="w-full bg-neutral-900 text-white py-3 rounded-lg font-bold hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
-                            {loading ? 'Processando...' : 'Finalizar Venda'}
-                        </button>
                     </div>
                 </div>
 
-            {/* Pix Modal */}
-            {showPixModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowPixModal(false)} />
-                    <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95">
-                        <div className="p-6 text-center space-y-4">
-                            <h3 className="text-xl font-bold text-neutral-900">Pagamento via Pix</h3>
-                            <p className="text-sm text-neutral-500">Escaneie o QR Code abaixo para pagar</p>
-
-                            <div className="flex justify-center p-4 bg-white border border-neutral-200 rounded-lg">
-                                {/* Using an image for now as react-qr-code might need client-side only handling or we can use it if we import it */}
-                                <img
-                                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=00020126580014BR.GOV.BCB.PIX0136123e4567-e89b-12d3-a456-426614174000520400005303986540${total.toFixed(2).replace('.', '')}5802BR5913Renda Cafe6008Brasilia62070503***6304`}
-                                    alt="Pix QR Code"
-                                    className="w-48 h-48"
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <p className="font-bold text-2xl text-neutral-900">R$ {total.toFixed(2)}</p>
-                                <button className="text-sm text-blue-600 font-medium hover:underline">
-                                    Copiar código Pix
-                                </button>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3 pt-2">
-                                <button
-                                    onClick={() => { setShowPixModal(false); setLoading(false); }}
-                                    className="px-4 py-2 border border-neutral-300 rounded-lg text-neutral-700 font-medium hover:bg-neutral-50"
-                                >
-                                    Cancelar
-                                </button>
-                                <button
-                                    onClick={confirmPayment}
-                                    className="px-4 py-2 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700"
-                                >
-                                    Confirmar
-                                </button>
-                            </div>
+                {/* Fixed Bottom Action Bar */}
+                <div className="p-4 bg-white border-t border-neutral-200 shrink-0 space-y-2">
+                    {payments.length > 0 && total > 0 && (
+                        <div className="flex justify-between items-center text-xs font-bold px-1">
+                            <span className="text-neutral-500">Status Pgto:</span>
+                            {payments.reduce((acc, p) => acc + p.amount, 0) >= total ? (
+                                <span className="text-emerald-600 font-extrabold">Concluído</span>
+                            ) : (
+                                <span className="text-amber-600 font-extrabold">Falta R$ {(total - payments.reduce((acc, p) => acc + p.amount, 0)).toFixed(2)}</span>
+                            )}
                         </div>
-                    </div>
+                    )}
+                    <button
+                        onClick={handleCheckout}
+                        disabled={(cart.length === 0 && !returnedItem) || loading}
+                        className="w-full bg-neutral-900 text-white py-3 rounded-lg font-bold hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all"
+                    >
+                        {loading ? 'Processando...' : 'Finalizar Venda'}
+                    </button>
                 </div>
-            )}
+            </div>
+
 
             {/* Delivery Modal */}
             <DeliveryFormModal
