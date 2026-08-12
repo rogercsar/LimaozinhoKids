@@ -629,26 +629,52 @@ export default function POSPage() {
                 </div>
 
                 {operationMode === 'troca' && (
-                    <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl space-y-3 shrink-0 max-h-[40vh] overflow-y-auto">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-bold text-amber-900 flex items-center gap-2">
-                                <Tag size={16} />
-                                1. Item para Devolução (Troca)
-                            </h3>
-                            {returnedItem && (
-                                <button onClick={() => setReturnedItem(null)} className="text-xs text-amber-700 hover:underline">Remover</button>
-                            )}
-                        </div>
+                    <div className="bg-amber-50 border border-amber-200 p-2.5 rounded-xl shrink-0">
+                        {returnedItem ? (
+                            <div className="flex justify-between items-center bg-white p-2 rounded-lg border border-amber-300">
+                                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                    <div className="h-9 w-9 bg-neutral-100 rounded overflow-hidden shrink-0">
+                                        {returnedItem.image_url ? (
+                                            <img src={returnedItem.image_url} alt={returnedItem.name} className="w-full h-full object-cover" />
+                                        ) : (
+                                            <div className="w-full h-full flex items-center justify-center text-[7px] text-neutral-400 font-bold">FOTO</div>
+                                        )}
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-xs font-bold text-neutral-900 truncate">
+                                            <span className="text-amber-700 font-extrabold uppercase text-[10px] mr-1">Troca:</span> 
+                                            {returnedItem.name}
+                                        </p>
+                                        <p className="text-[10px] text-neutral-500 truncate">
+                                            {(returnedItem.colors?.name || returnedItem.color) ? `${returnedItem.colors?.name || returnedItem.color} | ` : ''}
+                                            {returnedItem.sizes?.name || returnedItem.size || ''}
+                                        </p>
+                                    </div>
+                                    <span className="text-xs font-black text-amber-600 shrink-0 mr-2">- R$ {returnedItem.sale_price}</span>
+                                </div>
+                                <button 
+                                    onClick={() => setReturnedItem(null)} 
+                                    className="text-xs font-bold text-amber-700 hover:text-amber-900 bg-amber-100 hover:bg-amber-200 px-2 py-1 rounded transition-colors shrink-0"
+                                >
+                                    Alterar
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                                        <Tag size={14} />
+                                        1. Selecione o Produto para Devolução (Troca)
+                                    </h3>
+                                </div>
 
-                        {!returnedItem ? (
-                            <div className="space-y-3">
                                 {selectedCustomer !== 'Venda Balcão' ? (
-                                    <div className="space-y-2">
-                                        <p className="text-[10px] font-bold text-amber-700 uppercase">Escolha do Histórico de Compras</p>
+                                    <div className="space-y-1">
+                                        <p className="text-[9px] font-bold text-amber-700 uppercase">Histórico de Compras do Cliente</p>
                                         {historyLoading ? (
-                                            <div className="text-center py-4 text-amber-600 text-xs">Carregando histórico...</div>
+                                            <div className="text-center py-2 text-amber-600 text-xs">Carregando...</div>
                                         ) : customerHistory.length > 0 ? (
-                                            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                                            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
                                                 {customerHistory.map((item, idx) => (
                                                     <button
                                                         key={`${item.id}-${idx}`}
@@ -656,18 +682,17 @@ export default function POSPage() {
                                                             setReturnedItem({ ...item, quantity: 1 });
                                                             setTimeout(() => searchInputRef.current?.focus(), 100);
                                                         }}
-                                                        className="flex-shrink-0 w-28 bg-white border border-amber-200 p-2 rounded-lg hover:border-amber-400 transition-colors text-left"
+                                                        className="flex-shrink-0 w-24 bg-white border border-amber-200 p-1.5 rounded-lg hover:border-amber-400 transition-colors text-left"
                                                     >
-                                                        <div className="h-16 w-full bg-neutral-100 rounded mb-1 overflow-hidden">
+                                                        <div className="h-12 w-full bg-neutral-100 rounded mb-1 overflow-hidden">
                                                             {item.image_url ? (
                                                                 <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />
                                                             ) : (
-                                                                <div className="w-full h-full flex items-center justify-center text-[8px] text-neutral-400">SEM FOTO</div>
+                                                                <div className="w-full h-full flex items-center justify-center text-[7px] text-neutral-400">SEM FOTO</div>
                                                             )}
                                                         </div>
-                                                        <p className="text-[10px] font-medium line-clamp-1 text-neutral-900">{item.name}</p>
-                                                        <p className="text-[10px] font-bold text-neutral-900">R$ {item.sale_price}</p>
-                                                        <p className="text-[8px] text-neutral-400">Em: {new Date(item.sale_date).toLocaleDateString()}</p>
+                                                        <p className="text-[9px] font-medium line-clamp-1 text-neutral-900">{item.name}</p>
+                                                        <p className="text-[9px] font-bold text-neutral-900">R$ {item.sale_price}</p>
                                                     </button>
                                                 ))}
                                             </div>
@@ -676,25 +701,24 @@ export default function POSPage() {
                                         )}
                                     </div>
                                 ) : (
-                                    <div className="space-y-2">
-                                        <p className="text-[10px] font-bold text-amber-700 uppercase">Pesquisar Produto Devolvido</p>
+                                    <div className="space-y-1.5">
                                         <div className="relative">
-                                            <Search className="absolute left-2 top-2 text-amber-500" size={14} />
+                                            <Search className="absolute left-2 top-2 text-amber-500" size={13} />
                                             <input
                                                 type="text"
-                                                placeholder="Nome, cor, tamanho..."
-                                                className="w-full pl-8 pr-4 py-1.5 text-xs border border-amber-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500 bg-white"
+                                                placeholder="Buscar produto devolvido (Nome, cor, tamanho)..."
+                                                className="w-full pl-7 pr-3 py-1 text-xs border border-amber-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500 bg-white"
                                                 value={exchangeSearchTerm}
                                                 onChange={e => setExchangeSearchTerm(e.target.value)}
                                             />
                                         </div>
                                         {exchangeSearchTerm && (
-                                            <div className="max-h-60 overflow-y-auto divide-y divide-neutral-100 bg-white border border-amber-200 rounded-xl p-1.5 shadow-lg">
+                                            <div className="max-h-40 overflow-y-auto divide-y divide-neutral-100 bg-white border border-amber-200 rounded-xl p-1 shadow-lg">
                                                 {products.filter(p => {
                                                     const searchWords = exchangeSearchTerm.toLowerCase().split(/\s+/).filter(w => w.length > 0);
                                                     const searchableText = getSearchableText(p);
                                                     return searchWords.every(word => searchableText.includes(word));
-                                                }).slice(0, 10).map(product => (
+                                                }).slice(0, 8).map(product => (
                                                     <button
                                                         key={product.id}
                                                         onClick={() => { 
@@ -702,35 +726,24 @@ export default function POSPage() {
                                                             setExchangeSearchTerm(''); 
                                                             setTimeout(() => searchInputRef.current?.focus(), 100);
                                                         }}
-                                                        className="w-full text-left p-2.5 hover:bg-amber-50 rounded-lg flex items-center gap-3 transition-colors group"
+                                                        className="w-full text-left p-1.5 hover:bg-amber-50 rounded-lg flex items-center gap-2 transition-colors"
                                                     >
-                                                        <div className="w-9 h-9 bg-neutral-100 rounded-md overflow-hidden shrink-0 flex items-center justify-center text-neutral-400 font-bold border border-neutral-200">
+                                                        <div className="w-7 h-7 bg-neutral-100 rounded overflow-hidden shrink-0 flex items-center justify-center text-neutral-400 font-bold border border-neutral-200">
                                                             {product.image_url ? (
                                                                 <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
                                                             ) : (
-                                                                <span className="text-[9px] font-black opacity-40">FOTO</span>
+                                                                <span className="text-[7px] font-black opacity-40">FOTO</span>
                                                             )}
                                                         </div>
                                                         <div className="flex-1 min-w-0">
-                                                            <p className="text-sm font-bold text-neutral-900 truncate group-hover:text-amber-900">{product.name}</p>
-                                                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                                                {(product.colors?.name || product.color) && (
-                                                                    <span className="text-[11px] font-bold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded">
-                                                                        Cor: {product.colors?.name || product.color}
-                                                                    </span>
-                                                                )}
-                                                                {(product.sizes?.name || product.size) && (
-                                                                    <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
-                                                                        Tam: {product.sizes?.name || product.size}
-                                                                    </span>
-                                                                )}
-                                                            </div>
+                                                            <p className="text-xs font-bold text-neutral-900 truncate">{product.name}</p>
+                                                            <p className="text-[10px] text-neutral-500 truncate">
+                                                                {product.colors?.name || product.color} | {product.sizes?.name || product.size}
+                                                            </p>
                                                         </div>
-                                                        <div className="text-right shrink-0">
-                                                            <span className="text-sm font-black text-amber-800 bg-amber-100/80 px-2 py-1 rounded-md">
-                                                                R$ {product.sale_price}
-                                                            </span>
-                                                        </div>
+                                                        <span className="text-xs font-black text-amber-800 shrink-0">
+                                                            R$ {product.sale_price}
+                                                        </span>
                                                     </button>
                                                 ))}
                                             </div>
@@ -738,37 +751,7 @@ export default function POSPage() {
                                     </div>
                                 )}
                             </div>
-                        ) : (
-                            <div className="bg-white p-3 rounded-lg border border-amber-300 flex justify-between items-center">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-10 w-10 bg-neutral-100 rounded overflow-hidden">
-                                        {returnedItem.image_url && <img src={returnedItem.image_url} alt={returnedItem.name} className="w-full h-full object-cover" />}
-                                    </div>
-                                    <div>
-                                        <p className="text-xs font-bold text-neutral-900">{returnedItem.name}</p>
-                                        <p className="text-[10px] text-neutral-500">
-                                            {returnedItem.colors?.name || returnedItem.color} | {returnedItem.sizes?.name || returnedItem.size}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <p className="text-xs font-black text-amber-600">- R$ {returnedItem.sale_price}</p>
-                                </div>
-                            </div>
                         )}
-                        
-                        <div className="pt-2 border-t border-amber-200">
-                            <button 
-                                onClick={() => searchInputRef.current?.focus()}
-                                className="w-full text-left group"
-                            >
-                                <h3 className="text-sm font-bold text-amber-900 flex items-center gap-2 group-hover:text-amber-700 transition-colors">
-                                    <Plus size={16} className="text-amber-500 animate-pulse" />
-                                    2. Selecione o Novo Produto abaixo:
-                                </h3>
-                                <p className="text-[10px] text-amber-600 ml-6">Clique aqui para buscar ou escolha no catálogo abaixo</p>
-                            </button>
-                        </div>
                     </div>
                 )}
 
