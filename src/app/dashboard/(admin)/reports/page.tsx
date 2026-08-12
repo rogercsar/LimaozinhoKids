@@ -79,6 +79,9 @@ export default function ReportsPage() {
     const [reportSizes, setReportSizes] = useState<string[]>([]);
     const [selectedReportMachine, setSelectedReportMachine] = useState('Todas');
     const [selectedReportSize, setSelectedReportSize] = useState('Todos');
+    const [reportEmployees, setReportEmployees] = useState<any[]>([]);
+    const [selectedReportEmployee, setSelectedReportEmployee] = useState('Todos');
+    const [companyName, setCompanyName] = useState('Renda Café');
 
     // Visual Dashboard State
     const [visualPeriodPreset, setVisualPeriodPreset] = useState<'month' | '30days' | 'year' | 'all'>('month');
@@ -119,6 +122,16 @@ export default function ReportsPage() {
                     return null;
                 }).filter(Boolean)));
                 setReportMachines(machines as string[]);
+            }
+
+            const { data: emps } = await supabase.from('profiles').select('id, full_name').order('full_name');
+            if (emps) {
+                setReportEmployees(emps.filter((e: any) => e.full_name));
+            }
+
+            const { data: theme } = await supabase.from('company_themes').select('company_name').limit(1).maybeSingle();
+            if (theme?.company_name) {
+                setCompanyName(theme.company_name);
             }
         };
         fetchFilterData();
@@ -241,16 +254,18 @@ export default function ReportsPage() {
         }
     };
 
-    const reportHasFilter = (reportId: number, filterType: 'customer' | 'category' | 'machine' | 'size') => {
+    const reportHasFilter = (reportId: number, filterType: 'customer' | 'category' | 'machine' | 'size' | 'employee') => {
         const customerReports = [4, 5, 12, 13, 14, 15, 22];
         const categoryReports = [2, 6, 12, 22, 19, 20];
         const machineReports = [8];
         const sizeReports = [3, 14];
+        const employeeReports = [1, 7, 23];
 
         if (filterType === 'customer') return customerReports.includes(reportId);
         if (filterType === 'category') return categoryReports.includes(reportId);
         if (filterType === 'machine') return machineReports.includes(reportId);
         if (filterType === 'size') return sizeReports.includes(reportId);
+        if (filterType === 'employee') return employeeReports.includes(reportId);
         return false;
     };
 
@@ -315,6 +330,11 @@ export default function ReportsPage() {
             if (endDate) query = query.lte(dateColumn, endDate + 'T23:59:59');
 
             if (selectedReport) {
+                if (reportHasFilter(selectedReport.id, 'employee') && selectedReportEmployee !== 'Todos') {
+                    if (selectedReport.category === 'Vendas') {
+                        query = query.eq(selectedReport.id === 22 ? 'sales.user_id' : 'user_id', selectedReportEmployee);
+                    }
+                }
                 if (reportHasFilter(selectedReport.id, 'customer') && selectedReportCustomer !== 'Todos') {
                     if (selectedReport.category === 'Vendas') {
                         query = query.eq(selectedReport.id === 22 ? 'sales.customer_id' : 'customer_id', selectedReportCustomer);
@@ -551,17 +571,24 @@ export default function ReportsPage() {
             if (exportFormat === 'PDF') {
                 const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
                 
-                // Title
+                // Company Name Header
                 doc.setFontSize(16);
                 doc.setFont('helvetica', 'bold');
-                doc.text(selectedReport?.title || 'Relatório', 40, 40);
+                doc.setTextColor(23, 23, 23);
+                doc.text(companyName.toUpperCase(), 40, 36);
+
+                // Report Title
+                doc.setFontSize(11);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(70, 70, 70);
+                doc.text(selectedReport?.title || 'Relatório', 40, 52);
 
                 // Subtitle
-                doc.setFontSize(9);
+                doc.setFontSize(8.5);
                 doc.setFont('helvetica', 'normal');
-                doc.setTextColor(100);
+                doc.setTextColor(120);
                 const dateStr = `Gerado em: ${new Date().toLocaleString('pt-BR')} | Período: ${startDate || 'Início'} até ${endDate || 'Hoje'}`;
-                doc.text(dateStr, 40, 54);
+                doc.text(dateStr, 40, 65);
 
                 const headers = Object.keys(flattenedData[0]);
                 const tableRows = flattenedData.map((row: any) => headers.map(h => String(row[h] ?? '')));
@@ -569,7 +596,7 @@ export default function ReportsPage() {
                 autoTable(doc, {
                     head: [headers],
                     body: tableRows,
-                    startY: 68,
+                    startY: 78,
                     styles: {
                         fontSize: 8,
                         cellPadding: 5,
@@ -600,12 +627,27 @@ export default function ReportsPage() {
                     }
                 });
 
+                // Footer on all pages
+                const totalPages = (doc as any).internal.getNumberOfPages();
+                for (let i = 1; i <= totalPages; i++) {
+                    doc.setPage(i);
+                    doc.setFontSize(8);
+                    doc.setTextColor(140);
+                    doc.text(
+                        `${companyName} - Sistema de Gestão Inteligente | Página ${i} de ${totalPages}`,
+                        doc.internal.pageSize.width / 2,
+                        doc.internal.pageSize.height - 18,
+                        { align: 'center' }
+                    );
+                }
+
                 const fileName = `relatorio_${selectedReport?.title.replace(/\s+/g, '_').toLowerCase()}.pdf`;
                 doc.save(fileName);
             } else if (exportFormat === 'CSV') {
                 const headers = Object.keys(flattenedData[0]).join(',');
                 const rows = flattenedData.map((obj: any) => Object.values(obj).map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
-                const csv = `${headers}\n${rows}`;
+                const csvHeader = `"${companyName.toUpperCase()} - RELATÓRIO DE ${selectedReport?.title.toUpperCase()}"\n"Gerado em: ${new Date().toLocaleString('pt-BR')} | Período: ${startDate || 'Início'} até ${endDate || 'Hoje'}"\n\n`;
+                const csv = `${csvHeader}${headers}\n${rows}`;
                 
                 const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
                 const url = window.URL.createObjectURL(blob);
@@ -621,18 +663,20 @@ export default function ReportsPage() {
                     const html = `
                         <html>
                             <head>
-                                <title>${selectedReport?.title}</title>
+                                <title>${companyName} - ${selectedReport?.title}</title>
                                 <style>
-                                    body { font-family: sans-serif; padding: 20px; }
-                                    h1 { color: #171717; margin-bottom: 5px; }
-                                    p { color: #666; font-size: 12px; margin-bottom: 20px; }
+                                    body { font-family: sans-serif; padding: 20px; color: #171717; }
+                                    .company-name { font-size: 20px; font-weight: 900; text-transform: uppercase; margin-bottom: 2px; color: #171717; }
+                                    h1 { color: #404040; margin-top: 0; margin-bottom: 4px; font-size: 14px; font-weight: bold; }
+                                    p { color: #737373; font-size: 11px; margin-bottom: 20px; }
                                     table { width: 100%; border-collapse: collapse; font-size: 10px; }
                                     th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
                                     th { background-color: #f5f5f5; font-weight: bold; }
-                                    .footer { margin-top: 20px; font-size: 8px; text-align: center; color: #999; }
+                                    .footer { margin-top: 25px; font-size: 9px; text-align: center; color: #a3a3a3; }
                                 </style>
                             </head>
                             <body>
+                                <div class="company-name">${companyName}</div>
                                 <h1>${selectedReport?.title}</h1>
                                 <p>Gerado em: ${new Date().toLocaleString('pt-BR')} | Período: ${startDate || 'Início'} até ${endDate || 'Hoje'}</p>
                                 <table>
@@ -653,7 +697,7 @@ export default function ReportsPage() {
                                         }).join('')}
                                     </tbody>
                                 </table>
-                                <div class="footer">Gerado por Renda Café POS - Sistema de Gestão Inteligente</div>
+                                <div class="footer">Gerado por ${companyName} - Sistema de Gestão Inteligente</div>
                                 <script>window.print();</script>
                             </body>
                         </html>
@@ -1077,6 +1121,18 @@ export default function ReportsPage() {
 
                                 {selectedReport && (
                                     <>
+                                        {reportHasFilter(selectedReport.id, 'employee') && (
+                                            <div>
+                                                <label className="block text-xs font-semibold text-neutral-700 mb-1">Funcionária (Vendedora)</label>
+                                                <Select
+                                                    options={[{ id: 'Todos', name: 'Todas as Funcionárias' }, ...reportEmployees.map(e => ({ id: e.id, name: e.full_name }))]}
+                                                    value={selectedReportEmployee}
+                                                    valueType="id"
+                                                    onChange={(val) => setSelectedReportEmployee(val as string)}
+                                                    placeholder="Selecione a funcionária"
+                                                />
+                                            </div>
+                                        )}
                                         {reportHasFilter(selectedReport.id, 'customer') && (
                                             <div>
                                                 <label className="block text-xs font-semibold text-neutral-700 mb-1">Cliente</label>
