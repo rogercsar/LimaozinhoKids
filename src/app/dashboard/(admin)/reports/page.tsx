@@ -281,7 +281,7 @@ export default function ReportsPage() {
                     }
                     dateColumn = 'sales.created_at';
                 } else if (selectedReport.id === 23) {
-                    query = supabase.from('sales').select('id, created_at, total_amount, delivery_fee, discount, status, profiles!sales_user_id_fkey(full_name, commission_percentage)').neq('status', 'cancelled');
+                    query = supabase.from('sales').select('id, created_at, total_amount, delivery_fee, discount, status, payment_method, customers(name), profiles!sales_user_id_fkey(full_name, commission_percentage)').neq('status', 'cancelled').order('created_at', { ascending: false });
                     dateColumn = 'created_at';
                 } else if (selectedReport.id === 7) {
                     query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone), profiles!sales_user_id_fkey(full_name)').eq('status', 'cancelled');
@@ -376,44 +376,103 @@ export default function ReportsPage() {
                     Faturamento_Total: categoryStats[cat].total.toFixed(2)
                 })).sort((a, b) => Number(b.Faturamento_Total) - Number(a.Faturamento_Total));
             } else if (selectedReport?.id === 23) {
-                const employeeStats: Record<string, { name: string, commissionRate: number, totalSales: number, totalDelivery: number, netBase: number, salesCount: number }> = {};
+                const salesByEmployee: Record<string, any[]> = {};
 
                 data.forEach((sale: any) => {
                     const empName = sale.profiles?.full_name || 'Vendedora Não Identificada';
-                    const commissionRate = Number(sale.profiles?.commission_percentage || 0);
-                    const saleTotal = Number(sale.total_amount || 0);
-                    const deliveryFee = Number(sale.delivery_fee || 0);
-                    const netBase = Math.max(0, saleTotal - deliveryFee);
-
-                    if (!employeeStats[empName]) {
-                        employeeStats[empName] = {
-                            name: empName,
-                            commissionRate,
-                            totalSales: 0,
-                            totalDelivery: 0,
-                            netBase: 0,
-                            salesCount: 0
-                        };
+                    if (!salesByEmployee[empName]) {
+                        salesByEmployee[empName] = [];
                     }
-
-                    employeeStats[empName].totalSales += saleTotal;
-                    employeeStats[empName].totalDelivery += deliveryFee;
-                    employeeStats[empName].netBase += netBase;
-                    employeeStats[empName].salesCount += 1;
+                    salesByEmployee[empName].push(sale);
                 });
 
-                flattenedData = Object.values(employeeStats).map(emp => {
-                    const commissionVal = emp.netBase * (emp.commissionRate / 100);
-                    return {
-                        Funcionaria_Vendedora: emp.name,
-                        Qtd_Vendas: emp.salesCount,
-                        Total_Faturado_Bruto: emp.totalSales.toFixed(2),
-                        Taxa_Delivery_Excluida: emp.totalDelivery.toFixed(2),
-                        Base_Calculo_Comissao: emp.netBase.toFixed(2),
-                        Percentual_Comissao: `${emp.commissionRate}%`,
-                        Valor_Comissao_Pagar: commissionVal.toFixed(2)
-                    };
-                }).sort((a, b) => Number(b.Valor_Comissao_Pagar) - Number(a.Valor_Comissao_Pagar));
+                let grandTotalSales = 0;
+                let grandTotalDelivery = 0;
+                let grandTotalNetBase = 0;
+                let grandTotalCommission = 0;
+                let grandTotalSalesCount = 0;
+
+                const rows: any[] = [];
+
+                Object.keys(salesByEmployee).sort().forEach(empName => {
+                    const empSales = salesByEmployee[empName];
+                    let empTotalSales = 0;
+                    let empTotalDelivery = 0;
+                    let empTotalNetBase = 0;
+                    let empTotalCommission = 0;
+                    let empCommissionRate = 0;
+
+                    empSales.forEach((sale: any) => {
+                        const commissionRate = Number(sale.profiles?.commission_percentage || 0);
+                        empCommissionRate = commissionRate;
+                        const saleTotal = Number(sale.total_amount || 0);
+                        const deliveryFee = Number(sale.delivery_fee || 0);
+                        const netBase = Math.max(0, saleTotal - deliveryFee);
+                        const commissionVal = netBase * (commissionRate / 100);
+
+                        empTotalSales += saleTotal;
+                        empTotalDelivery += deliveryFee;
+                        empTotalNetBase += netBase;
+                        empTotalCommission += commissionVal;
+
+                        const dateFormatted = new Date(sale.created_at).toLocaleString('pt-BR', { 
+                            day: '2-digit', 
+                            month: '2-digit', 
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        });
+
+                        rows.push({
+                            Data_Venda: dateFormatted,
+                            ID_Venda: `#${sale.id.slice(0, 8)}`,
+                            Funcionaria_Vendedora: empName,
+                            Cliente: sale.customers?.name || 'Venda Balcão',
+                            Forma_Pagamento: sale.payment_method || '-',
+                            Valor_Bruto: saleTotal.toFixed(2),
+                            Taxa_Delivery_Excluida: deliveryFee.toFixed(2),
+                            Base_Calculo_Comissao: netBase.toFixed(2),
+                            Percentual_Comissao: `${commissionRate}%`,
+                            Valor_Comissao: commissionVal.toFixed(2)
+                        });
+                    });
+
+                    // Subtotal da vendedora
+                    rows.push({
+                        Data_Venda: `--- SUBTOTAL ${empName.toUpperCase()} ---`,
+                        ID_Venda: `${empSales.length} vendas`,
+                        Funcionaria_Vendedora: empName,
+                        Cliente: '---',
+                        Forma_Pagamento: '---',
+                        Valor_Bruto: empTotalSales.toFixed(2),
+                        Taxa_Delivery_Excluida: empTotalDelivery.toFixed(2),
+                        Base_Calculo_Comissao: empTotalNetBase.toFixed(2),
+                        Percentual_Comissao: `${empCommissionRate}%`,
+                        Valor_Comissao: empTotalCommission.toFixed(2)
+                    });
+
+                    grandTotalSales += empTotalSales;
+                    grandTotalDelivery += empTotalDelivery;
+                    grandTotalNetBase += empTotalNetBase;
+                    grandTotalCommission += empTotalCommission;
+                    grandTotalSalesCount += empSales.length;
+                });
+
+                // Total Geral no final
+                rows.push({
+                    Data_Venda: '=== TOTAL GERAL ===',
+                    ID_Venda: `${grandTotalSalesCount} vendas`,
+                    Funcionaria_Vendedora: `${Object.keys(salesByEmployee).length} funcionárias`,
+                    Cliente: '---',
+                    Forma_Pagamento: '---',
+                    Valor_Bruto: grandTotalSales.toFixed(2),
+                    Taxa_Delivery_Excluida: grandTotalDelivery.toFixed(2),
+                    Base_Calculo_Comissao: grandTotalNetBase.toFixed(2),
+                    Percentual_Comissao: '---',
+                    Valor_Comissao: grandTotalCommission.toFixed(2)
+                });
+
+                flattenedData = rows;
             } else if (selectedReport?.id === 6) {
                 const productStats: Record<string, { quantity: number, total: number, category: string }> = {};
                 data.forEach((item: any) => {
@@ -525,9 +584,17 @@ export default function ReportsPage() {
                                         <tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr>
                                     </thead>
                                     <tbody>
-                                        ${flattenedData.map((row: any) => `
-                                            <tr>${headers.map(h => `<td>${row[h]}</td>`).join('')}</tr>
-                                        `).join('')}
+                                        ${flattenedData.map((row: any) => {
+                                            const firstVal = String(row[headers[0]] || '');
+                                            const isTotalRow = firstVal.includes('TOTAL') || firstVal.includes('SUBTOTAL');
+                                            const isGrandTotal = firstVal.includes('TOTAL GERAL');
+                                            const rowStyle = isGrandTotal 
+                                                ? 'style="background-color: #171717; color: #ffffff; font-weight: bold;"' 
+                                                : isTotalRow 
+                                                ? 'style="background-color: #f5f5f5; font-weight: bold;"' 
+                                                : '';
+                                            return `<tr ${rowStyle}>${headers.map(h => `<td>${row[h]}</td>`).join('')}</tr>`;
+                                        }).join('')}
                                     </tbody>
                                 </table>
                                 <div class="footer">Gerado por Renda Café POS - Sistema de Gestão Inteligente</div>
