@@ -11,6 +11,8 @@ import {
     ResponsiveContainer, PieChart as RechartsPieChart, Pie, Cell, AreaChart, Area 
 } from 'recharts';
 import Select from '@/components/ui/Select';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 type ReportCategory = 'Vendas' | 'Financeiro' | 'Estoque' | 'Clientes' | 'Operacional';
 
@@ -67,7 +69,7 @@ export default function ReportsPage() {
     const [isGenerating, setIsGenerating] = useState(false);
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
-    const [exportFormat, setExportFormat] = useState<'CSV' | 'HTML' | 'PDF'>('CSV');
+    const [exportFormat, setExportFormat] = useState<'PDF' | 'CSV' | 'PRINT'>('PDF');
     
     const [selectedReportCategory, setSelectedReportCategory] = useState('Todas');
     const [reportCustomers, setReportCustomers] = useState<any[]>([]);
@@ -546,7 +548,61 @@ export default function ReportsPage() {
                 });
             }
 
-            if (exportFormat === 'CSV') {
+            if (exportFormat === 'PDF') {
+                const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+                
+                // Title
+                doc.setFontSize(16);
+                doc.setFont('helvetica', 'bold');
+                doc.text(selectedReport?.title || 'Relatório', 40, 40);
+
+                // Subtitle
+                doc.setFontSize(9);
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(100);
+                const dateStr = `Gerado em: ${new Date().toLocaleString('pt-BR')} | Período: ${startDate || 'Início'} até ${endDate || 'Hoje'}`;
+                doc.text(dateStr, 40, 54);
+
+                const headers = Object.keys(flattenedData[0]);
+                const tableRows = flattenedData.map((row: any) => headers.map(h => String(row[h] ?? '')));
+
+                autoTable(doc, {
+                    head: [headers],
+                    body: tableRows,
+                    startY: 68,
+                    styles: {
+                        fontSize: 8,
+                        cellPadding: 5,
+                        font: 'helvetica'
+                    },
+                    headStyles: {
+                        fillColor: [23, 23, 23],
+                        textColor: [255, 255, 255],
+                        fontStyle: 'bold'
+                    },
+                    alternateRowStyles: {
+                        fillColor: [250, 250, 250]
+                    },
+                    didParseCell: (dataCell) => {
+                        const rawRow = flattenedData[dataCell.row.index];
+                        if (rawRow) {
+                            const firstColVal = String(rawRow[headers[0]] || '');
+                            if (firstColVal.includes('TOTAL GERAL')) {
+                                dataCell.cell.styles.fillColor = [23, 23, 23];
+                                dataCell.cell.styles.textColor = [255, 255, 255];
+                                dataCell.cell.styles.fontStyle = 'bold';
+                            } else if (firstColVal.includes('SUBTOTAL') || firstColVal.includes('TOTAL')) {
+                                dataCell.cell.styles.fillColor = [240, 240, 240];
+                                dataCell.cell.styles.textColor = [23, 23, 23];
+                                dataCell.cell.styles.fontStyle = 'bold';
+                            }
+                        }
+                    }
+                });
+
+                const fileName = `relatorio_${selectedReport?.title.replace(/\s+/g, '_').toLowerCase()}.pdf`;
+                doc.save(fileName);
+            } else if (exportFormat === 'CSV') {
                 const headers = Object.keys(flattenedData[0]).join(',');
                 const rows = flattenedData.map((obj: any) => Object.values(obj).map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
                 const csv = `${headers}\n${rows}`;
@@ -556,59 +612,6 @@ export default function ReportsPage() {
                 const a = document.createElement('a');
                 a.href = url;
                 a.download = `relatorio_${selectedReport?.title.replace(/\s+/g, '_').toLowerCase()}.csv`;
-                a.click();
-                window.URL.revokeObjectURL(url);
-            } else if (exportFormat === 'HTML') {
-                const headers = Object.keys(flattenedData[0]);
-                const html = `
-                    <!DOCTYPE html>
-                    <html>
-                        <head>
-                            <meta charset="utf-8" />
-                            <title>${selectedReport?.title}</title>
-                            <style>
-                                body { font-family: system-ui, -apple-system, sans-serif; padding: 30px; background: #ffffff; color: #171717; }
-                                h1 { font-size: 20px; font-weight: bold; margin-bottom: 4px; color: #171717; }
-                                p.meta { color: #737373; font-size: 12px; margin-bottom: 24px; }
-                                table { width: 100%; border-collapse: collapse; font-size: 11px; }
-                                th, td { border: 1px solid #e5e5e5; padding: 10px 12px; text-align: left; }
-                                th { background-color: #f5f5f5; font-weight: bold; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; color: #404040; }
-                                tr.total-row { background-color: #f5f5f5; font-weight: bold; }
-                                tr.grand-total-row { background-color: #171717; color: #ffffff; font-weight: bold; }
-                                .footer { margin-top: 30px; font-size: 10px; text-align: center; color: #a3a3a3; }
-                            </style>
-                        </head>
-                        <body>
-                            <h1>${selectedReport?.title}</h1>
-                            <p class="meta">Gerado em: ${new Date().toLocaleString('pt-BR')} | Período: ${startDate || 'Início'} até ${endDate || 'Hoje'}</p>
-                            <table>
-                                <thead>
-                                    <tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr>
-                                </thead>
-                                <tbody>
-                                    ${flattenedData.map((row: any) => {
-                                        const firstVal = String(row[headers[0]] || '');
-                                        const isTotalRow = firstVal.includes('TOTAL') || firstVal.includes('SUBTOTAL');
-                                        const isGrandTotal = firstVal.includes('TOTAL GERAL');
-                                        const rowClass = isGrandTotal 
-                                            ? 'class="grand-total-row"' 
-                                            : isTotalRow 
-                                            ? 'class="total-row"' 
-                                            : '';
-                                        return `<tr ${rowClass}>${headers.map(h => `<td>${row[h]}</td>`).join('')}</tr>`;
-                                    }).join('')}
-                                </tbody>
-                            </table>
-                            <div class="footer">Gerado por Renda Café POS - Sistema de Gestão Inteligente</div>
-                        </body>
-                    </html>
-                `;
-                
-                const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `relatorio_${selectedReport?.title.replace(/\s+/g, '_').toLowerCase()}.html`;
                 a.click();
                 window.URL.revokeObjectURL(url);
             } else {
@@ -1125,34 +1128,34 @@ export default function ReportsPage() {
                                     </>
                                 )}
                                 <div>
-                                    <label className="block text-xs font-semibold text-neutral-700 mb-2">Formato / Modo de Download</label>
+                                    <label className="block text-xs font-semibold text-neutral-700 mb-2">Formato / Modo de Exportação</label>
                                     <div className="grid grid-cols-3 gap-2">
                                         <button 
                                             type="button"
-                                            onClick={() => setExportFormat('CSV')}
-                                            className={`py-2 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all ${exportFormat === 'CSV' ? 'bg-neutral-900 text-white border-neutral-900 shadow-md' : 'bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50'}`}
-                                        >
-                                            <Download size={14} /> Planilha (CSV)
-                                        </button>
-                                        <button 
-                                            type="button"
-                                            onClick={() => setExportFormat('HTML')}
-                                            className={`py-2 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all ${exportFormat === 'HTML' ? 'bg-neutral-900 text-white border-neutral-900 shadow-md' : 'bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50'}`}
-                                        >
-                                            <FileText size={14} /> Doc Formatado (HTML)
-                                        </button>
-                                        <button 
-                                            type="button"
                                             onClick={() => setExportFormat('PDF')}
-                                            className={`py-2 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all ${exportFormat === 'PDF' ? 'bg-neutral-900 text-white border-neutral-900 shadow-md' : 'bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50'}`}
+                                            className={`py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all ${exportFormat === 'PDF' ? 'bg-neutral-900 text-white border-neutral-900 shadow-md' : 'bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50'}`}
                                         >
-                                            <Printer size={14} /> Impressão / PDF
+                                            <FileText size={16} /> Documento (PDF)
+                                        </button>
+                                        <button 
+                                            type="button"
+                                            onClick={() => setExportFormat('CSV')}
+                                            className={`py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all ${exportFormat === 'CSV' ? 'bg-neutral-900 text-white border-neutral-900 shadow-md' : 'bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50'}`}
+                                        >
+                                            <Download size={16} /> Planilha (CSV)
+                                        </button>
+                                        <button 
+                                            type="button"
+                                            onClick={() => setExportFormat('PRINT')}
+                                            className={`py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all ${exportFormat === 'PRINT' ? 'bg-neutral-900 text-white border-neutral-900 shadow-md' : 'bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50'}`}
+                                        >
+                                            <Printer size={16} /> Impressão
                                         </button>
                                     </div>
-                                    <p className="text-[10px] text-neutral-400 mt-1.5 px-1">
-                                        {exportFormat === 'CSV' && '💡 O arquivo CSV baixa direto na pasta de Downloads.'}
-                                        {exportFormat === 'HTML' && '💡 O documento formatado com tabela e totais baixa direto na pasta de Downloads.'}
-                                        {exportFormat === 'PDF' && '💡 Abre a visualização de impressão no navegador para salvar em PDF ou imprimir.'}
+                                    <p className="text-[10px] text-neutral-500 mt-2 px-1 font-medium">
+                                        {exportFormat === 'PDF' && '⚡ Faz o download DIRETO do arquivo PDF na sua pasta de Downloads.'}
+                                        {exportFormat === 'CSV' && '⚡ Faz o download DIRETO da planilha CSV na sua pasta de Downloads.'}
+                                        {exportFormat === 'PRINT' && '🖨️ Abre a janela de impressão no navegador.'}
                                     </p>
                                 </div>
                             </div>
@@ -1169,8 +1172,8 @@ export default function ReportsPage() {
                                     disabled={isGenerating}
                                     className="flex-1 px-4 py-2.5 bg-neutral-900 text-white rounded-xl font-bold text-xs hover:bg-black flex items-center justify-center gap-2 shadow-md disabled:opacity-50"
                                 >
-                                    {isGenerating ? <Loader2 size={16} className="animate-spin" /> : exportFormat === 'PDF' ? <Printer size={16} /> : <Download size={16} />}
-                                    {isGenerating ? 'Gerando...' : exportFormat === 'CSV' ? 'Baixar CSV Direto' : exportFormat === 'HTML' ? 'Baixar Documento Direto' : 'Imprimir / PDF'}
+                                    {isGenerating ? <Loader2 size={16} className="animate-spin" /> : exportFormat === 'PRINT' ? <Printer size={16} /> : <Download size={16} />}
+                                    {isGenerating ? 'Gerando...' : exportFormat === 'PDF' ? 'Baixar PDF Direto' : exportFormat === 'CSV' ? 'Baixar CSV Direto' : 'Imprimir no Navegador'}
                                 </button>
                             </div>
                         </div>
