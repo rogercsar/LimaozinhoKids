@@ -28,22 +28,13 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
         cpf_cnpj: '',
         cep: '',
         birth_date: '',
+        child_name: '',
+        child_birth_date: '',
         gender: '',
         is_active: true,
         address: '',
         notes: ''
     });
-
-    const parsePhoneToSizes = (phone: string) => {
-        if (!phone) return { calcinha: '', sutia: '' };
-        let match = phone.match(/Calcinha:\s*(.*?)cm\s*\|\s*Sutiã:\s*(.*?)cm/);
-        if (match) return { calcinha: match[1].trim(), sutia: match[2].trim() };
-        match = phone.match(/Calcinha:\s*(.*?)\s*\|\s*Sutiã:\s*(.*)/);
-        if (match) return { calcinha: match[1].trim(), sutia: match[2].trim() };
-        return { calcinha: '', sutia: '' };
-    };
-
-    const [sizes, setSizes] = useState({ calcinha: '', sutia: '' });
 
     useEffect(() => {
         async function fetchSizes() {
@@ -55,11 +46,6 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
 
     useEffect(() => {
         if (initialData && !hasInitialized.current) {
-            if (initialData?.measurements) {
-                setSizes(parsePhoneToSizes(initialData.measurements));
-            } else if (initialData?.phone) {
-                setSizes(parsePhoneToSizes(initialData.phone));
-            }
             setFormData(initialData);
             hasInitialized.current = true;
         }
@@ -193,7 +179,8 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
                 cpf_cnpj: formData.cpf_cnpj || null,
                 cep: formData.cep || null,
                 notes: formData.notes || null,
-                measurements: `Calcinha: ${sizes.calcinha || 'N/A'} | Sutiã: ${sizes.sutia || 'N/A'}`,
+                child_name: formData.child_name || null,
+                child_birth_date: formData.child_birth_date || null,
                 birth_date: formData.birth_date || null,
                 email: formData.email || null,
                 gender: formData.gender || null
@@ -319,34 +306,31 @@ export function CustomerForm({ initialData, onSuccess }: { initialData?: any, on
                     <input name="address" value={formData.address} onChange={handleChange} className={inputClassName} placeholder="Rua, Número, Bairro, Cidade - UF" />
                 </div>
                 
-                {/* Numeração Section */}
-                <div className="md:col-span-2 p-4 bg-neutral-50 rounded-2xl border border-neutral-200">
-                    <h3 className="text-xs font-bold text-neutral-900 mb-3">Numeração / Tamanho Preferido</h3>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-1">
-                            <Select 
-                                label="Calcinha"
-                                options={availableSizes}
-                                value={sizes.calcinha}
-                                onChange={(val) => {
-                                    setIsDirty(true);
-                                    setSizes(prev => ({ ...prev, calcinha: val }));
-                                }}
-                                placeholder="Selecione o tamanho"
-                                icon={<Maximize2 size={18} />}
+                {/* Dados da Criança */}
+                <div className="md:col-span-2 p-4 bg-emerald-50/60 rounded-2xl border border-emerald-100 space-y-3">
+                    <div className="flex items-center gap-2">
+                        <span className="text-base">🧸</span>
+                        <h3 className="text-xs font-bold text-neutral-900 uppercase tracking-wider">Dados da Criança</h3>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label className="block text-xs font-semibold text-neutral-700">Nome da Criança</label>
+                            <input 
+                                name="child_name" 
+                                value={formData.child_name || ''} 
+                                onChange={handleChange} 
+                                className={inputClassName} 
+                                placeholder="Ex: Arthur ou Laura" 
                             />
                         </div>
-                        <div className="space-y-1">
-                            <Select 
-                                label="Sutiã"
-                                options={availableSizes}
-                                value={sizes.sutia}
-                                onChange={(val) => {
-                                    setIsDirty(true);
-                                    setSizes(prev => ({ ...prev, sutia: val }));
-                                }}
-                                placeholder="Selecione o tamanho"
-                                icon={<Maximize2 size={18} />}
+                        <div>
+                            <label className="block text-xs font-semibold text-neutral-700">Data de Nascimento da Criança</label>
+                            <input 
+                                type="date" 
+                                name="child_birth_date" 
+                                value={formData.child_birth_date || ''} 
+                                onChange={handleChange} 
+                                className={inputClassName} 
                             />
                         </div>
                     </div>

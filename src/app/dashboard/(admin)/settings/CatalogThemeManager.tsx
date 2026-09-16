@@ -81,12 +81,17 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
     const [saving, setSaving] = useState(false);
     const [theme, setTheme] = useState({
         template_name: 'default',
-        primary_color: '#4a152b',
-        secondary_color: '#701c42',
-        text_color: '#ffffff',
+        company_name: 'Limãozinho Kids',
+        title: 'Limãozinho Kids - Moda Infantil',
+        description: 'Roupas, calçados e acessórios infantis cheios de estilo, alegria e conforto.',
+        address: 'Rua Principal, 123 - Centro',
+        phone: '(65) 99999-9999',
+        primary_color: '#65B32E',
+        secondary_color: '#FACC15',
+        text_color: '#171717',
         background_color: '#fafafa',
         background_image_url: '',
-        logo_url: '',
+        logo_url: '/logo.png',
         banner_url: '',
         font_family: 'Outfit',
         hero_text: '',
@@ -457,6 +462,59 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                                 className="w-full p-3 bg-neutral-50 border border-neutral-100 rounded-xl text-sm min-h-[80px] focus:ring-1 focus:ring-neutral-900 outline-none resize-none disabled:opacity-50"
                             />
                             <p className="text-[10px] text-neutral-400 italic">Estes textos aparecem no topo da página inicial para os clientes.</p>
+                        </div>
+
+                        {/* Dados da Loja / Site */}
+                        <div className="p-4 bg-lime-50/50 rounded-2xl border border-lime-200/60 space-y-4">
+                            <h4 className="text-xs font-black text-neutral-900 uppercase tracking-widest flex items-center gap-2">
+                                🍋 Dados da Loja no Site
+                            </h4>
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold text-neutral-600 ml-1">Nome / Título da Loja</label>
+                                <input 
+                                    type="text"
+                                    disabled={!isEditing}
+                                    value={theme.company_name || ''}
+                                    onChange={(e) => setTheme({...theme, company_name: e.target.value})}
+                                    placeholder="Limãozinho Kids"
+                                    className="w-full p-2.5 bg-white border border-neutral-200 rounded-xl text-xs font-bold outline-none disabled:opacity-50"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold text-neutral-600 ml-1">Descrição do Site (Rodapé e SEO)</label>
+                                <textarea 
+                                    disabled={!isEditing}
+                                    value={theme.description || ''}
+                                    onChange={(e) => setTheme({...theme, description: e.target.value})}
+                                    rows={2}
+                                    placeholder="Moda infantil com amor e estilo..."
+                                    className="w-full p-2.5 bg-white border border-neutral-200 rounded-xl text-xs outline-none disabled:opacity-50 resize-none"
+                                />
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                    <label className="text-xs font-bold text-neutral-600 ml-1">Endereço Físico</label>
+                                    <input 
+                                        type="text"
+                                        disabled={!isEditing}
+                                        value={theme.address || ''}
+                                        onChange={(e) => setTheme({...theme, address: e.target.value})}
+                                        placeholder="Rua, Número - Bairro, Cidade"
+                                        className="w-full p-2.5 bg-white border border-neutral-200 rounded-xl text-xs outline-none disabled:opacity-50"
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-xs font-bold text-neutral-600 ml-1">Telefone / Contato</label>
+                                    <input 
+                                        type="text"
+                                        disabled={!isEditing}
+                                        value={theme.phone || ''}
+                                        onChange={(e) => setTheme({...theme, phone: e.target.value})}
+                                        placeholder="(65) 99999-9999"
+                                        className="w-full p-2.5 bg-white border border-neutral-200 rounded-xl text-xs outline-none disabled:opacity-50"
+                                    />
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

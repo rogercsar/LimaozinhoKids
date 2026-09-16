@@ -457,7 +457,8 @@ export default function CatalogPage() {
                                             `✅ *${p.cartQuantity}x* ${p.name}\n   🎨 Cor: ${p.colors?.name || p.color || 'Padrão'}\n   📏 Tam: ${p.sizes?.name || p.size || 'UN'}\n   💰 Subtotal: R$ ${(p.cartQuantity * Number(p.sale_price)).toFixed(2)}`
                                         ).join('%0A%0A');
                                         
-                                        const text = `✨ *NOVO PEDIDO - RENDA CAFÉ* ✨%0A%0A${itemsList}%0A%0A━━━━━━━━━━━━━━%0A💵 *TOTAL: R$ ${cartTotal.toFixed(2)}*%0A━━━━━━━━━━━━━━%0A%0AOlá! Gostaria de verificar a disponibilidade destas peças! 😊`;
+                                        const company = theme?.company_name || 'LIMÃOZINHO KIDS';
+                                        const text = `✨ *NOVO PEDIDO - ${company.toUpperCase()}* ✨%0A%0A${itemsList}%0A%0A━━━━━━━━━━━━━━%0A💵 *TOTAL: R$ ${cartTotal.toFixed(2)}*%0A━━━━━━━━━━━━━━%0A%0AOlá! Gostaria de verificar a disponibilidade destas peças! 😊`;
                                         
                                         sendZApiMessage(text.replace(/%0A/g, '\n'));
                                         

@@ -184,11 +184,11 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
                     {mode === 'coupon' && (
                         <div className="font-mono text-xs leading-tight">
                             <div className="text-center mb-6">
-                                <h2 className="font-bold text-sm uppercase tracking-wider mb-1">Renda Cafe</h2>
-                                <p className="text-[10px] text-neutral-500">CNPJ: 30.062.786/0001-32</p>
-                                <p className="text-[10px] text-neutral-500">Rua 24 de Outubro, 566 - Centro Norte</p>
-                                <p className="text-[10px] text-neutral-500">Cuiabá - MT, 78032-005</p>
-                                <p className="text-[10px] text-neutral-500">Tel: (65) 99908-6582</p>
+                                <h2 className="font-bold text-sm uppercase tracking-wider mb-1">Limãozinho Kids</h2>
+                                <p className="text-[10px] text-neutral-500">Moda Infantil e Juvenil</p>
+                                <p className="text-[10px] text-neutral-500">Av. Brasil, 502 - CPA 2</p>
+                                <p className="text-[10px] text-neutral-500">Cuiabá - MT, CEP 78055-508</p>
+                                <p className="text-[10px] text-neutral-500">WhatsApp: Atendimento Online</p>
                             </div>
 
                             <div className="border-b border-dashed border-neutral-400 mb-3 pb-2">
@@ -251,12 +251,11 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
                             {/* Header */}
                             <div className="flex justify-between items-start border-b-2 border-neutral-800 pb-6 mb-8">
                                 <div>
-                                    <h1 className="text-3xl font-bold text-neutral-900 uppercase tracking-tight mb-2">Renda Cafe</h1>
+                                    <h1 className="text-3xl font-bold text-neutral-900 uppercase tracking-tight mb-2">Limãozinho Kids</h1>
                                     <div className="text-neutral-500 space-y-0.5 text-xs">
-                                        <p>CNPJ: 30.062.786/0001-32</p>
-                                        <p>Inscrição Estadual: 000.000.000-0</p>
-                                        <p>Rua 24 de Outubro, 566, Centro Norte - Cuiabá/MT</p>
-                                        <p>contato@rendacafe.com | (65) 99908-6582</p>
+                                        <p>Moda Infantil e Juvenil</p>
+                                        <p>Av. Brasil, 502, CPA 2 - Cuiabá/MT, CEP 78055-508</p>
+                                        <p>contato@limaozinhokids.com.br</p>
                                     </div>
                                 </div>
                                 <div className="text-right">

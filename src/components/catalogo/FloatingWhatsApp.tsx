@@ -5,6 +5,8 @@ import { useCart } from '@/components/providers/CartProvider';
 import { supabase } from '@/lib/supabase';
 import { useState, useEffect } from 'react';
 
+const STORE_WHATSAPP_URL = "https://api.whatsapp.com/message/R2KF3JZGCEPUI1?autoload=1&app_absent=0&utm_source=ig";
+
 export default function FloatingWhatsApp({ isVisible = true }: { isVisible?: boolean }) {
     const { cart, cartTotal } = useCart();
     const [phoneNumber, setPhoneNumber] = useState('');
@@ -13,12 +15,14 @@ export default function FloatingWhatsApp({ isVisible = true }: { isVisible?: boo
         const fetchConfig = async () => {
             const { data } = await supabase
                 .from('company_themes')
-                .select('zapi_recipient')
-                .eq('id', '00000000-0000-0000-0000-000000000001')
-                .single();
+                .select('zapi_recipient, phone')
+                .limit(1)
+                .maybeSingle();
             
             if (data?.zapi_recipient) {
                 setPhoneNumber(data.zapi_recipient.replace(/\D/g, ''));
+            } else if (data?.phone) {
+                setPhoneNumber(data.phone.replace(/\D/g, ''));
             }
         };
         fetchConfig();
@@ -46,12 +50,21 @@ export default function FloatingWhatsApp({ isVisible = true }: { isVisible?: boo
             message = `Olá! Tenho itens no meu carrinho e gostaria de tirar uma dúvida ou finalizar meu pedido:\n\n${itemsList}\n\n*Total: R$ ${cartTotal.toFixed(2)}*\n\nPoderia me ajudar? 😊`;
             
             // Send Z-API notification in background
-            import('@/lib/zapi').then(m => m.sendZApiMessage(message));
-        } else {
-            message = `Olá! Gostaria de tirar uma dúvida sobre as peças do catálogo. 😊`;
-        }
+            import('@/lib/zapi').then(m => m.sendZApiMessage(message)).catch(() => {});
 
-        window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, '_blank');
+            if (phoneNumber) {
+                window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, '_blank');
+            } else {
+                window.open(STORE_WHATSAPP_URL, '_blank');
+            }
+        } else {
+            if (phoneNumber) {
+                message = `Olá! Gostaria de tirar uma dúvida sobre as peças do Limãozinho Kids. 😊`;
+                window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, '_blank');
+            } else {
+                window.open(STORE_WHATSAPP_URL, '_blank');
+            }
+        }
     };
 
     if (!isVisible) return null;

@@ -58,4 +58,16 @@ select option {
   color: #171717;
 }
 
+/* Ocultar botão e menu de DevTools do Next.js */
+#next-logo,
+[data-nextjs-dev-tools-button],
+[data-next-mark],
+#nextjs-dev-tools-menu,
+nextjs-portal {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 

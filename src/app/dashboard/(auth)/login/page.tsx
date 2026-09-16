@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-
 
 export default function Home() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const router = useRouter();
@@ -19,12 +19,19 @@ export default function Home() {
 
     try {
       const { error } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
 
       if (error) {
-        alert('Erro ao entrar: ' + error.message);
+        console.error('Supabase auth error:', error);
+        if (error.message?.includes('Database error') || error.status === 500) {
+          alert('Erro no banco de autenticação (500). Certifique-se de criar o usuário no painel do Supabase (Authentication > Users > Add User).');
+        } else if (error.message?.includes('Invalid login credentials')) {
+          alert('Email ou senha incorretos. Verifique suas credenciais.');
+        } else {
+          alert('Erro ao entrar: ' + error.message);
+        }
         setLoading(false);
       } else {
         router.push('/dashboard');
@@ -40,7 +47,7 @@ export default function Home() {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/dashboard/reset-password`,
       });
 
@@ -57,13 +64,13 @@ export default function Home() {
     }
   };
 
-
   return (
     <main className="flex min-h-screen flex-col items-center justify-center p-6 bg-neutral-50">
-      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-lg border border-neutral-100">
+      <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-xl border border-neutral-100">
         <div className="text-center mb-8 flex flex-col items-center">
-          <img src="/logo.png" alt="Renda Café Logo" className="w-64 h-auto object-contain mb-4" />
-          <p className="text-neutral-500 text-sm font-medium tracking-wide">Plataforma de Gestão Integrada</p>
+          <img src="/logo.png" alt="Limãozinho Kids Logo" className="w-24 h-24 object-contain mb-3" />
+          <h1 className="text-xl font-black uppercase tracking-tight text-neutral-900">Limãozinho Kids</h1>
+          <p className="text-neutral-500 text-xs font-medium tracking-wide">Plataforma de Gestão Integrada</p>
         </div>
 
         {isForgotPassword ? (
@@ -76,7 +83,7 @@ export default function Home() {
               <input
                 type="email"
                 required
-                className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 text-neutral-900"
+                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#65B32E] text-neutral-900"
                 placeholder="seu@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -85,7 +92,7 @@ export default function Home() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-neutral-900 text-white py-2 rounded-md hover:bg-neutral-800 transition-colors flex items-center justify-center gap-2"
+              className="w-full bg-neutral-900 text-white py-2.5 rounded-lg hover:bg-neutral-800 transition-colors flex items-center justify-center gap-2 font-bold text-sm"
             >
               {loading && <Loader2 className="animate-spin w-4 h-4" />}
               Enviar link de recuperação
@@ -105,7 +112,7 @@ export default function Home() {
               <input
                 type="email"
                 required
-                className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 text-neutral-900"
+                className="w-full px-3 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#65B32E] text-neutral-900"
                 placeholder="seu@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -117,25 +124,36 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => setIsForgotPassword(true)}
-                  className="text-xs font-medium text-blue-600 hover:text-blue-800"
+                  className="text-xs font-semibold text-[#65B32E] hover:underline"
                 >
                   Esqueci minha senha
                 </button>
               </div>
-              <input
-                type="password"
-                required
-                className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 text-neutral-900"
-                placeholder="******"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  className="w-full px-3 py-2 pr-10 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#65B32E] text-neutral-900"
+                  placeholder="******"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 focus:outline-none p-1"
+                  aria-label={showPassword ? "Ocultar senha" : "Exibir senha"}
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-neutral-900 text-white py-2 rounded-md hover:bg-neutral-800 transition-colors flex items-center justify-center gap-2"
+              className="w-full bg-[#65B32E] hover:bg-[#529324] text-white py-3 rounded-lg font-black text-sm uppercase tracking-wider transition-colors flex items-center justify-center gap-2 shadow-md active:scale-95"
             >
               {loading && <Loader2 className="animate-spin w-4 h-4" />}
               Entrar

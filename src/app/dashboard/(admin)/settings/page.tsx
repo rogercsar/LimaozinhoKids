@@ -12,6 +12,7 @@ import WhatsAppConnectionManager from './WhatsAppConnectionManager';
 import AttributeManager from './AttributeManager';
 import CatalogThemeManager from './CatalogThemeManager';
 import PaymentMachineManager from '@/app/dashboard/(admin)/settings/PaymentMachineManager';
+import OnlinePaymentManager from './OnlinePaymentManager';
 import RoleManager from '@/components/dashboard/settings/RoleManager';
 import Select from '@/components/ui/Select';
 
@@ -33,9 +34,9 @@ function SettingsContent() {
     }, [tabParam]);
 
     const [settings, setSettings] = useState<any>({
-        companyName: 'Renda Café e Moda',
+        companyName: 'Limãozinho Kids',
         cnpj: '12.345.678/0001-90',
-        phone: '(11) 99999-9999',
+        phone: '(65) 99999-9999',
         address: 'Rua Principal, 123 - Centro',
         taxRate: 6.5,
         currency: 'BRL',
@@ -46,8 +47,8 @@ function SettingsContent() {
         labelWidth: 50,
         labelHeight: 30,
         autoPrint: true,
-        headerText: 'RENDA CAFÉ E MODA\nObrigado pela preferência!',
-        footerText: 'Volte sempre!\nwww.rendacafe.com.br',
+        headerText: 'LIMÃOZINHO KIDS\nObrigado pela preferência!',
+        footerText: 'Volte sempre!\nwww.limaozinhokids.com.br',
         showLogo: true,
         showBarcode: true,
         showQRCode: true,
@@ -282,6 +283,12 @@ function SettingsContent() {
                         <CardIcon size={18} /> Maquininhas
                     </button>
                     <button
+                        onClick={() => setActiveTab('online_payment')}
+                        className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-all duration-200 ${activeTab === 'online_payment' ? 'bg-[#00A868] text-white shadow-md scale-[1.02]' : 'text-neutral-500 hover:text-neutral-900 hover:bg-white/50'}`}
+                    >
+                        <CardIcon size={18} /> PagBank Online
+                    </button>
+                    <button
                         onClick={() => setActiveTab('help')}
                         className={`px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-all duration-200 ${activeTab === 'help' ? 'bg-white text-neutral-900 shadow-md scale-[1.02] border border-neutral-100' : 'text-neutral-500 hover:text-neutral-900 hover:bg-white/50'}`}
                     >
@@ -484,6 +491,12 @@ function SettingsContent() {
                         {activeTab === 'machines' && (
                             <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
                                 <PaymentMachineManager isEditing={isEditing} />
+                            </div>
+                        )}
+
+                        {activeTab === 'online_payment' && (
+                            <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+                                <OnlinePaymentManager isEditing={isEditing} />
                             </div>
                         )}
 

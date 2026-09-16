@@ -2,382 +2,616 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ShoppingBag, ArrowRight, Star, Heart, Instagram, ShoppingCart, ShieldCheck, Truck, Menu, X, Search } from 'lucide-react';
+import { 
+    ShoppingBag, ArrowRight, Star, Heart, Instagram, 
+    ShoppingCart, ShieldCheck, Truck, Menu, X, Search, Sparkles, Smile, Baby,
+    MapPin, Clock, MessageCircle
+} from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import FloatingWhatsApp from '@/components/catalogo/FloatingWhatsApp';
+
+const STORE_WHATSAPP = "https://api.whatsapp.com/message/R2KF3JZGCEPUI1?autoload=1&app_absent=0&utm_source=ig";
+const STORE_ADDRESS = "Av. Brasil, 502, CPA 2 – Cuiabá MT";
+const STORE_FULL_ADDRESS = "Av. Brasil, 502 CPA-II, Cuiabá, MT - CEP 78055-508";
+const STORE_HOURS = "Segunda a Domingo: 09:00 às 18:00";
+const STORE_SLOGAN = "Moda infantil e Juvenil para pequenos cheios de estilo!";
+
+// Produtos infantis de demonstração (exibidos com charme caso o banco ainda esteja sendo populado)
+const DEFAULT_KIDS_PRODUCTS = [
+    {
+        id: 'kids-1',
+        name: 'Conjunto Safari Algodão Menino',
+        category: 'Meninos',
+        sale_price: 79.90,
+        image_url: '/limaozinho_hero.jpg',
+        badge: 'Mais Vendido'
+    },
+    {
+        id: 'kids-2',
+        name: 'Vestido Infantil Floral Limãozinho',
+        category: 'Meninas',
+        sale_price: 89.90,
+        image_url: '/limaozinho_hero.jpg',
+        badge: 'Novidade'
+    },
+    {
+        id: 'kids-3',
+        name: 'Romper Bebê Fofura Algodão Egípcio',
+        category: 'Bebês',
+        sale_price: 59.90,
+        image_url: '/limaozinho_hero.jpg',
+        badge: 'Antialérgico'
+    },
+    {
+        id: 'kids-4',
+        name: 'Conjunto Moletom Kids Confort',
+        category: 'Conjuntos',
+        sale_price: 99.90,
+        image_url: '/limaozinho_hero.jpg',
+        badge: 'Favorito'
+    }
+];
 
 export default function LandingPage() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isScrolled, setIsScrolled] = useState(false);
-    const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
+    const [featuredProducts, setFeaturedProducts] = useState<any[]>(DEFAULT_KIDS_PRODUCTS);
     const [loading, setLoading] = useState(true);
-    const [theme, setTheme] = useState<any>(null);
-
-    // Dynamic Font Loading
-    useEffect(() => {
-        if (theme?.font_family && theme.font_family !== 'Inter' && theme.font_family !== 'Outfit') {
-            const link = document.createElement('link');
-            link.href = `https://fonts.googleapis.com/css2?family=${theme.font_family.replace(/\s+/g, '+')}:wght@300;400;500;600;700;800;900&display=swap`;
-            link.rel = 'stylesheet';
-            document.head.appendChild(link);
-            return () => {
-                document.head.removeChild(link);
-            };
-        }
-    }, [theme]);
-
-    useEffect(() => {
-        const fetchTheme = async () => {
-            const { data } = await supabase
-                .from('company_themes')
-                .select('*')
-                .single();
-            if (data) setTheme(data);
-        };
-        fetchTheme();
-    }, []);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [theme, setTheme] = useState<any>({
+        company_name: 'Limãozinho Kids',
+        title: 'Limãozinho Kids - Moda Infantil',
+        description: 'Roupas, calçados e acessórios infantis cheios de estilo, alegria e conforto para acompanhar as melhores fases da infância.',
+        hero_text: 'Alegria e conforto para o seu <span style="color: #FACC15">pequeno</span>.',
+        hero_description: 'Descubra peças selecionadas com todo o carinho para vestir a infância com liberdade, maciez e muito charme.',
+        logo_url: '/logo.png',
+        primary_color: '#65B32E',
+        secondary_color: '#FACC15',
+        address: 'Rua Principal, 123 - Centro',
+        phone: '(65) 99999-9999',
+        email: 'contato@limaozinhokids.com.br',
+        instagram: 'https://www.instagram.com/limaozinhokids'
+    });
 
     useEffect(() => {
-        const handleScroll = () => setIsScrolled(window.scrollY > 50);
+        const handleScroll = () => setIsScrolled(window.scrollY > 40);
         window.addEventListener('scroll', handleScroll);
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
     useEffect(() => {
-        async function fetchHighlights() {
+        async function loadData() {
             try {
-                const { data, error } = await supabase
+                // Tenta carregar tema personalizado sem gerar logs de erro caso as tabelas ainda estejam sendo criadas
+                const { data: themeData } = await supabase
+                    .from('company_themes')
+                    .select('*')
+                    .limit(1)
+                    .maybeSingle();
+
+                if (themeData) {
+                    setTheme((prev: any) => ({ ...prev, ...themeData }));
+                }
+            } catch {
+                // Silencioso: usa o tema padrão Limãozinho Kids
+            }
+
+            try {
+                // Tenta carregar produtos reais do Supabase
+                const { data: productsData } = await supabase
                     .from('products')
                     .select('*')
                     .limit(4);
-                if (error) {
-                    console.error('Error fetching highlights:', error);
-                } else if (data) {
-                    console.log('Fetched highlights:', data.length);
-                    setFeaturedProducts(data);
-                } else {
-                    console.log('No data returned for highlights');
+
+                if (productsData && productsData.length > 0) {
+                    setFeaturedProducts(productsData);
                 }
-            } catch (error) {
-                console.error('Exception fetching highlights:', error);
+            } catch {
+                // Silencioso: mantém os produtos infantis de exemplo
             } finally {
                 setLoading(false);
             }
         }
-        fetchHighlights();
+
+        loadData();
     }, []);
 
+    const categoriesList = [
+        { name: 'Bebês (RN ao GG)', icon: '🍼', query: 'Bebês' },
+        { name: 'Meninas', icon: '👗', query: 'Meninas' },
+        { name: 'Meninos', icon: '👕', query: 'Meninos' },
+        { name: 'Conjuntinhos', icon: '✨', query: 'Conjuntos' },
+        { name: 'Calçados', icon: '👟', query: 'Calçados' },
+        { name: 'Acessórios', icon: '🎀', query: 'Acessórios' }
+    ];
+
     return (
-        <div className="min-h-screen bg-white text-neutral-900 overflow-x-hidden">
-            {/* Navigation */}
-            <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${isScrolled ? 'bg-white/80 backdrop-blur-lg py-4 shadow-sm' : 'bg-transparent py-6'}`}>
-                <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
-                    <Link href="/" className="flex items-center gap-2 group">
-                        <div 
-                            className="w-10 h-10 rounded-xl flex items-center justify-center text-white transition-transform group-hover:scale-110 overflow-hidden bg-white shadow-sm border border-neutral-100"
-                        >
-                            <img 
-                                src={theme?.logo_url || "/logo.png"} 
-                                alt="Logo" 
-                                className="w-full h-full object-contain p-1" 
-                                onError={(e) => {
-                                    (e.target as HTMLImageElement).src = "/logo.png";
-                                }}
-                            />
-                        </div>
-                        <span className="font-black text-2xl tracking-tighter uppercase transition-colors text-neutral-900">
-                            {theme?.company_name || 'Renda Café'}
-                        </span>
-                    </Link>
-
-                    {/* Desktop Menu */}
-                    <div className="hidden md:flex items-center gap-10">
-                        <Link href="/catalogo" className="font-bold text-sm uppercase tracking-widest hover:opacity-70 transition-colors" style={{ color: theme?.primary_color }}>Coleção</Link>
-                        <Link href="#destaques" className="font-bold text-sm uppercase tracking-widest hover:opacity-70 transition-colors" style={{ color: theme?.primary_color }}>Destaques</Link>
-                        <Link 
-                            href="/dashboard/login" 
-                            className="px-6 py-3 text-white rounded-full font-bold text-xs uppercase tracking-widest transition-all shadow-xl shadow-neutral-200 active:scale-95"
-                            style={{ backgroundColor: theme?.primary_color || '#171717' }}
-                        >
-                            Entrar
-                        </Link>
-                    </div>
-
-                    {/* Mobile Menu Button */}
-                    <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="md:hidden p-2 text-neutral-900">
-                        {isMenuOpen ? <X size={28} /> : <Menu size={28} />}
-                    </button>
+        <div className="min-h-screen bg-[#FAFAFA] text-neutral-900 overflow-x-hidden font-sans">
+            {/* Sticky Header: Announcement Bar + Main Navigation */}
+            <header className="sticky top-0 left-0 right-0 z-50 w-full shadow-sm bg-white/95 backdrop-blur-md">
+                {/* Top Announcement Bar */}
+                <div className="bg-[#65B32E] text-white text-[11px] font-black uppercase tracking-widest py-2 px-4 text-center flex items-center justify-center gap-2 shadow-inner">
+                    <Sparkles size={14} className="animate-spin" />
+                    <span>🍋 Bem-vindo ao Limãozinho Kids • Frete somente para Cuiabá e Várzea Grande</span>
                 </div>
 
-                {/* Mobile Menu */}
-                {isMenuOpen && (
-                    <div className="absolute top-full left-0 right-0 bg-white border-b border-neutral-100 p-6 flex flex-col gap-6 md:hidden animate-in slide-in-from-top duration-300">
-                        <Link href="/catalogo" onClick={() => setIsMenuOpen(false)} className="font-bold text-lg uppercase tracking-widest text-center">Coleção</Link>
-                        <Link href="#destaques" onClick={() => setIsMenuOpen(false)} className="font-bold text-lg uppercase tracking-widest text-center">Destaques</Link>
-                        <Link href="/dashboard/login" className="bg-neutral-900 text-white py-4 rounded-2xl font-bold text-center">LOGIN SISTEMA</Link>
-                    </div>
-                )}
-            </nav>
-
-            {/* Hero Section */}
-            <section className="relative min-h-[90vh] flex items-center pt-20 px-6" style={{ backgroundColor: theme?.background_color }}>
-                <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-                    <div className="z-10 text-center lg:text-left">
-                        <div 
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest mb-6 animate-bounce"
-                            style={{ backgroundColor: `${theme?.secondary_color}20` || '#fdf2f8', color: theme?.primary_color || '#db2777' }}
-                        >
-                            <Star size={14} fill="currentColor" /> Nova Coleção Outono/Inverno
-                        </div>
-                        <h1 className="text-5xl md:text-8xl font-black text-neutral-900 leading-[0.95] mb-8 tracking-tighter uppercase">
-                            {theme?.hero_text ? (
-                                <span dangerouslySetInnerHTML={{ __html: theme.hero_text.replace(/\n/g, '<br />') }} />
-                            ) : (
-                                <>
-                                    ELEGÂNCIA <br /> 
-                                    <span className="text-transparent bg-clip-text italic" style={{ backgroundImage: `linear-gradient(to right, ${theme?.primary_color || '#db2777'}, ${theme?.secondary_color || '#fb7185'})` }}>REVELADA.</span>
-                                </>
-                            )}
-                        </h1>
-                        <p className="text-lg md:text-xl text-neutral-500 mb-10 max-w-lg mx-auto lg:mx-0 font-medium leading-relaxed">
-                            {theme?.hero_description || 'Descubra nossa coleção exclusiva de lingerie e acessórios que celebram sua beleza única com conforto e sofisticação.'}
-                        </p>
-
-                        {/* Hero Search Bar */}
-                        <div className="relative group max-w-lg mx-auto lg:mx-0 mb-10">
-                            <div className="absolute inset-0 bg-neutral-900/5 blur-2xl group-focus-within:bg-neutral-900/10 transition-all rounded-[32px]"></div>
-                            <div className="relative flex items-center bg-white rounded-[28px] shadow-2xl overflow-hidden border border-neutral-100">
-                                <Search className="ml-6 text-neutral-400" size={20} />
-                                <input 
-                                    placeholder="O que você procura hoje?" 
-                                    className="w-full px-5 py-5 text-neutral-900 outline-none text-base font-bold placeholder:text-neutral-400 bg-transparent"
-                                    type="text"
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                            window.location.href = `/catalogo?search=${(e.target as HTMLInputElement).value}`;
-                                        }
+                {/* Navigation */}
+                <nav className="border-b border-neutral-100 py-3.5 transition-all duration-300">
+                    <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+                        <Link href="/" className="flex items-center gap-3 group">
+                            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center bg-white shadow-md border border-neutral-100 overflow-hidden group-hover:scale-105 transition-transform p-1">
+                                <img 
+                                    src={theme?.logo_url || "/logo.png"} 
+                                    alt="Logo Limãozinho Kids" 
+                                    className="w-full h-full object-contain"
+                                    onError={(e) => {
+                                        (e.target as HTMLImageElement).src = "/logo.png";
                                     }}
                                 />
                             </div>
+                            <div>
+                                <span className="font-black text-xl sm:text-2xl tracking-tighter uppercase text-neutral-900 leading-none block">
+                                    {theme?.company_name || 'Limãozinho Kids'}
+                                </span>
+                                <span className="text-[10px] font-black uppercase tracking-widest text-[#65B32E]">
+                                    Moda Infantil com Amor
+                                </span>
+                            </div>
+                        </Link>
+
+                        {/* Desktop Menu */}
+                        <div className="hidden md:flex items-center gap-8">
+                            <Link href="/catalogo" className="font-bold text-xs uppercase tracking-widest text-neutral-700 hover:text-[#65B32E] transition-colors">
+                                Coleção Completa
+                            </Link>
+                            <Link href="#categorias" className="font-bold text-xs uppercase tracking-widest text-neutral-700 hover:text-[#65B32E] transition-colors">
+                                Categorias
+                            </Link>
+                            <Link href="#destaques" className="font-bold text-xs uppercase tracking-widest text-neutral-700 hover:text-[#65B32E] transition-colors">
+                                Destaques
+                            </Link>
+                            <Link 
+                                href="/dashboard/login" 
+                                className="px-6 py-2.5 bg-neutral-900 hover:bg-black text-white rounded-full font-black text-xs uppercase tracking-widest transition-all shadow-md active:scale-95"
+                            >
+                                Área Restrita
+                            </Link>
                         </div>
+
+                        {/* Mobile Menu Button */}
+                        <button 
+                            onClick={() => setIsMenuOpen(!isMenuOpen)} 
+                            className="md:hidden p-2 rounded-xl bg-white shadow-sm border border-neutral-200 text-neutral-900"
+                        >
+                            {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+                        </button>
+                    </div>
+
+                    {/* Mobile Menu Drawer */}
+                    {isMenuOpen && (
+                        <div className="absolute top-full left-0 right-0 bg-white border-b border-neutral-100 p-6 flex flex-col gap-4 md:hidden shadow-xl animate-in slide-in-from-top duration-300">
+                            <Link href="/catalogo" onClick={() => setIsMenuOpen(false)} className="font-bold text-sm uppercase tracking-wider py-2">Coleção Completa</Link>
+                            <Link href="#categorias" onClick={() => setIsMenuOpen(false)} className="font-bold text-sm uppercase tracking-wider py-2">Categorias</Link>
+                            <Link href="#destaques" onClick={() => setIsMenuOpen(false)} className="font-bold text-sm uppercase tracking-wider py-2">Destaques</Link>
+                            <Link href="/dashboard/login" className="bg-[#65B32E] text-white py-3.5 rounded-2xl font-black text-center text-xs uppercase tracking-widest shadow-md">
+                                Acessar Painel
+                            </Link>
+                        </div>
+                    )}
+                </nav>
+            </header>
+
+            {/* Hero Section */}
+            <section className="relative pt-10 sm:pt-14 pb-20 px-6 overflow-hidden bg-gradient-to-b from-lime-50/70 via-white to-neutral-50">
+                <div className="absolute -top-32 -left-32 w-96 h-96 bg-[#65B32E]/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute top-40 -right-32 w-96 h-96 bg-[#FACC15]/20 rounded-full blur-3xl pointer-events-none" />
+
+                <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                    <div className="lg:col-span-7 z-10 text-center lg:text-left">
+                        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider mb-6 bg-lime-100/80 text-[#3f7a18] shadow-sm border border-lime-200">
+                            <Baby size={16} /> #Moda infantil e Juvenil para pequenos cheios de estilo!
+                        </div>
+
+                        <h1 className="text-4xl sm:text-6xl md:text-7xl font-black text-neutral-900 leading-[1.05] mb-6 tracking-tight">
+                            Roupas fofas, confortáveis e cheias de <span className="text-[#65B32E]">alegria</span>!
+                        </h1>
+
+                        <p className="text-base sm:text-lg text-neutral-600 mb-8 max-w-xl mx-auto lg:mx-0 font-medium leading-relaxed">
+                            {theme?.hero_description || 'Na Limãozinho Kids, cada peça une charme, conforto e tecidos de alta qualidade para vestir sorrisos e acompanhar seu pequeno em cada momento especial.'}
+                        </p>
+
+                        {/* Search Box */}
+                        <div className="relative max-w-lg mx-auto lg:mx-0 mb-8">
+                            <form 
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    window.location.href = `/catalogo?search=${encodeURIComponent(searchTerm)}`;
+                                }}
+                                className="relative flex items-center bg-white rounded-full shadow-lg border border-neutral-200 overflow-hidden p-1.5 focus-within:border-[#65B32E] focus-within:ring-2 focus-within:ring-lime-100 transition-all"
+                            >
+                                <Search className="ml-4 text-neutral-400 shrink-0" size={20} />
+                                <input 
+                                    type="text"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    placeholder="Buscar vestidos, conjuntos, rompers..."
+                                    className="w-full px-4 py-3 text-xs sm:text-sm font-bold text-neutral-900 outline-none placeholder:text-neutral-400 bg-transparent"
+                                />
+                                <button 
+                                    type="submit"
+                                    className="bg-[#65B32E] hover:bg-[#529324] text-white px-6 py-3 rounded-full font-black text-xs uppercase tracking-wider transition-all shrink-0 active:scale-95"
+                                >
+                                    Buscar
+                                </button>
+                            </form>
+                        </div>
+
+                        {/* CTAs */}
                         <div className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start">
-                            <Link href="/catalogo" className="w-full sm:w-auto px-10 py-5 bg-neutral-900 text-white rounded-full font-black text-sm uppercase tracking-widest flex items-center justify-center gap-3 hover:bg-neutral-800 transition-all shadow-2xl shadow-neutral-200 active:scale-95 group">
-                                Ver Catálogo <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                            <Link 
+                                href="/catalogo" 
+                                className="w-full sm:w-auto px-8 py-4 bg-[#65B32E] hover:bg-[#529324] text-white rounded-full font-black text-xs uppercase tracking-widest flex items-center justify-center gap-3 shadow-xl shadow-lime-200 transition-all active:scale-95 group"
+                            >
+                                Ver Todas as Peças <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
                             </Link>
-                            <Link href="#destaques" className="w-full sm:w-auto px-10 py-5 border-2 border-neutral-200 text-neutral-900 rounded-full font-black text-sm uppercase tracking-widest hover:border-neutral-900 transition-all">
-                                Explorar
-                            </Link>
+                            <a 
+                                href={theme?.whatsapp_url || STORE_WHATSAPP} 
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-full sm:w-auto px-8 py-4 bg-white hover:bg-neutral-50 text-neutral-800 border-2 border-neutral-200 rounded-full font-black text-xs uppercase tracking-widest transition-all shadow-sm flex items-center justify-center gap-2"
+                            >
+                                💬 Falar no WhatsApp
+                            </a>
                         </div>
                     </div>
 
-                    <div className="relative">
-                        <div className="absolute -top-20 -left-20 w-64 h-64 bg-pink-200/50 rounded-full blur-[100px]" />
-                        <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-rose-200/40 rounded-full blur-[120px]" />
-                        <div className="relative rounded-[48px] overflow-hidden shadow-2xl shadow-neutral-300 aspect-[4/5] group bg-neutral-100">
+                    {/* Hero Image Showcase */}
+                    <div className="lg:col-span-5 relative">
+                        <div className="relative rounded-[40px] overflow-hidden shadow-2xl border-4 border-white bg-white group aspect-[4/3] lg:aspect-[4/5]">
                             <img 
-                                src={featuredProducts[0]?.image_url || theme?.banner_url || "/renda_cafe_hero_1778792936718.png"} 
-                                alt="Coleção Renda Café" 
-                                className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
+                                src="/limaozinho_hero.jpg" 
+                                alt="Crianças felizes com roupas Limãozinho Kids" 
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
-                            <div className="absolute bottom-10 left-10 right-10 p-8 bg-white/10 backdrop-blur-md rounded-3xl border border-white/20">
-                                <p className="text-white text-sm font-bold uppercase tracking-widest mb-1">Destaque do Mês</p>
-                                <h3 className="text-white text-2xl font-black italic">{theme?.company_name || 'Renda Café'} Selection</h3>
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                            
+                            {/* Floating Badges */}
+                            <div className="absolute bottom-6 left-6 right-6 p-5 bg-white/95 backdrop-blur-md rounded-3xl border border-white/40 shadow-xl">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <p className="text-[#65B32E] text-[10px] font-black uppercase tracking-widest mb-0.5 flex items-center gap-1">
+                                            <Sparkles size={12} /> Limãozinho Kids Boutique
+                                        </p>
+                                        <h3 className="text-neutral-900 text-base font-black">Moda Infantil com Amor</h3>
+                                    </div>
+                                    <span className="bg-[#FACC15] text-neutral-900 text-xs font-black px-3 py-1.5 rounded-full shadow-sm">
+                                        100% Algodão
+                                    </span>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* Stats / Features */}
-            <section className="py-20" style={{ backgroundColor: `${theme?.background_color}CC` || '#f9f9f9' }}>
-                <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-12">
-                    <div className="flex flex-col items-center text-center gap-4">
-                        <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-lg" style={{ color: theme?.primary_color || '#db2777' }}>
-                            <Truck size={32} />
-                        </div>
-                        <h4 className="font-black uppercase tracking-widest text-sm">Entrega Expressa</h4>
-                        <p className="text-neutral-500 text-sm font-medium">Receba suas peças favoritas no conforto da sua casa com agilidade.</p>
-                    </div>
-                    <div className="flex flex-col items-center text-center gap-4">
-                        <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-lg" style={{ color: theme?.primary_color || '#db2777' }}>
-                            <ShieldCheck size={32} />
-                        </div>
-                        <h4 className="font-black uppercase tracking-widest text-sm">Qualidade Premium</h4>
-                        <p className="text-neutral-500 text-sm font-medium">Materiais selecionados e acabamento impecável em cada detalhe.</p>
-                    </div>
-                    <div className="flex flex-col items-center text-center gap-4">
-                        <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-lg" style={{ color: theme?.primary_color || '#db2777' }}>
-                            <ShoppingCart size={32} />
-                        </div>
-                        <h4 className="font-black uppercase tracking-widest text-sm">Compra Segura</h4>
-                        <p className="text-neutral-500 text-sm font-medium">Processo de compra simplificado e suporte personalizado via WhatsApp.</p>
-                    </div>
-                </div>
-            </section>
-
-            {/* Highlights Section */}
-            <section id="destaques" className="py-32 px-6">
-                <div className="max-w-7xl mx-auto">
-                    <div className="flex flex-col md:flex-row items-end justify-between mb-16 gap-6">
+            {/* Categorias Rápidas */}
+            <section id="categorias" className="py-12 bg-white border-y border-neutral-100">
+                <div className="max-w-7xl mx-auto px-6">
+                    <div className="flex items-center justify-between mb-8">
                         <div>
-                            <h2 className="text-4xl md:text-6xl font-black text-neutral-900 tracking-tighter mb-4 italic uppercase">Nossos Destaques</h2>
-                            <p className="text-neutral-500 font-medium max-w-md">As peças mais amadas pela nossa comunidade agora disponíveis para você.</p>
+                            <h2 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">Compre por Categoria</h2>
+                            <p className="text-xs text-neutral-500 font-medium">Encontre com facilidade o tamanho e estilo ideal</p>
                         </div>
-                        <Link href="/catalogo" className="font-black uppercase tracking-widest text-sm flex items-center gap-2 group border-b-2 border-neutral-900 pb-1">
-                            Ver toda a coleção <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                        <Link href="/catalogo" className="text-xs font-bold text-[#65B32E] hover:underline flex items-center gap-1">
+                            Ver tudo <ArrowRight size={14} />
                         </Link>
                     </div>
 
-                    {loading ? (
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-                            {[1, 2, 3, 4].map(i => (
-                                <div key={i} className="aspect-[3/4] bg-neutral-100 animate-pulse rounded-[32px]" />
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-10">
-                            {featuredProducts.map((product) => (
-                                <div key={product.id} className="group flex flex-col h-full">
-                                    <Link href={`/catalogo/${product.id}`} className="relative aspect-[3/4] overflow-hidden bg-neutral-100 rounded-[32px] mb-6 block shadow-sm hover:shadow-xl transition-all duration-500">
-                                        {product.image_url ? (
-                                            <img 
-                                                src={product.image_url} 
-                                                alt={product.name} 
-                                                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                                            />
-                                        ) : (
-                                            <div className="w-full h-full flex items-center justify-center text-neutral-300">
-                                                <ShoppingBag size={48} strokeWidth={1} />
-                                            </div>
-                                        )}
-                                        <div className="absolute top-4 right-4">
-                                            <button 
-                                                className="w-10 h-10 bg-white/80 backdrop-blur-md rounded-full flex items-center justify-center text-neutral-900 transition-all shadow-lg active:scale-90 hover:text-white"
-                                                style={{ '--hover-bg': theme?.primary_color || '#db2777' } as any}
-                                            >
-                                                <Heart size={20} />
-                                            </button>
-                                        </div>
-                                    </Link>
-                                    <div className="px-2">
-                                        <p className="text-[10px] font-black uppercase tracking-widest mb-1" style={{ color: theme?.primary_color || '#db2777' }}>{product.category || 'Coleção'}</p>
-                                        <h3 className="font-bold text-neutral-900 text-lg mb-2 line-clamp-1">{product.name}</h3>
-                                        <p className="font-black text-xl text-neutral-900">R$ {Number(product.sale_price).toFixed(2)}</p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                        {categoriesList.map((cat, idx) => (
+                            <Link 
+                                key={idx}
+                                href={`/catalogo?category=${encodeURIComponent(cat.query)}`}
+                                className="flex flex-col items-center justify-center p-5 rounded-3xl bg-neutral-50 hover:bg-lime-50/80 border border-neutral-100 hover:border-lime-200 transition-all group shadow-sm active:scale-95"
+                            >
+                                <span className="text-3xl mb-2 group-hover:scale-125 transition-transform">{cat.icon}</span>
+                                <span className="text-xs font-black text-neutral-800 text-center group-hover:text-[#65B32E] transition-colors">{cat.name}</span>
+                            </Link>
+                        ))}
+                    </div>
                 </div>
             </section>
 
-            {/* Newsletter / CTA */}
-            <section className="py-20 px-6">
+            {/* Diferenciais / Selos de Qualidade */}
+            <section className="py-16 bg-neutral-50">
+                <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div className="flex items-center gap-4 bg-white p-6 rounded-3xl border border-neutral-100 shadow-sm">
+                        <div className="w-14 h-14 bg-lime-100 text-[#65B32E] rounded-2xl flex items-center justify-center shrink-0">
+                            <Smile size={28} />
+                        </div>
+                        <div>
+                            <h4 className="font-black text-sm text-neutral-900 mb-1">Toque Suave & Macio</h4>
+                            <p className="text-xs text-neutral-500 leading-relaxed">Tecidos naturais com costuras que não incomodam a pele do bebê.</p>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-4 bg-white p-6 rounded-3xl border border-neutral-100 shadow-sm">
+                        <div className="w-14 h-14 bg-yellow-100 text-yellow-700 rounded-2xl flex items-center justify-center shrink-0">
+                            <Truck size={28} />
+                        </div>
+                        <div>
+                            <h4 className="font-black text-sm text-neutral-900 mb-1">Entrega Rápida & Segura</h4>
+                            <p className="text-xs text-neutral-500 leading-relaxed">Envio ágil para Cuiabá e Várzea Grande com embalagens feitas com carinho.</p>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-4 bg-white p-6 rounded-3xl border border-neutral-100 shadow-sm">
+                        <div className="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center shrink-0">
+                            <ShieldCheck size={28} />
+                        </div>
+                        <div>
+                            <h4 className="font-black text-sm text-neutral-900 mb-1">Pagamento Fácil & PagBank</h4>
+                            <p className="text-xs text-neutral-500 leading-relaxed">Pix instantâneo, Cartão em até 12x com total segurança.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Destaques da Loja */}
+            <section id="destaques" className="py-20 px-6 bg-white">
                 <div className="max-w-7xl mx-auto">
-                    <div className="rounded-[48px] p-8 md:p-20 relative overflow-hidden text-center" style={{ backgroundColor: theme?.primary_color || '#171717' }}>
-                        <div className="absolute -top-40 -left-40 w-80 h-80 rounded-full blur-[100px]" style={{ backgroundColor: `${theme?.secondary_color}40` || '#db277720' }} />
-                        <div className="absolute -bottom-40 -right-40 w-80 h-80 rounded-full blur-[100px]" style={{ backgroundColor: `${theme?.secondary_color}40` || '#db277720' }} />
-                        
-                        <div className="relative z-10 max-w-2xl mx-auto">
-                            <h2 className="text-4xl md:text-6xl font-black text-white tracking-tighter mb-8 uppercase">Não perca as novidades</h2>
-                            <p className="text-neutral-400 text-lg mb-10 font-medium">Inscreva-se para receber avisos de novos lançamentos e promoções exclusivas.</p>
-                            
-                            <div className="flex flex-col sm:flex-row gap-4">
-                                <input 
-                                    type="email" 
-                                    placeholder="Seu melhor e-mail" 
-                                    className="flex-1 bg-white/5 border border-white/10 rounded-full px-8 py-5 text-white outline-none focus:border-pink-600 transition-colors"
-                                />
-                                <button className="px-10 py-5 bg-white text-neutral-900 rounded-full font-black text-sm uppercase tracking-widest hover:bg-pink-50 transition-all">
-                                    Inscrever
-                                </button>
+                    <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+                        <div>
+                            <span className="text-[10px] font-black uppercase tracking-widest text-[#65B32E] mb-1 block">
+                                Escolhas Mais Amadas
+                            </span>
+                            <h2 className="text-3xl sm:text-4xl font-black text-neutral-900 tracking-tight">
+                                Destaques do Limãozinho
+                            </h2>
+                        </div>
+                        <Link 
+                            href="/catalogo" 
+                            className="font-black uppercase tracking-widest text-xs flex items-center gap-2 text-[#65B32E] hover:underline"
+                        >
+                            Ver Todo o Catálogo <ArrowRight size={16} />
+                        </Link>
+                    </div>
+
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                        {featuredProducts.map((product) => (
+                            <div key={product.id} className="group bg-white rounded-3xl border border-neutral-100 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
+                                <Link href={`/catalogo`} className="relative aspect-[4/5] bg-neutral-100 overflow-hidden block">
+                                    <img 
+                                        src={product.image_url || "/limaozinho_hero.jpg"} 
+                                        alt={product.name} 
+                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                    />
+                                    <span className="absolute top-3 left-3 bg-white/95 backdrop-blur px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider text-neutral-900 shadow-sm">
+                                        {product.category || 'Infantil'}
+                                    </span>
+                                </Link>
+
+                                <div className="p-4 flex flex-col flex-1 justify-between">
+                                    <div>
+                                        <h3 className="font-bold text-xs sm:text-sm text-neutral-900 line-clamp-1 mb-1">{product.name}</h3>
+                                        <p className="text-base sm:text-lg font-black text-neutral-900">
+                                            R$ {Number(product.sale_price).toFixed(2)}
+                                        </p>
+                                    </div>
+
+                                    <Link 
+                                        href="/catalogo"
+                                        className="mt-4 w-full py-2.5 bg-neutral-900 hover:bg-[#65B32E] text-white text-xs font-black rounded-2xl flex items-center justify-center gap-1.5 transition-colors uppercase tracking-wider"
+                                    >
+                                        <ShoppingCart size={14} /> Ver Peça
+                                    </Link>
+                                </div>
                             </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            {/* Banner Chamada WhatsApp */}
+            <section className="py-16 px-6 bg-gradient-to-r from-[#65B32E] to-[#88D43B] text-white">
+                <div className="max-w-5xl mx-auto rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
+                    <div className="space-y-3">
+                        <span className="text-xs font-black uppercase tracking-widest bg-white/20 px-3 py-1 rounded-full">
+                            Atendimento com Carinho
+                        </span>
+                        <h2 className="text-2xl sm:text-4xl font-black leading-tight">
+                            Precisa de ajuda com o tamanho do seu pequeno?
+                        </h2>
+                        <p className="text-white/90 text-sm font-medium max-w-xl">
+                            Nossa equipe de consultoras está pronta para te ajudar a escolher a roupinha perfeita para a idade e medidas da sua criança!
+                        </p>
+                    </div>
+
+                    <a 
+                        href={theme?.whatsapp_url || STORE_WHATSAPP} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="px-8 py-4 bg-white text-neutral-900 hover:bg-neutral-100 rounded-full font-black text-xs uppercase tracking-widest shadow-xl shrink-0 transition-transform active:scale-95 flex items-center gap-2"
+                    >
+                        <MessageCircle size={18} className="text-[#25D366]" /> Chamar no WhatsApp
+                    </a>
+                </div>
+            </section>
+
+            {/* Informações da Loja Física */}
+            <section className="py-16 px-6 bg-white border-b border-neutral-100">
+                <div className="max-w-6xl mx-auto">
+                    <div className="text-center mb-10">
+                        <span className="text-xs font-black uppercase tracking-widest text-[#65B32E] block mb-2">
+                            Ponto de Encontro da Alegria
+                        </span>
+                        <h2 className="text-2xl sm:text-3xl font-black text-neutral-900 tracking-tight">
+                            Venha Conhecer Nossa Loja Física
+                        </h2>
+                        <p className="text-neutral-500 text-sm font-medium mt-1">
+                            #Moda infantil e Juvenil para pequenos cheios de estilo!
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {/* Endereço */}
+                        <div className="bg-lime-50/50 border border-lime-200/70 rounded-3xl p-6 flex flex-col justify-between">
+                            <div>
+                                <div className="w-12 h-12 rounded-2xl bg-[#65B32E] text-white flex items-center justify-center mb-4 shadow-md">
+                                    <MapPin size={24} />
+                                </div>
+                                <h3 className="font-black text-base text-neutral-900 mb-1">Nosso Endereço</h3>
+                                <p className="text-xs font-bold text-neutral-700 leading-relaxed">
+                                    Av. Brasil, 502, CPA 2
+                                </p>
+                                <p className="text-xs text-neutral-500">
+                                    Cuiabá - MT • CEP 78055-508
+                                </p>
+                            </div>
+                            <div className="mt-4 pt-3 border-t border-lime-200/50">
+                                <span className="text-[11px] font-black text-[#65B32E] uppercase tracking-wider">
+                                    📍 CPA-II Cuiabá
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Horário */}
+                        <div className="bg-amber-50/50 border border-amber-200/70 rounded-3xl p-6 flex flex-col justify-between">
+                            <div>
+                                <div className="w-12 h-12 rounded-2xl bg-[#FACC15] text-neutral-900 flex items-center justify-center mb-4 shadow-md">
+                                    <Clock size={24} />
+                                </div>
+                                <h3 className="font-black text-base text-neutral-900 mb-1">Horário de Funcionamento</h3>
+                                <p className="text-xs font-bold text-neutral-800">
+                                    Segunda a Domingo
+                                </p>
+                                <p className="text-xs text-neutral-600 font-semibold mt-0.5">
+                                    Das 09:00 às 18:00
+                                </p>
+                            </div>
+                            <div className="mt-4 pt-3 border-t border-amber-200/50">
+                                <span className="text-[11px] font-black text-amber-700 uppercase tracking-wider">
+                                    ⭐ Aberto Todos os Dias
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Atendimento & Frete */}
+                        <div className="bg-neutral-50 border border-neutral-200 rounded-3xl p-6 flex flex-col justify-between">
+                            <div>
+                                <div className="w-12 h-12 rounded-2xl bg-[#25D366] text-white flex items-center justify-center mb-4 shadow-md">
+                                    <MessageCircle size={24} />
+                                </div>
+                                <h3 className="font-black text-base text-neutral-900 mb-1">WhatsApp & Entregas</h3>
+                                <p className="text-xs text-neutral-600 leading-relaxed mb-3">
+                                    Atendimento personalizado para tirar dúvidas e separar seu pedido.
+                                </p>
+                                <div className="bg-white rounded-xl p-2.5 border border-neutral-200/70 mb-3">
+                                    <p className="text-[11px] font-bold text-neutral-800">
+                                        🚚 <span className="text-[#65B32E]">Frete rápido</span> somente para Cuiabá e Várzea Grande
+                                    </p>
+                                </div>
+                            </div>
+                            <a 
+                                href={theme?.whatsapp_url || STORE_WHATSAPP}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-full py-2.5 bg-[#25D366] hover:bg-[#20b858] text-white rounded-2xl font-black text-xs uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-md transition-all active:scale-95"
+                            >
+                                <MessageCircle size={14} /> Abrir WhatsApp
+                            </a>
                         </div>
                     </div>
                 </div>
             </section>
 
             {/* Footer */}
-            <footer className="py-20 bg-white border-t border-neutral-100">
-                <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-12 mb-20">
-                    <div className="col-span-1 md:col-span-1">
-                        <Link href="/" className="flex items-center gap-2 mb-8">
-                            <div 
-                                className="w-8 h-8 rounded-lg flex items-center justify-center text-white overflow-hidden"
-                                style={{ backgroundColor: theme?.primary_color || '#171717' }}
-                            >
-                                {theme?.logo_url ? (
-                                    <img src={theme.logo_url} alt="Logo" className="w-full h-full object-contain" />
-                                ) : (
-                                    <span className="font-black text-base italic">R</span>
-                                )}
-                            </div>
-                            <span className="font-black text-xl tracking-tighter uppercase">{theme?.company_name || 'Renda Café'}</span>
-                        </Link>
-                        <p className="text-neutral-500 text-sm font-medium leading-relaxed mb-6">
-                            {theme?.description || 'Celebrando a beleza e a auto-estima feminina através da moda íntima de luxo.'}
+            <footer className="py-16 bg-white border-t border-neutral-100">
+                <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+                    <div className="col-span-1">
+                        <div className="flex items-center gap-3 mb-4">
+                            <img src={theme?.logo_url || "/logo.png"} alt="Logo Limãozinho Kids" className="w-10 h-10 object-contain rounded-xl" />
+                            <span className="font-black text-xl tracking-tight uppercase text-neutral-900">
+                                {theme?.company_name || 'Limãozinho Kids'}
+                            </span>
+                        </div>
+                        <p className="text-neutral-500 text-xs font-medium leading-relaxed mb-4">
+                            {theme?.description || 'Moda infantil e Juvenil para pequenos cheios de estilo! Peças cheias de alegria e carinho.'}
                         </p>
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-3">
                             <a 
-                                href="https://www.instagram.com/rendacafe/" 
+                                href={theme?.instagram || "https://www.instagram.com/limaozinhokids"} 
                                 target="_blank"
-                                className="w-10 h-10 rounded-full border border-neutral-200 flex items-center justify-center text-neutral-600 hover:text-white transition-all"
-                                style={{ '--hover-bg': theme?.primary_color || '#db2777' } as any}
+                                rel="noopener noreferrer"
+                                className="w-9 h-9 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 hover:bg-[#65B32E] hover:text-white transition-all"
+                                title="Instagram"
                             >
-                                <Instagram size={20} />
+                                <Instagram size={18} />
+                            </a>
+                            <a 
+                                href={theme?.whatsapp_url || STORE_WHATSAPP} 
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-9 h-9 rounded-full bg-lime-100 flex items-center justify-center text-[#65B32E] hover:bg-[#25D366] hover:text-white transition-all"
+                                title="WhatsApp"
+                            >
+                                <MessageCircle size={18} />
                             </a>
                         </div>
                     </div>
-                    
+
                     <div>
-                        <h5 className="font-black uppercase tracking-widest text-[10px] mb-8">Navegação</h5>
-                        <ul className="space-y-4">
-                            <li><Link href="/" className="text-neutral-500 text-sm font-bold hover:opacity-70 transition-colors">Home</Link></li>
-                            <li><Link href="/catalogo" className="text-neutral-500 text-sm font-bold hover:opacity-70 transition-colors">Catálogo</Link></li>
-                            <li><Link href="#destaques" className="text-neutral-500 text-sm font-bold hover:opacity-70 transition-colors">Destaques</Link></li>
+                        <h5 className="font-black uppercase tracking-widest text-[11px] text-neutral-900 mb-6">Categorias</h5>
+                        <ul className="space-y-3 text-xs font-medium text-neutral-500">
+                            <li><Link href="/catalogo?category=Bebês" className="hover:text-[#65B32E] transition-colors">Bebês (RN ao GG)</Link></li>
+                            <li><Link href="/catalogo?category=Meninas" className="hover:text-[#65B32E] transition-colors">Meninas</Link></li>
+                            <li><Link href="/catalogo?category=Meninos" className="hover:text-[#65B32E] transition-colors">Meninos</Link></li>
+                            <li><Link href="/catalogo?category=Conjuntos" className="hover:text-[#65B32E] transition-colors">Conjuntinhos</Link></li>
                         </ul>
                     </div>
 
                     <div>
-                        <h5 className="font-black uppercase tracking-widest text-[10px] mb-8">Suporte</h5>
-                        <ul className="space-y-4">
-                            <li><a href="#" className="text-neutral-500 text-sm font-bold hover:opacity-70 transition-colors">Termos de Uso</a></li>
-                            <li><a href="#" className="text-neutral-500 text-sm font-bold hover:opacity-70 transition-colors">Privacidade</a></li>
-                            <li><a href="#" className="text-neutral-500 text-sm font-bold hover:opacity-70 transition-colors">Contato</a></li>
+                        <h5 className="font-black uppercase tracking-widest text-[11px] text-neutral-900 mb-6">Loja & Contato</h5>
+                        <ul className="space-y-3 text-xs font-medium text-neutral-600">
+                            <li className="flex items-start gap-1.5">
+                                <MapPin size={14} className="text-[#65B32E] shrink-0 mt-0.5" />
+                                <span>{theme?.address || STORE_FULL_ADDRESS}</span>
+                            </li>
+                            <li className="flex items-center gap-1.5">
+                                <Clock size={14} className="text-[#FACC15] shrink-0" />
+                                <span>{theme?.business_hours || STORE_HOURS}</span>
+                            </li>
+                            <li className="flex items-center gap-1.5">
+                                <MessageCircle size={14} className="text-[#25D366] shrink-0" />
+                                <a href={theme?.whatsapp_url || STORE_WHATSAPP} target="_blank" rel="noopener noreferrer" className="hover:underline text-[#65B32E] font-bold">
+                                    Atendimento WhatsApp
+                                </a>
+                            </li>
+                            <li>✉️ {theme?.email || 'contato@limaozinhokids.com.br'}</li>
                         </ul>
                     </div>
 
                     <div>
-                        <h5 className="font-black uppercase tracking-widest text-[10px] mb-8">Sistema</h5>
-                        <ul className="space-y-4">
-                            <li><Link href="/dashboard/login" className="text-neutral-500 text-sm font-bold hover:opacity-70 transition-colors">Acesso Administrativo</Link></li>
+                        <h5 className="font-black uppercase tracking-widest text-[11px] text-neutral-900 mb-6">Administração</h5>
+                        <ul className="space-y-3 text-xs font-medium text-neutral-500">
+                            <li><Link href="/dashboard/login" className="hover:text-[#65B32E] transition-colors">Acesso ao Painel</Link></li>
+                            <li><Link href="/catalogo" className="hover:text-[#65B32E] transition-colors">Catálogo Digital</Link></li>
                         </ul>
                     </div>
                 </div>
 
-                <div className="max-w-7xl mx-auto px-6 pt-10 border-t border-neutral-100 flex flex-col md:flex-row items-center justify-between gap-6">
-                    <p className="text-neutral-400 text-xs font-bold uppercase tracking-widest">© {new Date().getFullYear()} {theme?.company_name || 'Renda Café'}. Todos os direitos reservados.</p>
-                    <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-neutral-400">Desenvolvido com</span>
-                        <Heart size={12} className="fill-current" style={{ color: theme?.primary_color || '#db2777' }} />
+                <div className="max-w-7xl mx-auto px-6 pt-8 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-bold text-neutral-400">
+                    <p>© {new Date().getFullYear()} {theme?.company_name || 'Limãozinho Kids'}. Todos os direitos reservados.</p>
+                    <div className="flex items-center gap-1">
+                        <span>Feito com</span>
+                        <Heart size={14} className="text-red-500 fill-red-500" />
+                        <span>para vestir sorrisos</span>
                     </div>
                 </div>
             </footer>
 
-            <style jsx global>{`
-                body {
-                    font-family: '${theme?.font_family || 'Inter'}', sans-serif;
-                }
-                .hover-text-primary:hover {
-                    color: ${theme?.primary_color || '#db2777'};
-                }
-                button:hover {
-                    background-color: var(--hover-bg) !important;
-                }
-                a:hover {
-                    background-color: var(--hover-bg) !important;
-                }
-            `}</style>
+            {/* Floating WhatsApp Button */}
+            <FloatingWhatsApp />
         </div>
     );
 }

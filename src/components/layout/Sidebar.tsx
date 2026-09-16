@@ -71,11 +71,18 @@ export function Sidebar({ className }: { className?: string }) {
 
     return (
         <aside className={cn("w-64 flex flex-col bg-white border-r border-neutral-200 h-full md:fixed md:top-0 md:bottom-0 md:left-0 md:z-20", className)}>
-            <div className="p-6 border-b border-neutral-100">
-                <h1 className="text-xl font-black tracking-tight text-neutral-900 flex items-center gap-2">
-                    <span className="p-1.5 bg-neutral-900 text-white rounded-lg text-xs font-black">RC</span>
-                    Renda Café
-                </h1>
+            <div className="p-5 border-b border-neutral-100">
+                <Link href="/dashboard" className="flex items-center gap-3">
+                    <img 
+                        src="/logo.png" 
+                        alt="Limãozinho Kids" 
+                        className="w-10 h-10 object-contain rounded-xl shadow-sm border border-neutral-100" 
+                    />
+                    <div>
+                        <h1 className="text-base font-black tracking-tight text-neutral-900 leading-tight">Limãozinho Kids</h1>
+                        <p className="text-[10px] font-bold text-[#65B32E] uppercase tracking-wider">Gestão & Loja</p>
+                    </div>
+                </Link>
             </div>
 
             <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto no-scrollbar">

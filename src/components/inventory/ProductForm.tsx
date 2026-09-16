@@ -38,6 +38,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
         size_id: null as string | null,
         color_id: null as string | null,
         barcode: '',
+        gender: 'Unissex',
         cost_price: 0 as number | '',
         sale_price: 0 as number | '',
         quantity: 0 as number | '',
@@ -76,6 +77,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                 category: initialData.categories?.name || initialData.category || '',
                 color: initialData.colors?.name || initialData.color || '',
                 size: initialData.sizes?.name || initialData.size || '',
+                gender: initialData.gender || 'Unissex',
                 cost_price: initialData.cost_price ?? 0,
                 sale_price: initialData.sale_price ?? 0,
                 quantity: initialData.quantity ?? 0,
@@ -194,6 +196,7 @@ export function ProductForm({ initialData }: ProductFormProps) {
                 color_id: colorId,
                 size_id: sizeId,
                 barcode: formData.barcode?.trim() || null,
+                gender: formData.gender || 'Unissex',
                 quantity: finalQuantity,
                 cost_price: formData.cost_price === '' ? 0 : Number(formData.cost_price) || 0,
                 sale_price: formData.sale_price === '' ? 0 : Number(formData.sale_price) || 0,
@@ -309,6 +312,19 @@ export function ProductForm({ initialData }: ProductFormProps) {
                     <div>
                         <label className="block text-sm font-medium text-neutral-700">Código de Barras</label>
                         <input name="barcode" value={formData.barcode} placeholder="(Opcional)" className="mt-1 block w-full rounded-md border border-neutral-300 p-2 focus:ring-neutral-900 focus:border-neutral-900" onChange={handleChange} />
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-neutral-700">Público / Gênero</label>
+                        <select 
+                            name="gender" 
+                            value={formData.gender || 'Unissex'} 
+                            onChange={handleChange} 
+                            className="mt-1 block w-full rounded-md border border-neutral-300 p-2 bg-white focus:ring-neutral-900 focus:border-neutral-900 text-neutral-900"
+                        >
+                            <option value="Unissex">Unissex</option>
+                            <option value="Masc">Menino (Masculino)</option>
+                            <option value="Feminino">Menina (Feminino)</option>
+                        </select>
                     </div>
 
                     {initialData?.id ? (
