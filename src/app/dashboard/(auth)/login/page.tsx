@@ -74,7 +74,7 @@ export default function Home() {
     <main className="flex min-h-screen flex-col items-center justify-center p-6 bg-neutral-50">
       <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-xl border border-neutral-100">
         <div className="text-center mb-8 flex flex-col items-center">
-          <img src="/logo.png" alt="Limãozinho Kids Logo" className="w-24 h-24 object-contain mb-3" />
+          <img src="/logo.png" alt="Logo Limãozinho Kids" className="w-16 h-16 object-contain rounded-2xl mb-3.5 shadow-sm border border-neutral-100" />
           <h1 className="text-xl font-black uppercase tracking-tight text-neutral-900">Limãozinho Kids</h1>
           <p className="text-neutral-500 text-xs font-medium tracking-wide">Plataforma de Gestão Integrada</p>
         </div>
