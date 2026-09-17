@@ -328,6 +328,18 @@ export default function OnlinePaymentManager({ isEditing }: { isEditing: boolean
                             </select>
                         </div>
                     </div>
+
+                    {/* Nota da Regra de Parcelamento */}
+                    <div className="mt-3 p-3 bg-neutral-50 rounded-2xl border border-neutral-200/80 text-xs text-neutral-600 flex items-start gap-2.5">
+                        <ShieldCheck size={18} className="text-[#00A868] shrink-0 mt-0.5" />
+                        <div>
+                            <span className="font-bold text-neutral-900 block">Política de Parcelamento Limãozinho Kids:</span>
+                            <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500">
+                                • <strong>A partir de R$ 100,00:</strong> parcelamento em <strong>até 2x sem juros</strong> (taxas absorvidas pela loja).<br />
+                                • <strong>Acima de 2x (3x a {settings.installments_max}x)</strong> ou compras abaixo de R$ 100: juros calculados pelo PagBank e repassados ao comprador.
+                            </p>
+                        </div>
+                    </div>
                 </div>
             </div>
 

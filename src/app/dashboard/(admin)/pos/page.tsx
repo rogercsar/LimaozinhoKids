@@ -1085,17 +1085,29 @@ export default function POSPage() {
                                     </div>
 
                                     {splitMethod === 'credito' && (
-                                        <div className="flex items-center gap-2 pt-1">
-                                            <label className="text-[10px] font-bold text-neutral-500 uppercase">Parcelas:</label>
-                                            <select
-                                                value={installments.toString()}
-                                                onChange={(e) => setInstallments(parseInt(e.target.value))}
-                                                className="px-2 py-1 text-xs font-bold border border-neutral-300 rounded bg-neutral-50 text-neutral-900 outline-none"
-                                            >
-                                                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(num => (
-                                                    <option key={num} value={num.toString()}>{num}x (R$ {(total / num).toFixed(2)}/parc)</option>
-                                                ))}
-                                            </select>
+                                        <div className="flex flex-col gap-1 pt-1">
+                                            <div className="flex items-center gap-2">
+                                                <label className="text-[10px] font-bold text-neutral-500 uppercase">Parcelas:</label>
+                                                <select
+                                                    value={installments.toString()}
+                                                    onChange={(e) => setInstallments(parseInt(e.target.value))}
+                                                    className="px-2 py-1 text-xs font-bold border border-neutral-300 rounded bg-neutral-50 text-neutral-900 outline-none"
+                                                >
+                                                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(num => {
+                                                        const isInterestFree = num === 1 || (total >= 100 && num <= 2);
+                                                        return (
+                                                            <option key={num} value={num.toString()}>
+                                                                {num}x de R$ {(total / num).toFixed(2)} {isInterestFree ? '(Sem Juros)' : '(Com Juros)'}
+                                                            </option>
+                                                        );
+                                                    })}
+                                                </select>
+                                            </div>
+                                            <span className="text-[10px] font-medium text-neutral-500">
+                                                {total >= 100 
+                                                    ? '✨ De R$ 100 acima: até 2x sem juros (acima de 2x c/ juros)' 
+                                                    : 'ℹ️ Abaixo de R$ 100: sem juros apenas em 1x'}
+                                            </span>
                                         </div>
                                     )}
 

@@ -102,4 +102,57 @@ export class PagBankService {
 
         return await response.json();
     }
+
+    /**
+     * Cria uma sessão de Checkout PagBank com link de pagamento (Cartão de Crédito, Débito e Pix)
+     */
+    async createCheckoutSession(payload: {
+        reference_id: string;
+        customer: PagBankCustomer;
+        items: PagBankItem[];
+        redirect_url?: string;
+        payment_methods?: Array<{ type: string }>;
+        installments_max?: number;
+        installments_free?: number;
+    }) {
+        const url = `${this.baseUrl}/checkouts`;
+        const body: any = {
+            reference_id: payload.reference_id,
+            customer: payload.customer,
+            items: payload.items,
+            payment_methods: payload.payment_methods || [
+                { type: 'CREDIT_CARD' },
+                { type: 'DEBIT_CARD' },
+                { type: 'PIX' },
+                { type: 'BOLETO' }
+            ],
+            payment_methods_configs: [
+                {
+                    type: 'CREDIT_CARD',
+                    config_options: [
+                        { option: 'INSTALLMENTS_LIMIT', value: String(payload.installments_max || 12) },
+                        { option: 'INSTALLMENTS_LIMIT_WITHOUT_INTEREST', value: String(payload.installments_free || 1) }
+                    ]
+                }
+            ]
+        };
+
+        if (payload.redirect_url) {
+            body.redirect_url = payload.redirect_url;
+        }
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: this.headers,
+            body: JSON.stringify(body)
+        });
+
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            const msg = errData?.error_messages?.[0]?.description || 'Erro ao gerar checkout PagBank';
+            throw new Error(msg);
+        }
+
+        return await response.json();
+    }
 }
