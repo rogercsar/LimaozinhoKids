@@ -154,7 +154,7 @@ function NewMalinhaContent() {
                     <ArrowLeft size={24} />
                 </button>
                 <h1 className="text-2xl font-bold text-neutral-900">
-                    Novo {type === 'event' ? 'Evento / Malinha' : 'Orçamento'}
+                    Novo {type === 'event' ? 'Campanha / Evento' : 'Orçamento'}
                 </h1>
             </div>
 
@@ -171,7 +171,7 @@ function NewMalinhaContent() {
                                 onClick={() => setType('event')}
                                 className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${type === 'event' ? 'bg-neutral-900 shadow text-white' : 'text-neutral-500 hover:text-neutral-900'}`}
                             >
-                                Evento / Malinha
+                                Campanha / Evento
                             </button>
                             <button
                                 onClick={() => setType('quote')}

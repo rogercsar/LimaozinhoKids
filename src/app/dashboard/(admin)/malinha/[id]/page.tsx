@@ -234,7 +234,7 @@ export default function MalinhaItemPage() {
                             <div class="meta">Data do Evento: ${date ? new Date(date).toLocaleDateString('pt-BR') : 'Não informada'} | ID: ${id}</div>
                         </div>
                         <div>
-                            <span class="badge">${type === 'event' ? 'MALINHA / EVENTO' : 'ORÇAMENTO'}</span>
+                            <span class="badge">${type === 'event' ? 'CAMPANHA / EVENTO' : 'ORÇAMENTO'}</span>
                         </div>
                     </div>
 
@@ -329,7 +329,7 @@ export default function MalinhaItemPage() {
                         <div className="flex items-center gap-2">
                             <h1 className="text-xl font-bold text-neutral-900">{title || 'Sem título'}</h1>
                             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${type === 'event' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
-                                {type === 'event' ? 'Evento / Malinha' : 'Orçamento'}
+                                {type === 'event' ? 'Campanha / Evento' : 'Orçamento'}
                             </span>
                             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${status === 'active' ? 'bg-green-100 text-green-700' : 'bg-neutral-100 text-neutral-500'}`}>
                                 {status === 'active' ? 'Ativo' : 'Inativo'}

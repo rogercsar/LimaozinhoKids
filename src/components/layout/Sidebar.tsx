@@ -35,7 +35,7 @@ const navItems = [
     { id: 'chat', href: '/dashboard/chat', label: 'WhatsApp Chat', icon: MessageCircle },
     { id: 'suppliers', href: '/dashboard/suppliers', label: 'Fornecedores', icon: Truck },
     { id: 'delivery', href: '/dashboard/delivery', label: 'Delivery', icon: Truck },
-    { id: 'malinha', href: '/dashboard/malinha', label: 'Malinha', icon: Briefcase },
+    { id: 'malinha', href: '/dashboard/malinha', label: 'Campanhas', icon: Briefcase },
     { id: 'reports', href: '/dashboard/reports', label: 'Relatórios', icon: FileBarChart },
     { id: 'team', href: '/dashboard/users', label: 'Equipe', icon: Users },
     { id: 'profile', href: '/dashboard/profile', label: 'Meu Perfil', icon: User },

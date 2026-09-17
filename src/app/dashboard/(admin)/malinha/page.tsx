@@ -76,16 +76,16 @@ export default function MalinhaPage() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-neutral-900 flex items-center gap-2">
-                        <Briefcase className="text-neutral-900" size={26} /> Eventos & Orçamentos
+                        <Briefcase className="text-neutral-900" size={26} /> Campanhas e Orçamentos
                     </h1>
-                    <p className="text-xs text-neutral-500 mt-0.5">Gerencie malinhas enviadas, eventos e orçamentos para clientes.</p>
+                    <p className="text-xs text-neutral-500 mt-0.5">Gerencie campanhas de vendas, eventos, malinhas e orçamentos para clientes.</p>
                 </div>
                 <button
                     onClick={() => router.push(`/dashboard/malinha/new?type=${activeTab === 'events' ? 'event' : 'quote'}`)}
                     className="flex items-center justify-center gap-2 bg-neutral-900 text-white px-5 py-2.5 rounded-xl font-bold text-xs hover:bg-black transition-all shadow-md"
                 >
                     <Plus size={18} />
-                    <span>Novo {activeTab === 'events' ? 'Evento / Malinha' : 'Orçamento'}</span>
+                    <span>Novo {activeTab === 'events' ? 'Campanha / Evento' : 'Orçamento'}</span>
                 </button>
             </div>
 
@@ -101,7 +101,7 @@ export default function MalinhaPage() {
                             activeTab === 'events' ? 'bg-neutral-900 text-white shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
                         }`}
                     >
-                        <Calendar size={16} /> Eventos / Malinha
+                        <Calendar size={16} /> Campanhas / Eventos
                     </button>
                     <button
                         onClick={() => {
