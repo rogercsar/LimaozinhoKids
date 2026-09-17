@@ -32,7 +32,7 @@ interface FiscalCouponProps {
 }
 
 export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProps) {
-    const { prompt, toast } = useFeedback();
+    const { prompt, confirm, toast } = useFeedback();
     const [mode, setMode] = useState<'coupon' | 'invoice'>('coupon');
     const [isSending, setIsSending] = useState(false);
 
@@ -70,7 +70,21 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
                 toast.success('Comprovante enviado com sucesso pelo WhatsApp!');
             } else {
                 const result = await res.json().catch(() => ({}));
-                toast.error('Erro ao enviar: ' + (result.error || 'Verifique a conexão.'));
+                toast.error('Envio automático indisponível: ' + (result.error || 'Servidor WhatsApp desconectado.'));
+                
+                const wantWeb = await confirm({
+                    title: 'Abrir no WhatsApp Web?',
+                    message: 'O servidor de envio automático está indisponível no momento. Deseja abrir a conversa no WhatsApp Web para enviar a mensagem diretamente ao cliente?',
+                    confirmText: 'Abrir WhatsApp Web',
+                    cancelText: 'Agora Não',
+                    variant: 'default'
+                });
+
+                if (wantWeb) {
+                    let clean = phone.replace(/\D/g, '');
+                    if (clean.length <= 11) clean = `55${clean}`;
+                    window.open(`https://wa.me/${clean}?text=${encodeURIComponent(textMessage)}`, '_blank');
+                }
             }
         } catch (error: any) {
             toast.error('Erro de conexão: ' + error.message);
@@ -124,11 +138,33 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
                 toast.success('Imagem do comprovante enviada com sucesso!');
             } else {
                 const result = await res.json().catch(() => ({}));
-                toast.error('Erro ao enviar imagem: ' + (result.error || 'Erro desconhecido.'));
+                toast.error('Envio automático indisponível: ' + (result.error || 'Servidor WhatsApp desconectado.'));
+
+                const wantWeb = await confirm({
+                    title: 'Abrir WhatsApp Web & Baixar Imagem',
+                    message: 'O servidor de envio automático está indisponível no momento. Deseja baixar a imagem do comprovante e abrir a conversa no WhatsApp Web para enviar diretamente?',
+                    confirmText: 'Baixar & Abrir WhatsApp',
+                    cancelText: 'Agora Não',
+                    variant: 'default'
+                });
+
+                if (wantWeb) {
+                    // Baixa a imagem gerada
+                    const link = document.createElement('a');
+                    link.download = `comprovante-limaozinho-${data.id.slice(0, 8)}.jpg`;
+                    link.href = dataUrl;
+                    link.click();
+
+                    // Abre a conversa do cliente no WhatsApp Web
+                    let clean = phone.replace(/\D/g, '');
+                    if (clean.length <= 11) clean = `55${clean}`;
+                    const caption = encodeURIComponent(`Olá! Segue o seu comprovante de compra na Limãozinho Kids (Venda #${data.id.slice(0, 8)}).`);
+                    window.open(`https://wa.me/${clean}?text=${caption}`, '_blank');
+                }
             }
         } catch (error: any) {
             console.error('Erro ao capturar imagem:', error);
-            toast.error('Erro ao gerar imagem do cupom: ' + error.message);
+            toast.error('Erro ao processar imagem do cupom: ' + error.message);
         } finally {
             setIsSending(false);
         }

@@ -24,6 +24,7 @@ export class WhatsAppService implements MessageProvider {
             'Content-Type': 'application/json',
             'apikey': this.apiKey,
           },
+          signal: AbortSignal.timeout(12000),
           body: JSON.stringify({
             number: formattedNumber,
             text: message,
@@ -36,11 +37,25 @@ export class WhatsAppService implements MessageProvider {
           return;
         }
 
-        const errorData = await response.json().catch(() => ({}));
-        console.error(`[WhatsAppService] ❌ Erro Evolution (${response.status}):`, errorData);
+        let errorMessage = `Erro HTTP ${response.status}`;
+        try {
+          const contentType = response.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            const errorData = await response.json();
+            errorMessage = errorData.message || errorData.error || JSON.stringify(errorData);
+          } else if (response.status === 522 || response.status === 502 || response.status === 504) {
+            errorMessage = `Servidor Evolution API (${this.apiUrl}) indisponível ou fora do ar (Timeout/Status ${response.status}).`;
+          }
+        } catch {
+          if (response.status === 522 || response.status === 502 || response.status === 504) {
+            errorMessage = `Servidor Evolution API (${this.apiUrl}) indisponível ou fora do ar (Timeout/Status ${response.status}).`;
+          }
+        }
+        
+        console.error(`[WhatsAppService] ❌ Erro Evolution (${response.status}):`, errorMessage);
         
         if (i === retries - 1) {
-          throw new Error(`Erro na Evolution API: ${JSON.stringify(errorData)}`);
+          throw new Error(errorMessage);
         }
 
       } catch (error: any) {
@@ -57,16 +72,17 @@ export class WhatsAppService implements MessageProvider {
     const base64 = base64Data.split(',').pop() || base64Data;
 
     try {
-      console.log(`[WhatsAppService] Enviando como DOCUMENTO para ${formattedNumber}...`);
+      console.log(`[WhatsAppService] Enviando mídia para ${formattedNumber}...`);
       const response = await fetch(`${this.apiUrl}/message/sendMedia/${this.instanceName}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'apikey': this.apiKey,
         },
+        signal: AbortSignal.timeout(15000),
         body: JSON.stringify({
           number: formattedNumber,
-          mediatype: 'document',
+          mediatype: 'image',
           mimetype: 'image/jpeg',
           caption: caption || '',
           media: base64,
@@ -75,9 +91,23 @@ export class WhatsAppService implements MessageProvider {
       });
 
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        console.error('[WhatsAppService] Erro na Evolution:', JSON.stringify(error));
-        throw new Error(`Erro na Evolution API: ${JSON.stringify(error)}`);
+        let errorMessage = `Erro HTTP ${response.status}`;
+        try {
+          const contentType = response.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            const errorData = await response.json();
+            errorMessage = errorData.message || errorData.error || JSON.stringify(errorData);
+          } else if (response.status === 522 || response.status === 502 || response.status === 504) {
+            errorMessage = `Servidor Evolution API (${this.apiUrl}) indisponível ou fora do ar (Timeout/Status ${response.status}).`;
+          }
+        } catch {
+          if (response.status === 522 || response.status === 502 || response.status === 504) {
+            errorMessage = `Servidor Evolution API (${this.apiUrl}) indisponível ou fora do ar (Timeout/Status ${response.status}).`;
+          }
+        }
+
+        console.error('[WhatsAppService] Erro na Evolution:', errorMessage);
+        throw new Error(errorMessage);
       }
       
       console.log(`[WhatsAppService] ✅ Enviado.`);
