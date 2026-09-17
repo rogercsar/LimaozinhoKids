@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
     ShoppingBag, ArrowRight, Star, Heart, Instagram,
@@ -55,8 +56,24 @@ const DEFAULT_KIDS_PRODUCTS = [
 
 export default function LandingPage() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [mounted, setMounted] = useState(false);
     const [isScrolled, setIsScrolled] = useState(false);
     const [featuredProducts, setFeaturedProducts] = useState<any[]>(DEFAULT_KIDS_PRODUCTS);
+
+    useEffect(() => {
+        setMounted(true);
+    }, []);
+
+    useEffect(() => {
+        if (isMenuOpen) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [isMenuOpen]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [theme, setTheme] = useState<any>({
@@ -181,24 +198,13 @@ export default function LandingPage() {
 
                         {/* Mobile Menu Button */}
                         <button
-                            onClick={() => setIsMenuOpen(!isMenuOpen)}
-                            className="md:hidden p-2 rounded-xl bg-white shadow-sm border border-neutral-200 text-neutral-900"
+                            onClick={() => setIsMenuOpen(true)}
+                            aria-label="Abrir menu de navegação"
+                            className="md:hidden p-2 rounded-xl bg-white shadow-sm border border-neutral-200 text-neutral-900 hover:bg-neutral-50 active:scale-95 transition-all"
                         >
-                            {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+                            <Menu size={24} />
                         </button>
                     </div>
-
-                    {/* Mobile Menu Drawer */}
-                    {isMenuOpen && (
-                        <div className="absolute top-full left-0 right-0 bg-white border-b border-neutral-100 p-6 flex flex-col gap-4 md:hidden shadow-xl animate-in slide-in-from-top duration-300">
-                            <Link href="/catalogo" onClick={() => setIsMenuOpen(false)} className="font-bold text-sm uppercase tracking-wider py-2">Coleção Completa</Link>
-                            <Link href="#categorias" onClick={() => setIsMenuOpen(false)} className="font-bold text-sm uppercase tracking-wider py-2">Categorias</Link>
-                            <Link href="#destaques" onClick={() => setIsMenuOpen(false)} className="font-bold text-sm uppercase tracking-wider py-2">Destaques</Link>
-                            <Link href="/dashboard/login" className="bg-[#65B32E] text-white py-3.5 rounded-2xl font-black text-center text-xs uppercase tracking-widest shadow-md">
-                                Acessar Painel
-                            </Link>
-                        </div>
-                    )}
                 </nav>
             </header>
 
@@ -281,7 +287,7 @@ export default function LandingPage() {
                                 <div className="flex items-center justify-between">
                                     <div>
                                         <p className="text-[#65B32E] text-[10px] font-black uppercase tracking-widest mb-0.5 flex items-center gap-1">
-                                            <Sparkles size={12} /> Limãozinho Kids Boutique
+                                            <Sparkles size={12} /> Limãozinho Kids
                                         </p>
                                         <h3 className="text-neutral-900 text-base font-black">Moda Infantil com Amor</h3>
                                     </div>
@@ -456,7 +462,7 @@ export default function LandingPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         {/* Endereço com GPS */}
-                        <a 
+                        <a
                             href={STORE_MAPS_URL}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -627,6 +633,129 @@ export default function LandingPage() {
 
             {/* Floating WhatsApp Button */}
             <FloatingWhatsApp />
+
+            {/* Mobile Side Drawer (Renderizado via Portal diretamente no document.body) */}
+            {mounted && isMenuOpen && createPortal(
+                <div className="fixed inset-0 z-[99999] md:hidden">
+                    {/* Backdrop Escurecido com animação suave */}
+                    <div
+                        className="fixed inset-0 bg-neutral-950/60 backdrop-blur-sm animate-in fade-in duration-300"
+                        onClick={() => setIsMenuOpen(false)}
+                    />
+
+                    {/* Painel Lateral que desliza da direita ocupando 100% da altura da tela */}
+                    <div className="fixed inset-y-0 right-0 h-full w-[85vw] max-w-[320px] bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-300 rounded-l-3xl overflow-hidden z-10 border-l border-neutral-100">
+                        {/* Cabeçalho do Menu */}
+                        <div className="p-5 border-b border-neutral-100 flex items-center justify-between bg-white shrink-0">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-2xl bg-white shadow-sm border border-neutral-100 p-1 overflow-hidden flex items-center justify-center">
+                                    <img
+                                        src={theme?.logo_url || "/logo.png"}
+                                        alt="Logo Limãozinho Kids"
+                                        className="w-full h-full object-contain"
+                                        onError={(e) => {
+                                            (e.target as HTMLImageElement).src = "/logo.png";
+                                        }}
+                                    />
+                                </div>
+                                <div>
+                                    <h3 className="font-black text-sm text-neutral-900 uppercase tracking-tight leading-tight">Limãozinho Kids</h3>
+                                    <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Navegação</span>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => setIsMenuOpen(false)}
+                                aria-label="Fechar menu"
+                                className="p-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-600 transition-colors active:scale-95"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        {/* Links de Navegação */}
+                        <div className="flex-1 overflow-y-auto p-5 space-y-2.5">
+                            <Link
+                                href="/catalogo"
+                                onClick={() => setIsMenuOpen(false)}
+                                className="flex items-center justify-between p-3.5 rounded-2xl bg-neutral-50 hover:bg-lime-50 font-bold text-xs uppercase tracking-wider text-neutral-800 hover:text-[#65B32E] transition-all"
+                            >
+                                <span className="flex items-center gap-3">
+                                    <ShoppingBag size={18} className="text-[#65B32E]" />
+                                    Coleção Completa
+                                </span>
+                                <ArrowRight size={14} className="text-neutral-400" />
+                            </Link>
+
+                            <Link
+                                href="#categorias"
+                                onClick={() => setIsMenuOpen(false)}
+                                className="flex items-center justify-between p-3.5 rounded-2xl bg-neutral-50 hover:bg-lime-50 font-bold text-xs uppercase tracking-wider text-neutral-800 hover:text-[#65B32E] transition-all"
+                            >
+                                <span className="flex items-center gap-3">
+                                    <Sparkles size={18} className="text-[#FACC15]" />
+                                    Categorias
+                                </span>
+                                <ArrowRight size={14} className="text-neutral-400" />
+                            </Link>
+
+                            <Link
+                                href="#destaques"
+                                onClick={() => setIsMenuOpen(false)}
+                                className="flex items-center justify-between p-3.5 rounded-2xl bg-neutral-50 hover:bg-lime-50 font-bold text-xs uppercase tracking-wider text-neutral-800 hover:text-[#65B32E] transition-all"
+                            >
+                                <span className="flex items-center gap-3">
+                                    <Star size={18} className="text-amber-500" />
+                                    Destaques
+                                </span>
+                                <ArrowRight size={14} className="text-neutral-400" />
+                            </Link>
+
+                            <a
+                                href={STORE_MAPS_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => setIsMenuOpen(false)}
+                                className="flex items-center justify-between p-3.5 rounded-2xl bg-neutral-50 hover:bg-lime-50 font-bold text-xs uppercase tracking-wider text-neutral-800 hover:text-[#65B32E] transition-all"
+                            >
+                                <span className="flex items-center gap-3">
+                                    <MapPin size={18} className="text-[#65B32E]" />
+                                    Como Chegar (GPS)
+                                </span>
+                                <ExternalLink size={14} className="text-neutral-400" />
+                            </a>
+
+                            <a
+                                href={theme?.whatsapp_url || STORE_WHATSAPP}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => setIsMenuOpen(false)}
+                                className="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/70 font-bold text-xs uppercase tracking-wider text-emerald-800 transition-all border border-emerald-100"
+                            >
+                                <span className="flex items-center gap-3">
+                                    <MessageCircle size={18} className="text-[#25D366]" />
+                                    Falar no WhatsApp
+                                </span>
+                                <ArrowRight size={14} className="text-emerald-500" />
+                            </a>
+                        </div>
+
+                        {/* Rodapé do Menu */}
+                        <div className="p-5 bg-neutral-50 border-t border-neutral-100 space-y-2.5 shrink-0">
+                            <Link
+                                href="/dashboard/login"
+                                onClick={() => setIsMenuOpen(false)}
+                                className="w-full bg-neutral-900 hover:bg-black text-white py-3.5 rounded-2xl font-black text-center text-xs uppercase tracking-widest shadow-md flex items-center justify-center gap-2 transition-all active:scale-95"
+                            >
+                                <span>Área Restrita / Painel</span>
+                            </Link>
+                            <p className="text-[10px] text-center text-neutral-400 font-medium">
+                                Limãozinho Kids • Moda Infantil e Juvenil
+                            </p>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
         </div>
     );
 }
