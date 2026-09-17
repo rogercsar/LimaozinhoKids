@@ -152,7 +152,19 @@ export async function POST(request: Request) {
             await supabase.from('sale_items').insert(saleItemsPayload);
         }
 
-        // 6. Notificar Administrador da Loja no WhatsApp em background
+        // 6. Notificar no Painel do Administrador (Sino de Notificações)
+        try {
+            await supabase.from('notifications').insert([{
+                title: 'Novo Pedido Online! 🛒',
+                message: `Cliente "${customer.name}" realizou um pedido de R$ ${totalAmount.toFixed(2)} (${payment_method_type.toUpperCase()}). Ref: ${referenceId}`,
+                type: 'online_order',
+                is_read: false
+            }]);
+        } catch (notifErr) {
+            console.warn('Erro ao registrar notificação no painel:', notifErr);
+        }
+
+        // 7. Notificar Administrador da Loja no WhatsApp em background
         try {
             const itemsSummary = items.map((p: any) => 
                 `• ${p.quantity || p.cartQuantity || 1}x ${p.name} (R$ ${Number(p.sale_price).toFixed(2)})`

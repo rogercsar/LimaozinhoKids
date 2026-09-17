@@ -6,7 +6,7 @@ import { useFinance } from '@/components/providers/FinanceProvider';
 
 import { Bell, AlertTriangle, Calendar, Info, CheckCircle } from 'lucide-react';
 
-export type NotificationType = 'warning' | 'info' | 'success' | 'alert';
+export type NotificationType = 'warning' | 'info' | 'success' | 'alert' | 'order';
 
 export interface Notification {
     id: string;
@@ -216,14 +216,63 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                 }
             } catch (err) { console.error('Error checking birthdays:', err); }
 
-            // 5. Bulk Insert no Banco
+            // 5. Check Recent Online Sales (últimas 48h)
+            try {
+                const twoDaysAgo = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+                const { data: recentOnlineSales } = await supabase
+                    .from('sales')
+                    .select('id, total_amount, payment_method, payment_details, created_at, notes')
+                    .or('payment_method.eq.pagbank_online,notes.ilike.%online%')
+                    .gte('created_at', twoDaysAgo)
+                    .order('created_at', { ascending: false })
+                    .limit(10);
+
+                if (recentOnlineSales) {
+                    for (const sale of recentOnlineSales) {
+                        const refId = sale.payment_details?.reference_id || sale.id.slice(0, 8);
+                        const clientName = sale.payment_details?.customer_name || 'Cliente Online';
+                        const amount = Number(sale.total_amount || 0).toFixed(2);
+                        const externalId = `sale-${sale.id}`;
+
+                        const exists = newNotifications.some(n => 
+                            n.id === externalId || 
+                            n.message.includes(refId) || 
+                            (n.message.includes(clientName) && n.message.includes(amount))
+                        );
+
+                        if (!exists) {
+                            const title = 'Novo Pedido Online! 🛒';
+                            const message = `Cliente "${clientName}" realizou um pedido de R$ ${amount} no catálogo online. Ref: ${refId}`;
+
+                            toInsert.push({
+                                title,
+                                message,
+                                type: 'online_order',
+                                is_read: false
+                            });
+
+                            newNotifications.push({
+                                id: externalId,
+                                title,
+                                message,
+                                type: 'order',
+                                date: sale.created_at,
+                                read: false,
+                                actionUrl: '/dashboard/sales'
+                            });
+                        }
+                    }
+                }
+            } catch (err) { console.error('Error checking online sales:', err); }
+
+            // 6. Bulk Insert no Banco
             if (toInsert.length > 0) {
                 try {
                     await supabase.from('notifications').insert(toInsert);
                 } catch (err) { console.error('Bulk insert failed:', err); }
             }
 
-            // 6. Sincronização final
+            // 7. Sincronização final
             try {
                 const { data: finalDb } = await supabase
                     .from('notifications')
@@ -236,12 +285,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                         id: n.id,
                         title: n.title,
                         message: n.message || n.content || '',
-                        type: (n.type === 'cash_closure' || n.type === 'success') ? 'success' : 
+                        type: (n.type === 'online_order' || n.type === 'order') ? 'order' :
+                              (n.type === 'cash_closure' || n.type === 'success') ? 'success' : 
                               (n.type === 'inventory_alert' || n.type === 'alert') ? 'alert' : 
                               n.type === 'warning' ? 'warning' : 'info',
                         date: n.created_at,
                         read: Boolean(n.is_read ?? n.read),
-                        actionUrl: n.type === 'cash_closure' ? '/dashboard/sales' : 
+                        actionUrl: (n.type === 'online_order' || n.type === 'order') ? '/dashboard/sales' :
+                                   n.type === 'cash_closure' ? '/dashboard/sales' : 
                                    (n.type === 'inventory_alert' || n.type === 'alert') ? '/dashboard/inventory' :
                                    n.type === 'birthday' ? '/dashboard/customers' :
                                    (n.title?.includes('Conta') || n.type === 'warning') ? '/dashboard/finance' : undefined

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Bell, Check, Trash2, X, AlertTriangle, Info, CheckCircle, Calendar } from 'lucide-react';
+import { Bell, Check, Trash2, X, AlertTriangle, Info, CheckCircle, Calendar, ShoppingBag } from 'lucide-react';
 import { useNotifications, Notification, NotificationType } from '@/components/providers/NotificationProvider';
 import Link from 'next/link';
 
@@ -25,6 +25,7 @@ export function NotificationCenter() {
 
     const getIcon = (type: NotificationType) => {
         switch (type) {
+            case 'order': return <ShoppingBag size={16} className="text-[#65B32E]" />;
             case 'warning': return <AlertTriangle size={16} className="text-amber-500" />;
             case 'success': return <CheckCircle size={16} className="text-green-500" />;
             case 'alert': return <AlertTriangle size={16} className="text-red-500" />;
@@ -34,6 +35,7 @@ export function NotificationCenter() {
 
     const getBgColor = (type: NotificationType) => {
         switch (type) {
+            case 'order': return 'bg-lime-50 border-lime-200 text-[#65B32E]';
             case 'warning': return 'bg-amber-50 border-amber-100';
             case 'success': return 'bg-green-50 border-green-100';
             case 'alert': return 'bg-red-50 border-red-100';
@@ -46,10 +48,11 @@ export function NotificationCenter() {
             <button
                 onClick={() => setIsOpen(!isOpen)}
                 className="relative p-2 text-neutral-600 hover:bg-neutral-100 rounded-full transition-colors"
+                title="Notificações"
             >
                 <Bell size={24} />
                 {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 h-5 w-5 bg-red-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full border-2 border-white">
+                    <span className="absolute top-1 right-1 h-5 w-5 bg-red-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full border-2 border-white animate-pulse">
                         {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                 )}
