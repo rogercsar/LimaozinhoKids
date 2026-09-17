@@ -7,7 +7,6 @@ import { useEffect, useState } from 'react';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { MobileHeader } from '@/components/layout/MobileHeader';
 import { supabase } from '@/lib/supabase';
-import { X } from 'lucide-react';
 
 import { DeliveryProvider } from '@/components/providers/DeliveryProvider';
 import { FinanceProvider } from '@/components/providers/FinanceProvider';
@@ -89,21 +88,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                             <div className="md:hidden fixed inset-0 z-50 flex">
                                 {/* Overlay */}
                                 <div 
-                                    className="fixed inset-0 bg-black/50 transition-opacity" 
+                                    className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity animate-in fade-in duration-300" 
                                     onClick={() => setIsMobileMenuOpen(false)} 
                                 />
-                                {/* Drawer */}
-                                <div className="relative flex-1 max-w-xs w-full bg-white flex flex-col z-10">
-                                    <div className="p-4 flex justify-between items-center border-b border-neutral-100">
-                                        <span className="font-bold text-neutral-900">Menu</span>
-                                        <button 
-                                            onClick={() => setIsMobileMenuOpen(false)}
-                                            className="p-2 text-neutral-500 hover:text-neutral-900"
-                                        >
-                                            <X size={20} />
-                                        </button>
-                                    </div>
-                                    <Sidebar className="border-none" />
+                                {/* Drawer iniciando direto no aside */}
+                                <div className="relative z-10 h-full flex animate-in slide-in-from-left duration-300">
+                                    <Sidebar className="border-none shadow-2xl h-full" onClose={() => setIsMobileMenuOpen(false)} />
                                 </div>
                             </div>
                         )}

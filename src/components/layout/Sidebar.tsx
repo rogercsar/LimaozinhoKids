@@ -20,7 +20,8 @@ import {
     User,
     Store,
     MessageCircle,
-    Megaphone
+    Megaphone,
+    X
 } from 'lucide-react';
 
 const navItems = [
@@ -42,7 +43,7 @@ const navItems = [
     { id: 'settings', href: '/dashboard/settings', label: 'Configurações', icon: SettingsIcon },
 ];
 
-export function Sidebar({ className }: { className?: string }) {
+export function Sidebar({ className, onClose }: { className?: string; onClose?: () => void }) {
     const pathname = usePathname();
     const { signOut, hasPermission, isLoading } = useAuth();
 
@@ -71,8 +72,8 @@ export function Sidebar({ className }: { className?: string }) {
 
     return (
         <aside className={cn("w-64 flex flex-col bg-white border-r border-neutral-200 h-full md:fixed md:top-0 md:bottom-0 md:left-0 md:z-20", className)}>
-            <div className="p-5 border-b border-neutral-100">
-                <Link href="/dashboard" className="flex items-center gap-3">
+            <div className="p-5 border-b border-neutral-100 flex items-center justify-between">
+                <Link href="/dashboard" onClick={onClose} className="flex items-center gap-3">
                     <img 
                         src="/logo.png" 
                         alt="Limãozinho Kids" 
@@ -83,6 +84,15 @@ export function Sidebar({ className }: { className?: string }) {
                         <p className="text-[10px] font-bold text-[#65B32E] uppercase tracking-wider">Gestão & Loja</p>
                     </div>
                 </Link>
+                {onClose && (
+                    <button 
+                        onClick={onClose}
+                        aria-label="Fechar menu"
+                        className="md:hidden p-2 rounded-xl text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+                    >
+                        <X size={20} />
+                    </button>
+                )}
             </div>
 
             <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto no-scrollbar">
@@ -93,6 +103,7 @@ export function Sidebar({ className }: { className?: string }) {
                         <Link
                             key={item.href}
                             href={item.href}
+                            onClick={onClose}
                             className={cn(
                                 "flex items-center gap-3 px-3.5 py-2.5 text-xs font-bold rounded-xl transition-all",
                                 isActive
