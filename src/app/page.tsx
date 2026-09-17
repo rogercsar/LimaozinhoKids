@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { 
-    ShoppingBag, ArrowRight, Star, Heart, Instagram, 
+import {
+    ShoppingBag, ArrowRight, Star, Heart, Instagram,
     ShoppingCart, ShieldCheck, Truck, Menu, X, Search, Sparkles, Smile, Baby,
     MapPin, Clock, MessageCircle
 } from 'lucide-react';
@@ -132,7 +132,7 @@ export default function LandingPage() {
                 {/* Top Announcement Bar */}
                 <div className="bg-[#65B32E] text-white text-[11px] font-black uppercase tracking-widest py-2 px-4 text-center flex items-center justify-center gap-2 shadow-inner">
                     <Sparkles size={14} className="animate-spin" />
-                    <span>🍋 Bem-vindo ao Limãozinho Kids • Frete somente para Cuiabá e Várzea Grande</span>
+                    <span>🍋 Bem-vindo ao Limãozinho Kids • Entregas somente para Cuiabá e Várzea Grande</span>
                 </div>
 
                 {/* Navigation */}
@@ -140,9 +140,9 @@ export default function LandingPage() {
                     <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
                         <Link href="/" className="flex items-center gap-3 group">
                             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center bg-white shadow-md border border-neutral-100 overflow-hidden group-hover:scale-105 transition-transform p-1">
-                                <img 
-                                    src={theme?.logo_url || "/logo.png"} 
-                                    alt="Logo Limãozinho Kids" 
+                                <img
+                                    src={theme?.logo_url || "/logo.png"}
+                                    alt="Logo Limãozinho Kids"
                                     className="w-full h-full object-contain"
                                     onError={(e) => {
                                         (e.target as HTMLImageElement).src = "/logo.png";
@@ -170,8 +170,8 @@ export default function LandingPage() {
                             <Link href="#destaques" className="font-bold text-xs uppercase tracking-widest text-neutral-700 hover:text-[#65B32E] transition-colors">
                                 Destaques
                             </Link>
-                            <Link 
-                                href="/dashboard/login" 
+                            <Link
+                                href="/dashboard/login"
                                 className="px-6 py-2.5 bg-neutral-900 hover:bg-black text-white rounded-full font-black text-xs uppercase tracking-widest transition-all shadow-md active:scale-95"
                             >
                                 Área Restrita
@@ -179,8 +179,8 @@ export default function LandingPage() {
                         </div>
 
                         {/* Mobile Menu Button */}
-                        <button 
-                            onClick={() => setIsMenuOpen(!isMenuOpen)} 
+                        <button
+                            onClick={() => setIsMenuOpen(!isMenuOpen)}
                             className="md:hidden p-2 rounded-xl bg-white shadow-sm border border-neutral-200 text-neutral-900"
                         >
                             {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -222,7 +222,7 @@ export default function LandingPage() {
 
                         {/* Search Box */}
                         <div className="relative max-w-lg mx-auto lg:mx-0 mb-8">
-                            <form 
+                            <form
                                 onSubmit={(e) => {
                                     e.preventDefault();
                                     window.location.href = `/catalogo?search=${encodeURIComponent(searchTerm)}`;
@@ -230,14 +230,14 @@ export default function LandingPage() {
                                 className="relative flex items-center bg-white rounded-full shadow-lg border border-neutral-200 overflow-hidden p-1.5 focus-within:border-[#65B32E] focus-within:ring-2 focus-within:ring-lime-100 transition-all"
                             >
                                 <Search className="ml-4 text-neutral-400 shrink-0" size={20} />
-                                <input 
+                                <input
                                     type="text"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                     placeholder="Buscar vestidos, conjuntos, rompers..."
                                     className="w-full px-4 py-3 text-xs sm:text-sm font-bold text-neutral-900 outline-none placeholder:text-neutral-400 bg-transparent"
                                 />
-                                <button 
+                                <button
                                     type="submit"
                                     className="bg-[#65B32E] hover:bg-[#529324] text-white px-6 py-3 rounded-full font-black text-xs uppercase tracking-wider transition-all shrink-0 active:scale-95"
                                 >
@@ -248,14 +248,14 @@ export default function LandingPage() {
 
                         {/* CTAs */}
                         <div className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start">
-                            <Link 
-                                href="/catalogo" 
+                            <Link
+                                href="/catalogo"
                                 className="w-full sm:w-auto px-8 py-4 bg-[#65B32E] hover:bg-[#529324] text-white rounded-full font-black text-xs uppercase tracking-widest flex items-center justify-center gap-3 shadow-xl shadow-lime-200 transition-all active:scale-95 group"
                             >
                                 Ver Todas as Peças <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
                             </Link>
-                            <a 
-                                href={theme?.whatsapp_url || STORE_WHATSAPP} 
+                            <a
+                                href={theme?.whatsapp_url || STORE_WHATSAPP}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="w-full sm:w-auto px-8 py-4 bg-white hover:bg-neutral-50 text-neutral-800 border-2 border-neutral-200 rounded-full font-black text-xs uppercase tracking-widest transition-all shadow-sm flex items-center justify-center gap-2"
@@ -268,13 +268,13 @@ export default function LandingPage() {
                     {/* Hero Image Showcase */}
                     <div className="lg:col-span-5 relative">
                         <div className="relative rounded-[40px] overflow-hidden shadow-2xl border-4 border-white bg-white group aspect-[4/3] lg:aspect-[4/5]">
-                            <img 
-                                src="/limaozinho_hero.jpg" 
-                                alt="Crianças felizes com roupas Limãozinho Kids" 
+                            <img
+                                src="/limaozinho_hero.jpg"
+                                alt="Crianças felizes com roupas Limãozinho Kids"
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                            
+
                             {/* Floating Badges */}
                             <div className="absolute bottom-6 left-6 right-6 p-5 bg-white/95 backdrop-blur-md rounded-3xl border border-white/40 shadow-xl">
                                 <div className="flex items-center justify-between">
@@ -309,7 +309,7 @@ export default function LandingPage() {
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                         {categoriesList.map((cat, idx) => (
-                            <Link 
+                            <Link
                                 key={idx}
                                 href={`/catalogo?category=${encodeURIComponent(cat.query)}`}
                                 className="flex flex-col items-center justify-center p-5 rounded-3xl bg-neutral-50 hover:bg-lime-50/80 border border-neutral-100 hover:border-lime-200 transition-all group shadow-sm active:scale-95"
@@ -369,8 +369,8 @@ export default function LandingPage() {
                                 Destaques do Limãozinho
                             </h2>
                         </div>
-                        <Link 
-                            href="/catalogo" 
+                        <Link
+                            href="/catalogo"
                             className="font-black uppercase tracking-widest text-xs flex items-center gap-2 text-[#65B32E] hover:underline"
                         >
                             Ver Todo o Catálogo <ArrowRight size={16} />
@@ -381,9 +381,9 @@ export default function LandingPage() {
                         {featuredProducts.map((product) => (
                             <div key={product.id} className="group bg-white rounded-3xl border border-neutral-100 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
                                 <Link href={`/catalogo`} className="relative aspect-[4/5] bg-neutral-100 overflow-hidden block">
-                                    <img 
-                                        src={product.image_url || "/limaozinho_hero.jpg"} 
-                                        alt={product.name} 
+                                    <img
+                                        src={product.image_url || "/limaozinho_hero.jpg"}
+                                        alt={product.name}
                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                     />
                                     <span className="absolute top-3 left-3 bg-white/95 backdrop-blur px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider text-neutral-900 shadow-sm">
@@ -399,7 +399,7 @@ export default function LandingPage() {
                                         </p>
                                     </div>
 
-                                    <Link 
+                                    <Link
                                         href="/catalogo"
                                         className="mt-4 w-full py-2.5 bg-neutral-900 hover:bg-[#65B32E] text-white text-xs font-black rounded-2xl flex items-center justify-center gap-1.5 transition-colors uppercase tracking-wider"
                                     >
@@ -427,9 +427,9 @@ export default function LandingPage() {
                         </p>
                     </div>
 
-                    <a 
-                        href={theme?.whatsapp_url || STORE_WHATSAPP} 
-                        target="_blank" 
+                    <a
+                        href={theme?.whatsapp_url || STORE_WHATSAPP}
+                        target="_blank"
                         rel="noopener noreferrer"
                         className="px-8 py-4 bg-white text-neutral-900 hover:bg-neutral-100 rounded-full font-black text-xs uppercase tracking-widest shadow-xl shrink-0 transition-transform active:scale-95 flex items-center gap-2"
                     >
@@ -512,7 +512,7 @@ export default function LandingPage() {
                                     </p>
                                 </div>
                             </div>
-                            <a 
+                            <a
                                 href={theme?.whatsapp_url || STORE_WHATSAPP}
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -539,8 +539,8 @@ export default function LandingPage() {
                             {theme?.description || 'Moda infantil e Juvenil para pequenos cheios de estilo! Peças cheias de alegria e carinho.'}
                         </p>
                         <div className="flex items-center gap-3">
-                            <a 
-                                href={theme?.instagram || "https://www.instagram.com/limaozinhokids"} 
+                            <a
+                                href={theme?.instagram || "https://www.instagram.com/limaozinhokids"}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="w-9 h-9 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 hover:bg-[#65B32E] hover:text-white transition-all"
@@ -548,8 +548,8 @@ export default function LandingPage() {
                             >
                                 <Instagram size={18} />
                             </a>
-                            <a 
-                                href={theme?.whatsapp_url || STORE_WHATSAPP} 
+                            <a
+                                href={theme?.whatsapp_url || STORE_WHATSAPP}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="w-9 h-9 rounded-full bg-lime-100 flex items-center justify-center text-[#65B32E] hover:bg-[#25D366] hover:text-white transition-all"
