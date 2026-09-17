@@ -357,6 +357,11 @@ export default function POSPage() {
                 saleCreatedAt = customDate.toISOString();
             }
 
+            const selectedCampaign = malinhaItems.find(m => String(m.id) === String(saleSource));
+            const formattedNotes = saleSource === 'loja'
+                ? 'Loja (Balcão)'
+                : (selectedCampaign ? `Campanha: ${selectedCampaign.title} (#${selectedCampaign.id})` : `Campanha: #${saleSource}`);
+
             const { data: sale, error: saleError } = await supabase
                 .from('sales')
                 .insert([{
@@ -369,7 +374,7 @@ export default function POSPage() {
                     status: (payments.length > 0 ? payments.every(p => p.method !== 'nota') : splitMethod !== 'nota') ? 'completed' : 'pending',
                     user_id: user?.id,
                     created_at: saleCreatedAt,
-                    notes: saleSource === 'loja' ? 'Loja (Balcão)' : `Malinha: ${saleSource}`
+                    notes: formattedNotes
                 }])
                 .select()
                 .single();
@@ -822,6 +827,24 @@ export default function POSPage() {
                                 onChange={(val) => setSelectedCustomer(val)}
                                 placeholder="Selecione o cliente"
                                 icon={<User size={18} />}
+                            />
+                        </div>
+
+                        <div>
+                            <Select
+                                label="Origem / Campanha"
+                                options={[
+                                    { id: 'loja', name: '🏪 Loja Física (Balcão)' },
+                                    ...malinhaItems.map(m => ({
+                                        id: String(m.id),
+                                        name: `🍋 ${m.title} ${m.type === 'event' ? '(Campanha)' : '(Orçamento)'}`
+                                    }))
+                                ]}
+                                value={saleSource}
+                                valueType="id"
+                                onChange={(val) => setSaleSource(val)}
+                                placeholder="Selecione a origem da venda"
+                                icon={<Tag size={18} />}
                             />
                         </div>
 

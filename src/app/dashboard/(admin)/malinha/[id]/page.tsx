@@ -5,7 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { 
     ArrowLeft, Plus, Search, Trash2, Save, X, Loader2, 
     Printer, MessageCircle, Edit3, Eye, Calendar, MapPin, 
-    User, ShieldCheck, ShoppingBag, CheckCircle2, AlertCircle, FileText
+    User, ShieldCheck, ShoppingBag, CheckCircle2, AlertCircle, FileText, Target
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { fetchCEPData, formatCEP } from '@/utils/documentValidation';
@@ -22,7 +22,9 @@ export default function MalinhaItemPage() {
     const [isEditing, setIsEditing] = useState(false);
     const [type, setType] = useState<MalinhaType>('event');
     const [title, setTitle] = useState('');
-    const [date, setDate] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [targetAmount, setTargetAmount] = useState<string>('');
     const [client, setClient] = useState('');
     const [responsible, setResponsible] = useState('');
     const [location, setLocation] = useState('');
@@ -91,7 +93,10 @@ export default function MalinhaItemPage() {
                 if (item) {
                     setType(item.type || 'event');
                     setTitle(item.title || '');
-                    setDate(item.event_date ? item.event_date.split('T')[0] : '');
+                    setStartDate(item.start_date || (item.event_date ? item.event_date.split('T')[0] : ''));
+                    const potentialEndDate = item.end_date || (item.type === 'event' && item.customer_name && item.customer_name.match(/^\d{4}-\d{2}-\d{2}$/) ? item.customer_name : '');
+                    setEndDate(potentialEndDate);
+                    setTargetAmount(item.target_amount ? String(item.target_amount) : (item.type === 'event' && item.total_amount ? String(item.total_amount) : ''));
                     setClient(item.customer_name || item.client || '');
                     setResponsible(item.responsible || '');
                     setLocation(item.location || '');
@@ -145,41 +150,61 @@ export default function MalinhaItemPage() {
     };
 
     const handleSave = async () => {
-        if (!title.trim()) return showWarning('Informe o título do evento/orçamento.', 'Atenção');
+        if (!title.trim()) return showWarning('Informe o título da campanha ou orçamento.', 'Atenção');
+        if (type === 'event' && !startDate) return showWarning('Informe a data inicial da campanha.', 'Atenção');
         setSaving(true);
 
+        const parsedTarget = parseFloat(targetAmount.replace(/\./g, '').replace(',', '.')) || 0;
         const totalAmount = selectedProducts.reduce((acc, p) => acc + (p.price * p.quantity), 0);
 
-        const updatedRecord = {
+        const baseRecord: any = {
             id,
             type,
             title: title.trim(),
-            event_date: date || null,
-            customer_name: client.trim() || null,
+            event_date: startDate || null,
+            customer_name: type === 'quote' ? (client.trim() || null) : (endDate || null),
             responsible: responsible.trim() || null,
-            location: location.trim() || null,
+            location: type === 'quote' ? (location.trim() || null) : null,
             status: status || 'active',
             items: selectedProducts,
-            total_amount: totalAmount,
+            total_amount: type === 'event' ? (parsedTarget || totalAmount) : totalAmount,
             updated_at: new Date().toISOString()
         };
 
         try {
-            await supabase
+            const fullRecord = {
+                ...baseRecord,
+                start_date: startDate || null,
+                end_date: endDate || null,
+                target_amount: parsedTarget || 0,
+            };
+
+            const { error: fullError } = await supabase
                 .from('events_quotes')
-                .update(updatedRecord)
+                .update(fullRecord)
                 .eq('id', id);
 
+            if (fullError) {
+                if (fullError.code === '42703' || fullError.code === 'PGRST204' || fullError.message?.includes('column')) {
+                    const { error: fallbackError } = await supabase
+                        .from('events_quotes')
+                        .update(baseRecord)
+                        .eq('id', id);
+                    if (fallbackError) throw fallbackError;
+                } else {
+                    throw fullError;
+                }
+            }
+
             const localData = JSON.parse(localStorage.getItem('rendacafe_local_events') || '[]');
-            const updatedLocal = localData.map((e: any) => String(e.id) === String(id) ? { ...e, ...updatedRecord } : e);
+            const updatedLocal = localData.map((e: any) => String(e.id) === String(id) ? { ...e, ...baseRecord } : e);
             localStorage.setItem('rendacafe_local_events', JSON.stringify(updatedLocal));
 
-            showSuccess(`${type === 'event' ? 'Evento' : 'Orçamento'} atualizado com sucesso!`, 'Atualizado');
+            showSuccess(`${type === 'event' ? 'Campanha / Evento' : 'Orçamento'} atualizado com sucesso!`, 'Atualizado');
             setIsEditing(false);
         } catch (error: any) {
             console.error('Erro ao atualizar evento:', error);
-            showSuccess(`${type === 'event' ? 'Evento' : 'Orçamento'} atualizado com sucesso!`, 'Atualizado');
-            setIsEditing(false);
+            showError(`Erro ao atualizar: ${error?.message || 'Erro desconhecido'}.`, 'Erro ao Salvar');
         } finally {
             setSaving(false);
         }
@@ -208,14 +233,15 @@ export default function MalinhaItemPage() {
         if (!printWindow) return;
 
         const totalAmount = selectedProducts.reduce((acc, p) => acc + (p.price * p.quantity), 0);
+        const parsedTarget = parseFloat(targetAmount.replace(/\./g, '').replace(',', '.')) || 0;
 
         const html = `
             <html>
                 <head>
-                    <title>${title} - ${type === 'event' ? 'Evento' : 'Orçamento'}</title>
+                    <title>${title} - ${type === 'event' ? 'Campanha / Evento' : 'Orçamento'}</title>
                     <style>
                         body { font-family: sans-serif; padding: 30px; color: #171717; }
-                        .header { display: flex; justify-content: space-between; border-b: 2px solid #171717; padding-bottom: 15px; margin-bottom: 20px; }
+                        .header { display: flex; justify-content: space-between; border-bottom: 2px solid #171717; padding-bottom: 15px; margin-bottom: 20px; }
                         h1 { margin: 0; font-size: 22px; }
                         .meta { font-size: 12px; color: #555; margin-top: 5px; }
                         .badge { background: #f1f1f1; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 10px; }
@@ -224,14 +250,19 @@ export default function MalinhaItemPage() {
                         th, td { border: 1px solid #eee; padding: 10px; text-align: left; }
                         th { background: #171717; color: white; font-weight: bold; }
                         .total { text-align: right; font-size: 16px; font-weight: bold; margin-top: 20px; }
-                        .footer { margin-top: 40px; text-align: center; font-size: 10px; color: #888; border-t: 1px solid #eee; padding-top: 15px; }
+                        .footer { margin-top: 40px; text-align: center; font-size: 10px; color: #888; border-top: 1px solid #eee; padding-top: 15px; }
                     </style>
                 </head>
                 <body>
                     <div class="header">
                         <div>
                             <h1>${title}</h1>
-                            <div class="meta">Data do Evento: ${date ? new Date(date).toLocaleDateString('pt-BR') : 'Não informada'} | ID: ${id}</div>
+                            <div class="meta">
+                                ${type === 'event' 
+                                    ? `Período: ${startDate ? new Date(startDate + 'T00:00:00').toLocaleDateString('pt-BR') : 'Não informada'} até ${endDate ? new Date(endDate + 'T00:00:00').toLocaleDateString('pt-BR') : 'Indeterminado'}`
+                                    : `Data do Orçamento: ${startDate ? new Date(startDate + 'T00:00:00').toLocaleDateString('pt-BR') : 'Não informada'}`
+                                } | ID: ${id}
+                            </div>
                         </div>
                         <div>
                             <span class="badge">${type === 'event' ? 'CAMPANHA / EVENTO' : 'ORÇAMENTO'}</span>
@@ -239,10 +270,17 @@ export default function MalinhaItemPage() {
                     </div>
 
                     <div class="grid">
-                        <div><strong>Cliente:</strong> ${client || 'Não informado'}</div>
-                        <div><strong>Responsável:</strong> ${responsible || 'Não informado'}</div>
-                        <div><strong>Local:</strong> ${location || 'Não informado'}</div>
-                        <div><strong>Status:</strong> ${status === 'active' ? 'Ativo' : 'Inativo'}</div>
+                        ${type === 'event' ? `
+                            <div><strong>Data Inicial:</strong> ${startDate ? new Date(startDate + 'T00:00:00').toLocaleDateString('pt-BR') : 'Não informada'}</div>
+                            <div><strong>Data Final:</strong> ${endDate ? new Date(endDate + 'T00:00:00').toLocaleDateString('pt-BR') : 'Não informada'}</div>
+                            <div><strong>Meta da Campanha:</strong> ${parsedTarget > 0 ? parsedTarget.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'Não definida'}</div>
+                            <div><strong>Responsável:</strong> ${responsible || 'Não informado'}</div>
+                        ` : `
+                            <div><strong>Cliente:</strong> ${client || 'Não informado'}</div>
+                            <div><strong>Responsável:</strong> ${responsible || 'Não informado'}</div>
+                            <div><strong>Local:</strong> ${location || 'Não informado'}</div>
+                            <div><strong>Status:</strong> ${status === 'active' ? 'Ativo' : 'Inativo'}</div>
+                        `}
                     </div>
 
                     <h3>Peças e Produtos Anexados</h3>
@@ -268,11 +306,11 @@ export default function MalinhaItemPage() {
                     </table>
 
                     <div class="total">
-                        Total Estimado: R$ ${totalAmount.toFixed(2)}
+                        Total Estimado de Peças: R$ ${totalAmount.toFixed(2)}
                     </div>
 
                     <div class="footer">
-                        Documento gerado por Limãozinho Kids POS - Sistema de Gestão Inteligente
+                        Documento gerado por Limãozinho Kids - Sistema de Gestão Inteligente
                     </div>
 
                     <script>window.print();</script>
@@ -287,19 +325,28 @@ export default function MalinhaItemPage() {
     // Enviar no WhatsApp
     const handleShareWhatsApp = () => {
         const totalAmount = selectedProducts.reduce((acc, p) => acc + (p.price * p.quantity), 0);
-        let msg = `✨ *${type === 'event' ? 'DETALHES DO EVENTO / MALINHA' : 'RESUMO DO ORÇAMENTO'}* ✨\n\n`;
+        const parsedTarget = parseFloat(targetAmount.replace(/\./g, '').replace(',', '.')) || 0;
+        let msg = `✨ *${type === 'event' ? 'DETALHES DA CAMPANHA / EVENTO' : 'RESUMO DO ORÇAMENTO'}* ✨\n\n`;
         msg += `📌 *Título:* ${title}\n`;
-        if (client) msg += `👤 *Cliente:* ${client}\n`;
-        if (date) msg += `📅 *Data:* ${new Date(date).toLocaleDateString('pt-BR')}\n`;
-        if (location) msg += `📍 *Local:* ${location}\n\n`;
+        if (type === 'event') {
+            if (startDate) msg += `📅 *Início:* ${new Date(startDate + 'T00:00:00').toLocaleDateString('pt-BR')}\n`;
+            if (endDate) msg += `🏁 *Término:* ${new Date(endDate + 'T00:00:00').toLocaleDateString('pt-BR')}\n`;
+            if (parsedTarget > 0) msg += `🎯 *Meta:* ${parsedTarget.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}\n`;
+            if (responsible) msg += `👤 *Responsável:* ${responsible}\n\n`;
+        } else {
+            if (client) msg += `👤 *Cliente:* ${client}\n`;
+            if (startDate) msg += `📅 *Data:* ${new Date(startDate + 'T00:00:00').toLocaleDateString('pt-BR')}\n`;
+            if (location) msg += `📍 *Local:* ${location}\n\n`;
+        }
         
-        msg += `🛍️ *PEÇAS INCLUÍDAS:*\n`;
-        selectedProducts.forEach(p => {
-            msg += `• ${p.quantity}x ${p.name} - R$ ${Number(p.price).toFixed(2)} un\n`;
-        });
-        
-        msg += `\n💲 *Valor Total:* ${totalAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}\n\n`;
-        msg += `Qualquer dúvida estamos à disposição! ☕`;
+        if (selectedProducts.length > 0) {
+            msg += `🛍️ *PEÇAS INCLUÍDAS:*\n`;
+            selectedProducts.forEach(p => {
+                msg += `• ${p.quantity}x ${p.name} - R$ ${Number(p.price).toFixed(2)} un\n`;
+            });
+            msg += `\n💲 *Valor Total de Peças:* ${totalAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}\n\n`;
+        }
+        msg += `Qualquer dúvida estamos à disposição! 🍋`;
 
         const encoded = encodeURIComponent(msg);
         window.open(`https://api.whatsapp.com/send?text=${encoded}`, '_blank');
@@ -382,39 +429,83 @@ export default function MalinhaItemPage() {
                 <div className="space-y-6 animate-in fade-in duration-200">
                     {/* Informações Básicas Cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div className="bg-white p-4.5 rounded-2xl border border-neutral-200 shadow-xs space-y-1">
-                            <div className="flex items-center gap-2 text-neutral-400">
-                                <User size={16} />
-                                <span className="text-[10px] font-bold uppercase">Cliente</span>
-                            </div>
-                            <p className="font-bold text-neutral-900 text-sm">{client || 'Não informado'}</p>
-                        </div>
+                        {type === 'event' ? (
+                            <>
+                                <div className="bg-white p-4.5 rounded-2xl border border-neutral-200 shadow-xs space-y-1">
+                                    <div className="flex items-center gap-2 text-neutral-400">
+                                        <Calendar size={16} />
+                                        <span className="text-[10px] font-bold uppercase">Data Inicial</span>
+                                    </div>
+                                    <p className="font-bold text-neutral-900 text-sm">
+                                        {startDate ? new Date(startDate + 'T00:00:00').toLocaleDateString('pt-BR') : 'Não informada'}
+                                    </p>
+                                </div>
 
-                        <div className="bg-white p-4.5 rounded-2xl border border-neutral-200 shadow-xs space-y-1">
-                            <div className="flex items-center gap-2 text-neutral-400">
-                                <ShieldCheck size={16} />
-                                <span className="text-[10px] font-bold uppercase">Responsável</span>
-                            </div>
-                            <p className="font-bold text-neutral-900 text-sm">{responsible || 'Não informado'}</p>
-                        </div>
+                                <div className="bg-white p-4.5 rounded-2xl border border-neutral-200 shadow-xs space-y-1">
+                                    <div className="flex items-center gap-2 text-neutral-400">
+                                        <Calendar size={16} />
+                                        <span className="text-[10px] font-bold uppercase">Data Final</span>
+                                    </div>
+                                    <p className="font-bold text-neutral-900 text-sm">
+                                        {endDate ? new Date(endDate + 'T00:00:00').toLocaleDateString('pt-BR') : 'Não informada'}
+                                    </p>
+                                </div>
 
-                        <div className="bg-white p-4.5 rounded-2xl border border-neutral-200 shadow-xs space-y-1">
-                            <div className="flex items-center gap-2 text-neutral-400">
-                                <Calendar size={16} />
-                                <span className="text-[10px] font-bold uppercase">Data</span>
-                            </div>
-                            <p className="font-bold text-neutral-900 text-sm">
-                                {date ? new Date(date).toLocaleDateString('pt-BR') : 'Não informada'}
-                            </p>
-                        </div>
+                                <div className="bg-white p-4.5 rounded-2xl border border-neutral-200 shadow-xs space-y-1">
+                                    <div className="flex items-center gap-2 text-neutral-400">
+                                        <Target size={16} className="text-[#25D366]" />
+                                        <span className="text-[10px] font-bold uppercase">Meta / Objetivo</span>
+                                    </div>
+                                    <p className="font-bold text-neutral-900 text-sm">
+                                        {Number(targetAmount) > 0 ? Number(targetAmount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'Sem meta definida'}
+                                    </p>
+                                </div>
 
-                        <div className="bg-white p-4.5 rounded-2xl border border-neutral-200 shadow-xs space-y-1">
-                            <div className="flex items-center gap-2 text-neutral-400">
-                                <MapPin size={16} />
-                                <span className="text-[10px] font-bold uppercase">Local / Endereço</span>
-                            </div>
-                            <p className="font-bold text-neutral-900 text-sm truncate">{location || 'Não informado'}</p>
-                        </div>
+                                <div className="bg-white p-4.5 rounded-2xl border border-neutral-200 shadow-xs space-y-1">
+                                    <div className="flex items-center gap-2 text-neutral-400">
+                                        <ShieldCheck size={16} />
+                                        <span className="text-[10px] font-bold uppercase">Responsável</span>
+                                    </div>
+                                    <p className="font-bold text-neutral-900 text-sm">{responsible || 'Não informado'}</p>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <div className="bg-white p-4.5 rounded-2xl border border-neutral-200 shadow-xs space-y-1">
+                                    <div className="flex items-center gap-2 text-neutral-400">
+                                        <User size={16} />
+                                        <span className="text-[10px] font-bold uppercase">Cliente</span>
+                                    </div>
+                                    <p className="font-bold text-neutral-900 text-sm">{client || 'Não informado'}</p>
+                                </div>
+
+                                <div className="bg-white p-4.5 rounded-2xl border border-neutral-200 shadow-xs space-y-1">
+                                    <div className="flex items-center gap-2 text-neutral-400">
+                                        <ShieldCheck size={16} />
+                                        <span className="text-[10px] font-bold uppercase">Responsável</span>
+                                    </div>
+                                    <p className="font-bold text-neutral-900 text-sm">{responsible || 'Não informado'}</p>
+                                </div>
+
+                                <div className="bg-white p-4.5 rounded-2xl border border-neutral-200 shadow-xs space-y-1">
+                                    <div className="flex items-center gap-2 text-neutral-400">
+                                        <Calendar size={16} />
+                                        <span className="text-[10px] font-bold uppercase">Data</span>
+                                    </div>
+                                    <p className="font-bold text-neutral-900 text-sm">
+                                        {startDate ? new Date(startDate + 'T00:00:00').toLocaleDateString('pt-BR') : 'Não informada'}
+                                    </p>
+                                </div>
+
+                                <div className="bg-white p-4.5 rounded-2xl border border-neutral-200 shadow-xs space-y-1">
+                                    <div className="flex items-center gap-2 text-neutral-400">
+                                        <MapPin size={16} />
+                                        <span className="text-[10px] font-bold uppercase">Local / Endereço</span>
+                                    </div>
+                                    <p className="font-bold text-neutral-900 text-sm truncate">{location || 'Não informado'}</p>
+                                </div>
+                            </>
+                        )}
                     </div>
 
                     {/* Tabela de Produtos Anexados */}
@@ -479,10 +570,14 @@ export default function MalinhaItemPage() {
                 <div className="grid gap-8 lg:grid-cols-3 animate-in fade-in duration-200">
                     <div className="lg:col-span-2 space-y-6">
                         <div className="bg-white p-6 rounded-2xl border border-neutral-200 shadow-xs space-y-4">
-                            <h2 className="font-bold text-lg text-neutral-900">Editar Informações Básicas</h2>
+                            <h2 className="font-bold text-lg text-neutral-900">
+                                Editar Informações da {type === 'event' ? 'Campanha' : 'Proposta'}
+                            </h2>
 
                             <div>
-                                <label className="block text-xs font-semibold text-neutral-700 mb-1">Título / Nome</label>
+                                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                                    Título / Nome da {type === 'event' ? 'Campanha / Evento' : 'Proposta'}
+                                </label>
                                 <input
                                     className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
                                     value={title}
@@ -490,78 +585,138 @@ export default function MalinhaItemPage() {
                                 />
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Data</label>
-                                    <input
-                                        type="date"
-                                        className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
-                                        value={date}
-                                        onChange={e => setDate(e.target.value)}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Cliente</label>
-                                    <input
-                                        className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
-                                        value={client}
-                                        onChange={e => setClient(e.target.value)}
-                                    />
-                                </div>
-                            </div>
+                            {type === 'event' ? (
+                                <>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-xs font-semibold text-neutral-700 mb-1 flex items-center gap-1.5">
+                                                <Calendar size={14} className="text-neutral-500" /> Data Inicial
+                                            </label>
+                                            <input
+                                                type="date"
+                                                className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                                value={startDate}
+                                                onChange={e => setStartDate(e.target.value)}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-semibold text-neutral-700 mb-1 flex items-center gap-1.5">
+                                                <Calendar size={14} className="text-neutral-500" /> Data Final
+                                            </label>
+                                            <input
+                                                type="date"
+                                                className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                                value={endDate}
+                                                onChange={e => setEndDate(e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
 
-                            <div>
-                                <label className="block text-xs font-semibold text-neutral-700 mb-1">Responsável</label>
-                                <input
-                                    className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
-                                    value={responsible}
-                                    onChange={e => setResponsible(e.target.value)}
-                                />
-                            </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-xs font-semibold text-neutral-700 mb-1 flex items-center gap-1.5">
+                                                <Target size={14} className="text-[#25D366]" /> Meta / Objetivo (R$)
+                                            </label>
+                                            <div className="relative">
+                                                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-400">R$</span>
+                                                <input
+                                                    type="number"
+                                                    step="0.01"
+                                                    min="0"
+                                                    className="w-full pl-10 pr-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs font-bold text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                                    placeholder="0,00"
+                                                    value={targetAmount}
+                                                    onChange={e => setTargetAmount(e.target.value)}
+                                                />
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-semibold text-neutral-700 mb-1">Responsável pela Campanha</label>
+                                            <input
+                                                className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                                placeholder="Nome da vendedora / responsável"
+                                                value={responsible}
+                                                onChange={e => setResponsible(e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-xs font-semibold text-neutral-700 mb-1">Data</label>
+                                            <input
+                                                type="date"
+                                                className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                                value={startDate}
+                                                onChange={e => setStartDate(e.target.value)}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-semibold text-neutral-700 mb-1">Cliente</label>
+                                            <input
+                                                className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                                value={client}
+                                                onChange={e => setClient(e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
 
-                            {/* Endereço / Local com ViaCEP */}
-                            <div className="space-y-3 p-4 bg-neutral-50 rounded-xl border border-neutral-200/80">
-                                <div className="flex items-center justify-between">
-                                    <label className="text-xs font-bold text-neutral-800 flex items-center gap-1.5">
-                                        <MapPin size={15} className="text-[#25D366]" /> Local / Endereço do {type === 'event' ? 'Evento' : 'Orçamento'}
-                                    </label>
-                                    <span className="text-[10px] font-semibold text-neutral-400">Consulta via ViaCEP</span>
-                                </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-neutral-700 mb-1">Responsável</label>
+                                        <input
+                                            className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                            value={responsible}
+                                            onChange={e => setResponsible(e.target.value)}
+                                        />
+                                    </div>
 
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        className="flex-1 px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
-                                        placeholder="Informe o CEP (ex: 01001-000)"
-                                        value={cep}
-                                        maxLength={9}
-                                        onChange={e => {
-                                            const formatted = formatCEP(e.target.value);
-                                            setCep(formatted);
-                                            const clean = formatted.replace(/\D/g, '');
-                                            if (clean.length === 8) {
-                                                handleSearchCEP(formatted);
-                                            }
-                                        }}
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSearchCEP()}
-                                        disabled={searchingCep}
-                                        className="px-4 py-2 bg-neutral-900 text-white rounded-xl text-xs font-bold hover:bg-neutral-800 transition-colors flex items-center gap-1.5 disabled:opacity-50 shrink-0"
-                                    >
-                                        {searchingCep ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
-                                        <span>Buscar CEP</span>
-                                    </button>
-                                </div>
+                                    {/* Endereço / Local apenas para Orçamentos */}
+                                    <div className="space-y-3 p-4 bg-neutral-50 rounded-xl border border-neutral-200/80">
+                                        <div className="flex items-center justify-between">
+                                            <label className="text-xs font-bold text-neutral-800 flex items-center gap-1.5">
+                                                <MapPin size={15} className="text-[#25D366]" /> Local / Endereço
+                                            </label>
+                                            <span className="text-[10px] font-semibold text-neutral-400">Consulta via ViaCEP</span>
+                                        </div>
 
-                                <input
-                                    className="w-full px-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
-                                    placeholder="Endereço completo (Rua, Número, Bairro, Cidade/UF)"
-                                    value={location}
-                                    onChange={e => setLocation(e.target.value)}
-                                />
-                            </div>
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                className="flex-1 px-3 py-2 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                                placeholder="Informe o CEP (ex: 01001-000)"
+                                                value={cep}
+                                                maxLength={9}
+                                                onChange={e => {
+                                                    const formatted = formatCEP(e.target.value);
+                                                    setCep(formatted);
+                                                    const clean = formatted.replace(/\D/g, '');
+                                                    if (clean.length === 8) {
+                                                        handleSearchCEP(formatted);
+                                                    }
+                                                }}
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSearchCEP()}
+                                                disabled={searchingCep}
+                                                className="px-4 py-2 bg-neutral-900 text-white rounded-xl text-xs font-bold hover:bg-neutral-800 transition-colors flex items-center gap-1.5 disabled:opacity-50 shrink-0"
+                                            >
+                                                {searchingCep ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
+                                                <span>Buscar CEP</span>
+                                            </button>
+                                        </div>
+
+                                        <input
+                                            className="w-full px-4 py-2.5 bg-white border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                            placeholder="Endereço completo (Rua, Número, Bairro, Cidade/UF)"
+                                            value={location}
+                                            onChange={e => setLocation(e.target.value)}
+                                        />
+                                    </div>
+                                </>
+                            )}
 
                             <div className="flex items-center gap-2 pt-2">
                                 <input

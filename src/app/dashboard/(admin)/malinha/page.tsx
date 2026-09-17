@@ -171,16 +171,43 @@ export default function MalinhaPage() {
                                         {item.title}
                                     </h3>
 
-                                    {(item.customer_name || item.client) && (
-                                        <p className="text-xs font-semibold text-neutral-600 flex items-center gap-1.5 mb-2">
-                                            <User size={12} className="text-neutral-400" />
-                                            {item.customer_name || item.client}
-                                        </p>
+                                    {activeTab === 'events' ? (
+                                        <>
+                                            {item.responsible && (
+                                                <p className="text-xs font-semibold text-neutral-600 flex items-center gap-1.5 mb-1">
+                                                    <User size={12} className="text-neutral-400" />
+                                                    {item.responsible}
+                                                </p>
+                                            )}
+                                            <p className="text-xs text-neutral-500 mb-2 flex items-center gap-1.5">
+                                                <Calendar size={12} className="text-neutral-400" />
+                                                <span>
+                                                    {item.start_date ? new Date(item.start_date + 'T12:00:00').toLocaleDateString('pt-BR') : (item.event_date ? new Date(item.event_date + 'T12:00:00').toLocaleDateString('pt-BR') : 'Sem data')}
+                                                    {item.end_date ? ` até ${new Date(item.end_date + 'T12:00:00').toLocaleDateString('pt-BR')}` : ''}
+                                                </span>
+                                            </p>
+                                            {Number(item.target_amount || 0) > 0 && (
+                                                <div className="mb-3 px-2 py-1 bg-amber-50 rounded-lg border border-amber-200/60 inline-flex items-center gap-1.5">
+                                                    <span className="text-[10px] font-bold text-amber-800">Meta:</span>
+                                                    <span className="text-[11px] font-black text-amber-900">
+                                                        {Number(item.target_amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <>
+                                            {(item.customer_name || item.client) && (
+                                                <p className="text-xs font-semibold text-neutral-600 flex items-center gap-1.5 mb-2">
+                                                    <User size={12} className="text-neutral-400" />
+                                                    {item.customer_name || item.client}
+                                                </p>
+                                            )}
+                                            <p className="text-xs text-neutral-400 mb-4">
+                                                Data: {new Date(item.event_date || item.created_at).toLocaleDateString('pt-BR')}
+                                            </p>
+                                        </>
                                     )}
-
-                                    <p className="text-xs text-neutral-400 mb-4">
-                                        Data: {new Date(item.event_date || item.created_at).toLocaleDateString('pt-BR')}
-                                    </p>
                                 </div>
 
                                 <div className="flex items-center justify-between pt-3 border-t border-neutral-100 text-xs">

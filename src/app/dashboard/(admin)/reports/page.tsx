@@ -36,6 +36,7 @@ const ALL_REPORTS: Report[] = [
     { id: 7, category: 'Vendas', title: 'Cancelamentos e Devoluções', description: 'Produtos devolvidos e motivos', type: 'CSV' },
     { id: 22, category: 'Vendas', title: 'Relatório de Trocas', description: 'Detalhamento de produtos trocados, créditos e diferença de valores', type: 'CSV' },
     { id: 23, category: 'Vendas', title: 'Comissões por Funcionária', description: 'Cálculo de comissão por vendedora excluindo a taxa de delivery/entrega', type: 'CSV' },
+    { id: 24, category: 'Vendas', title: 'Vendas por Campanhas / Eventos', description: 'Performance de campanhas e eventos: meta estipulada, faturamento realizado, atingimento e balanço.', type: 'PDF' },
 
     // Financeiro
     { id: 8, category: 'Financeiro', title: 'Relatório por Máquina', description: 'Taxas e recebimentos agrupados por máquina (Infinity Pay, Pagseguro, etc)', type: 'XLS' },
@@ -56,6 +57,21 @@ const ALL_REPORTS: Report[] = [
     { id: 21, category: 'Operacional', title: 'Relatório por Entregador', description: 'Corridas, taxas pagas e entregas por motorista', type: 'XLS' },
     { id: 19, category: 'Estoque', title: 'Posição de Estoque Geral', description: 'Quantidade e valor atual do inventário', type: 'CSV' },
     { id: 20, category: 'Estoque', title: 'Produtos sem Giro', description: 'Itens parados há mais de 90 dias', type: 'XLS' },
+];
+
+const MONTHS_PT = [
+    { id: 0, name: 'Janeiro' },
+    { id: 1, name: 'Fevereiro' },
+    { id: 2, name: 'Março' },
+    { id: 3, name: 'Abril' },
+    { id: 4, name: 'Maio' },
+    { id: 5, name: 'Junho' },
+    { id: 6, name: 'Julho' },
+    { id: 7, name: 'Agosto' },
+    { id: 8, name: 'Setembro' },
+    { id: 9, name: 'Outubro' },
+    { id: 10, name: 'Novembro' },
+    { id: 11, name: 'Dezembro' },
 ];
 
 const COLORS = ['#171717', '#25D366', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899'];
@@ -84,6 +100,13 @@ export default function ReportsPage() {
     const [reportEmployees, setReportEmployees] = useState<any[]>([]);
     const [selectedReportEmployee, setSelectedReportEmployee] = useState('Todos');
     const [companyName, setCompanyName] = useState('Limãozinho Kids');
+
+    // Campaign Report State (Report 24)
+    const [campaignPeriodMode, setCampaignPeriodMode] = useState<'month' | 'year' | 'all' | 'custom'>('month');
+    const [campaignSelectedMonth, setCampaignSelectedMonth] = useState<number>(new Date().getMonth());
+    const [campaignSelectedYear, setCampaignSelectedYear] = useState<number>(new Date().getFullYear());
+    const [campaignList, setCampaignList] = useState<any[]>([]);
+    const [selectedCampaignId, setSelectedCampaignId] = useState<string>('all');
 
     // Visual Dashboard State
     const [visualPeriodPreset, setVisualPeriodPreset] = useState<'month' | '30days' | 'year' | 'all'>('month');
@@ -135,6 +158,13 @@ export default function ReportsPage() {
             if (theme?.company_name) {
                 setCompanyName(theme.company_name);
             }
+
+            const { data: camps } = await supabase
+                .from('events_quotes')
+                .select('id, title, type, start_date, end_date, event_date, status, target_amount, total_amount')
+                .eq('type', 'event')
+                .order('created_at', { ascending: false });
+            if (camps) setCampaignList(camps);
         };
         fetchFilterData();
     }, []);
@@ -274,96 +304,235 @@ export default function ReportsPage() {
     const handleGenerate = async () => {
         setIsGenerating(true);
         try {
-            let tableName = '';
-            if (selectedReport?.category === 'Vendas') tableName = 'sales';
-            if (selectedReport?.category === 'Financeiro') tableName = 'financial_transactions';
-            if (selectedReport?.category === 'Estoque') tableName = 'products';
-            if (selectedReport?.category === 'Clientes') tableName = 'customers';
-            if (selectedReport?.category === 'Operacional') tableName = 'events_quotes';
-
-            if (!tableName) throw new Error('Categoria não mapeada');
-
-            let query;
-            let dateColumn = 'created_at';
-
-            if (selectedReport?.category === 'Vendas') {
-                if (selectedReport.id === 22) {
-                    query = supabase.from('sale_items')
-                        .select('quantity, unit_price, sales(created_at, payment_method, customers(id, name), profiles!sales_user_id_fkey(full_name)), products(name, category, size, color)')
-                        .lt('quantity', 0);
-                    
-                    if (selectedReportCustomer !== 'Todos') {
-                        query = query.eq('sales.customer_id', selectedReportCustomer);
-                    }
-                    if (selectedReportCategory !== 'Todas') {
-                        query = query.eq('products.category', selectedReportCategory);
-                    }
-                    dateColumn = 'sales.created_at';
-                } else if (selectedReport.id === 23) {
-                    query = supabase.from('sales').select('id, created_at, total_amount, delivery_fee, discount, status, payment_method, customers(name), profiles!sales_user_id_fkey(full_name, commission_percentage)').neq('status', 'cancelled').order('created_at', { ascending: false });
-                    dateColumn = 'created_at';
-                } else if (selectedReport.id === 7) {
-                    query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone), profiles!sales_user_id_fkey(full_name)').eq('status', 'cancelled');
-                } else if (selectedReport.id === 1 || selectedReport.id === 4 || selectedReport.id === 5) {
-                    query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone), profiles!sales_user_id_fkey(full_name)');
-                } else {
-                    query = supabase.from('sale_items').select('quantity, unit_price, sales(created_at, payment_method, customers(name), profiles!sales_user_id_fkey(full_name)), products(name, category, size, color)');
-                    dateColumn = 'sales.created_at';
-                }
-            } else if (selectedReport?.category === 'Financeiro') {
-                query = supabase.from('financial_transactions').select('id, date, description, type, category, amount, status, payment_method, customer_name');
-                dateColumn = 'date';
-            } else if (selectedReport?.category === 'Estoque') {
-                query = supabase.from('products').select('name, category, size, color, cost_price, sale_price, quantity, barcode');
-            } else if (selectedReport?.category === 'Clientes') {
-                query = supabase.from('customers').select('name, phone, email, document, address, created_at');
-            } else if (selectedReport?.category === 'Operacional') {
-                if (selectedReport.id === 21) {
-                    query = supabase.from('deliveries').select('created_at, driver_name, driver_phone, driver_plate, address, delivery_fee, status, customers(name)');
-                    dateColumn = 'created_at';
-                } else {
-                    query = supabase.from('events_quotes').select('type, title, status, customer_name, valid_until, total_amount, created_at');
-                }
-            } else {
-                query = supabase.from(tableName).select('*');
-            }
-            
-            if (startDate) query = query.gte(dateColumn, startDate);
-            if (endDate) query = query.lte(dateColumn, endDate + 'T23:59:59');
-
-            if (selectedReport) {
-                if (reportHasFilter(selectedReport.id, 'employee') && selectedReportEmployee !== 'Todos') {
-                    if (selectedReport.category === 'Vendas') {
-                        query = query.eq(selectedReport.id === 22 ? 'sales.user_id' : 'user_id', selectedReportEmployee);
-                    }
-                }
-                if (reportHasFilter(selectedReport.id, 'customer') && selectedReportCustomer !== 'Todos') {
-                    if (selectedReport.category === 'Vendas') {
-                        query = query.eq(selectedReport.id === 22 ? 'sales.customer_id' : 'customer_id', selectedReportCustomer);
-                    } else if (selectedReport.category === 'Clientes') {
-                        query = query.eq('id', selectedReportCustomer);
-                    }
-                }
-                if (reportHasFilter(selectedReport.id, 'category') && selectedReportCategory !== 'Todas') {
-                    query = query.eq(selectedReport.category === 'Vendas' || selectedReport.category === 'Estoque' ? 'products.category' : 'category', selectedReportCategory);
-                }
-                if (reportHasFilter(selectedReport.id, 'machine') && selectedReportMachine !== 'Todas') {
-                    query = query.ilike('description', `%${selectedReportMachine}%`);
-                }
-                if (reportHasFilter(selectedReport.id, 'size') && selectedReportSize !== 'Todos') {
-                    query = query.eq(selectedReport.category === 'Vendas' ? 'products.size' : 'size', selectedReportSize);
-                }
-            }
-
-            const { data, error } = await query.limit(2000);
-            if (error) throw error;
-
-            if (!data || data.length === 0) {
-                toast.warning('Nenhum dado encontrado para gerar este relatório no período selecionado.');
-                return;
-            }
-
             let flattenedData: any[] = [];
+            let customPeriodSubtitle = '';
+
+            if (selectedReport?.id === 24) {
+                // Campaign / Events Sales Report
+                let eventsQuery = supabase.from('events_quotes').select('*').eq('type', 'event');
+                if (selectedCampaignId !== 'all') {
+                    eventsQuery = eventsQuery.eq('id', selectedCampaignId);
+                }
+                const { data: rawCampaigns, error: campsErr } = await eventsQuery.order('created_at', { ascending: false });
+                if (campsErr) throw campsErr;
+
+                if (!rawCampaigns || rawCampaigns.length === 0) {
+                    toast.warning('Nenhuma campanha ou evento encontrado no sistema.');
+                    setIsGenerating(false);
+                    return;
+                }
+
+                let filteredCampaigns = rawCampaigns;
+
+                if (campaignPeriodMode === 'month') {
+                    const y = Number(campaignSelectedYear);
+                    const m = Number(campaignSelectedMonth);
+                    const mName = MONTHS_PT[m]?.name || '';
+                    customPeriodSubtitle = `Mês: ${mName} / ${y}`;
+
+                    filteredCampaigns = rawCampaigns.filter((c: any) => {
+                        const dateStr = c.start_date || c.event_date || c.created_at;
+                        if (!dateStr) return false;
+                        const d = new Date(dateStr.slice(0, 10) + 'T12:00:00');
+                        const endStr = c.end_date;
+                        if (endStr) {
+                            const endD = new Date(endStr.slice(0, 10) + 'T12:00:00');
+                            const monthStart = new Date(y, m, 1);
+                            const monthEnd = new Date(y, m + 1, 0, 23, 59, 59);
+                            return (d <= monthEnd && endD >= monthStart);
+                        }
+                        return d.getFullYear() === y && d.getMonth() === m;
+                    });
+                } else if (campaignPeriodMode === 'year') {
+                    const y = Number(campaignSelectedYear);
+                    customPeriodSubtitle = `Ano Inteiro: ${y}`;
+                    filteredCampaigns = rawCampaigns.filter((c: any) => {
+                        const dateStr = c.start_date || c.event_date || c.created_at;
+                        if (!dateStr) return false;
+                        const d = new Date(dateStr.slice(0, 10) + 'T12:00:00');
+                        return d.getFullYear() === y;
+                    });
+                } else if (campaignPeriodMode === 'custom' && (startDate || endDate)) {
+                    customPeriodSubtitle = `Período: ${startDate || 'Início'} até ${endDate || 'Hoje'}`;
+                    filteredCampaigns = rawCampaigns.filter((c: any) => {
+                        const dateStr = c.start_date || c.event_date || c.created_at;
+                        if (!dateStr) return false;
+                        const dStr = dateStr.slice(0, 10);
+                        if (startDate && dStr < startDate) return false;
+                        if (endDate && dStr > endDate) return false;
+                        return true;
+                    });
+                } else {
+                    customPeriodSubtitle = 'Todas as Campanhas Cadastradas';
+                }
+
+                if (filteredCampaigns.length === 0) {
+                    toast.warning(`Nenhuma campanha encontrada para o período selecionado (${customPeriodSubtitle}).`);
+                    setIsGenerating(false);
+                    return;
+                }
+
+                // Fetch all active sales to match against campaigns
+                const { data: allSales, error: salesErr } = await supabase
+                    .from('sales')
+                    .select('id, total_amount, created_at, notes, customer_id, customers(name)')
+                    .neq('status', 'cancelled');
+
+                if (salesErr) throw salesErr;
+
+                let grandTarget = 0;
+                let grandSales = 0;
+                let grandCount = 0;
+
+                const campaignRows = filteredCampaigns.map((c: any) => {
+                    const target = Number(c.target_amount || c.total_amount || 0);
+
+                    // Match sales to this campaign
+                    const matchingSales = (allSales || []).filter((s: any) => {
+                        const notes = (s.notes || '').toLowerCase();
+                        const titleMatch = notes.includes(c.title.toLowerCase());
+                        const idMatch = notes.includes(`(#${c.id})`) || notes.includes(`malinha: ${c.id}`) || notes.includes(`campanha: #${c.id}`);
+                        return idMatch || titleMatch;
+                    });
+
+                    const salesTotal = matchingSales.reduce((acc: number, s: any) => acc + (Number(s.total_amount) || 0), 0);
+                    const salesCount = matchingSales.length;
+                    const diff = salesTotal - target;
+                    const pct = target > 0 ? (salesTotal / target) * 100 : 0;
+
+                    grandTarget += target;
+                    grandSales += salesTotal;
+                    grandCount += salesCount;
+
+                    const formatD = (d: string) => {
+                        if (!d) return '';
+                        const parts = d.slice(0, 10).split('-');
+                        if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+                        return d;
+                    };
+
+                    const startFormatted = formatD(c.start_date || c.event_date || c.created_at);
+                    const endFormatted = c.end_date ? formatD(c.end_date) : '';
+                    const periodStr = endFormatted ? `${startFormatted} a ${endFormatted}` : startFormatted;
+
+                    return {
+                        Campanha_Evento: c.title,
+                        Periodo: periodStr || '-',
+                        Responsavel: c.responsible || '-',
+                        Meta_Objetivo: target.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
+                        Vendas_Realizadas: salesTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
+                        Qtd_Vendas: salesCount,
+                        Percentual_Atingido: target > 0 ? `${pct.toFixed(1)}%` : 'Sem Meta',
+                        Saldo_Balanco: `${diff >= 0 ? '+' : ''}${diff.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`,
+                        Status: c.status === 'active' || !c.status ? 'Ativo' : 'Concluído'
+                    };
+                });
+
+                const grandDiff = grandSales - grandTarget;
+                const grandPct = grandTarget > 0 ? (grandSales / grandTarget) * 100 : 0;
+
+                campaignRows.push({
+                    Campanha_Evento: '⭐ TOTAL GERAL',
+                    Periodo: `${filteredCampaigns.length} Campanhas`,
+                    Responsavel: '-',
+                    Meta_Objetivo: grandTarget.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
+                    Vendas_Realizadas: grandSales.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
+                    Qtd_Vendas: grandCount,
+                    Percentual_Atingido: grandTarget > 0 ? `${grandPct.toFixed(1)}%` : '-',
+                    Saldo_Balanco: `${grandDiff >= 0 ? '+' : ''}${grandDiff.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`,
+                    Status: '-'
+                });
+
+                flattenedData = campaignRows;
+            } else {
+                let tableName = '';
+                if (selectedReport?.category === 'Vendas') tableName = 'sales';
+                if (selectedReport?.category === 'Financeiro') tableName = 'financial_transactions';
+                if (selectedReport?.category === 'Estoque') tableName = 'products';
+                if (selectedReport?.category === 'Clientes') tableName = 'customers';
+                if (selectedReport?.category === 'Operacional') tableName = 'events_quotes';
+
+                if (!tableName) throw new Error('Categoria não mapeada');
+
+                let query;
+                let dateColumn = 'created_at';
+
+                if (selectedReport?.category === 'Vendas') {
+                    if (selectedReport.id === 22) {
+                        query = supabase.from('sale_items')
+                            .select('quantity, unit_price, sales(created_at, payment_method, customers(id, name), profiles!sales_user_id_fkey(full_name)), products(name, category, size, color)')
+                            .lt('quantity', 0);
+                        
+                        if (selectedReportCustomer !== 'Todos') {
+                            query = query.eq('sales.customer_id', selectedReportCustomer);
+                        }
+                        if (selectedReportCategory !== 'Todas') {
+                            query = query.eq('products.category', selectedReportCategory);
+                        }
+                        dateColumn = 'sales.created_at';
+                    } else if (selectedReport.id === 23) {
+                        query = supabase.from('sales').select('id, created_at, total_amount, delivery_fee, discount, status, payment_method, customers(name), profiles!sales_user_id_fkey(full_name, commission_percentage)').neq('status', 'cancelled').order('created_at', { ascending: false });
+                        dateColumn = 'created_at';
+                    } else if (selectedReport.id === 7) {
+                        query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone), profiles!sales_user_id_fkey(full_name)').eq('status', 'cancelled');
+                    } else if (selectedReport.id === 1 || selectedReport.id === 4 || selectedReport.id === 5) {
+                        query = supabase.from('sales').select('id, created_at, total_amount, payment_method, installments, status, customers(name, phone), profiles!sales_user_id_fkey(full_name)');
+                    } else {
+                        query = supabase.from('sale_items').select('quantity, unit_price, sales(created_at, payment_method, customers(name), profiles!sales_user_id_fkey(full_name)), products(name, category, size, color)');
+                        dateColumn = 'sales.created_at';
+                    }
+                } else if (selectedReport?.category === 'Financeiro') {
+                    query = supabase.from('financial_transactions').select('id, date, description, type, category, amount, status, payment_method, customer_name');
+                    dateColumn = 'date';
+                } else if (selectedReport?.category === 'Estoque') {
+                    query = supabase.from('products').select('name, category, size, color, cost_price, sale_price, quantity, barcode');
+                } else if (selectedReport?.category === 'Clientes') {
+                    query = supabase.from('customers').select('name, phone, email, document, address, created_at');
+                } else if (selectedReport?.category === 'Operacional') {
+                    if (selectedReport.id === 21) {
+                        query = supabase.from('deliveries').select('created_at, driver_name, driver_phone, driver_plate, address, delivery_fee, status, customers(name)');
+                        dateColumn = 'created_at';
+                    } else {
+                        query = supabase.from('events_quotes').select('type, title, status, customer_name, valid_until, total_amount, created_at');
+                    }
+                } else {
+                    query = supabase.from(tableName).select('*');
+                }
+                
+                if (startDate) query = query.gte(dateColumn, startDate);
+                if (endDate) query = query.lte(dateColumn, endDate + 'T23:59:59');
+
+                if (selectedReport) {
+                    if (reportHasFilter(selectedReport.id, 'employee') && selectedReportEmployee !== 'Todos') {
+                        if (selectedReport.category === 'Vendas') {
+                            query = query.eq(selectedReport.id === 22 ? 'sales.user_id' : 'user_id', selectedReportEmployee);
+                        }
+                    }
+                    if (reportHasFilter(selectedReport.id, 'customer') && selectedReportCustomer !== 'Todos') {
+                        if (selectedReport.category === 'Vendas') {
+                            query = query.eq(selectedReport.id === 22 ? 'sales.customer_id' : 'customer_id', selectedReportCustomer);
+                        } else if (selectedReport.category === 'Clientes') {
+                            query = query.eq('id', selectedReportCustomer);
+                        }
+                    }
+                    if (reportHasFilter(selectedReport.id, 'category') && selectedReportCategory !== 'Todas') {
+                        query = query.eq(selectedReport.category === 'Vendas' || selectedReport.category === 'Estoque' ? 'products.category' : 'category', selectedReportCategory);
+                    }
+                    if (reportHasFilter(selectedReport.id, 'machine') && selectedReportMachine !== 'Todas') {
+                        query = query.ilike('description', `%${selectedReportMachine}%`);
+                    }
+                    if (reportHasFilter(selectedReport.id, 'size') && selectedReportSize !== 'Todos') {
+                        query = query.eq(selectedReport.category === 'Vendas' ? 'products.size' : 'size', selectedReportSize);
+                    }
+                }
+
+                const { data, error } = await query.limit(2000);
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    toast.warning('Nenhum dado encontrado para gerar este relatório no período selecionado.');
+                    return;
+                }
             
             if (selectedReport?.id === 5) {
                 const customerStats: Record<string, { totalSpent: number, saleCount: number }> = {};
@@ -569,6 +738,9 @@ export default function ReportsPage() {
                     return flatObj;
                 });
             }
+        } // end outer else (non-campaign reports)
+
+        const formattedPeriodHeader = customPeriodSubtitle || (startDate || endDate ? `Período: ${startDate || 'Início'} até ${endDate || 'Hoje'}` : 'Todo o Período Histórico');
 
             if (exportFormat === 'PDF') {
                 const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
@@ -589,7 +761,7 @@ export default function ReportsPage() {
                 doc.setFontSize(8.5);
                 doc.setFont('helvetica', 'normal');
                 doc.setTextColor(120);
-                const dateStr = `Gerado em: ${new Date().toLocaleString('pt-BR')} | Período: ${startDate || 'Início'} até ${endDate || 'Hoje'}`;
+                const dateStr = `Gerado em: ${new Date().toLocaleString('pt-BR')} | ${formattedPeriodHeader}`;
                 doc.text(dateStr, 40, 65);
 
                 const headers = Object.keys(flattenedData[0]);
@@ -648,7 +820,7 @@ export default function ReportsPage() {
             } else if (exportFormat === 'CSV') {
                 const headers = Object.keys(flattenedData[0]).join(',');
                 const rows = flattenedData.map((obj: any) => Object.values(obj).map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
-                const csvHeader = `"${companyName.toUpperCase()} - RELATÓRIO DE ${selectedReport?.title.toUpperCase()}"\n"Gerado em: ${new Date().toLocaleString('pt-BR')} | Período: ${startDate || 'Início'} até ${endDate || 'Hoje'}"\n\n`;
+                const csvHeader = `"${companyName.toUpperCase()} - RELATÓRIO DE ${selectedReport?.title.toUpperCase()}"\n"Gerado em: ${new Date().toLocaleString('pt-BR')} | ${formattedPeriodHeader}"\n\n`;
                 const csv = `${csvHeader}${headers}\n${rows}`;
                 
                 const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -680,7 +852,7 @@ export default function ReportsPage() {
                             <body>
                                 <div class="company-name">${companyName}</div>
                                 <h1>${selectedReport?.title}</h1>
-                                <p>Gerado em: ${new Date().toLocaleString('pt-BR')} | Período: ${startDate || 'Início'} até ${endDate || 'Hoje'}</p>
+                                <p>Gerado em: ${new Date().toLocaleString('pt-BR')} | ${formattedPeriodHeader}</p>
                                 <table>
                                     <thead>
                                         <tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr>
@@ -1102,24 +1274,119 @@ export default function ReportsPage() {
                             </div>
 
                             <div className="space-y-4 mb-6">
-                                <div>
-                                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Data Inicial (Opcional)</label>
-                                    <input 
-                                        type="date" 
-                                        value={startDate}
-                                        onChange={(e) => setStartDate(e.target.value)}
-                                        className="w-full p-2.5 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Data Final (Opcional)</label>
-                                    <input 
-                                        type="date" 
-                                        value={endDate}
-                                        onChange={(e) => setEndDate(e.target.value)}
-                                        className="w-full p-2.5 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
-                                    />
-                                </div>
+                                {selectedReport.id === 24 ? (
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label className="block text-xs font-semibold text-neutral-700 mb-1">Filtrar Campanhas Por</label>
+                                            <div className="grid grid-cols-3 gap-2">
+                                                <button 
+                                                    type="button"
+                                                    onClick={() => setCampaignPeriodMode('month')}
+                                                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all ${campaignPeriodMode === 'month' ? 'bg-neutral-900 text-white border-neutral-900 shadow-sm' : 'bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50'}`}
+                                                >
+                                                    Mês Específico
+                                                </button>
+                                                <button 
+                                                    type="button"
+                                                    onClick={() => setCampaignPeriodMode('year')}
+                                                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all ${campaignPeriodMode === 'year' ? 'bg-neutral-900 text-white border-neutral-900 shadow-sm' : 'bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50'}`}
+                                                >
+                                                    Ano Inteiro
+                                                </button>
+                                                <button 
+                                                    type="button"
+                                                    onClick={() => setCampaignPeriodMode('all')}
+                                                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all ${campaignPeriodMode === 'all' ? 'bg-neutral-900 text-white border-neutral-900 shadow-sm' : 'bg-white text-neutral-600 border-neutral-200 hover:bg-neutral-50'}`}
+                                                >
+                                                    Todas
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        {campaignPeriodMode === 'month' && (
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div>
+                                                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Mês</label>
+                                                    <Select
+                                                        options={MONTHS_PT.map(m => ({ id: String(m.id), name: m.name }))}
+                                                        value={String(campaignSelectedMonth)}
+                                                        valueType="id"
+                                                        onChange={(val) => setCampaignSelectedMonth(Number(val))}
+                                                        placeholder="Mês"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-xs font-semibold text-neutral-700 mb-1">Ano</label>
+                                                    <Select
+                                                        options={[
+                                                            { id: '2024', name: '2024' },
+                                                            { id: '2025', name: '2025' },
+                                                            { id: '2026', name: '2026' },
+                                                            { id: '2027', name: '2027' }
+                                                        ]}
+                                                        value={String(campaignSelectedYear)}
+                                                        valueType="id"
+                                                        onChange={(val) => setCampaignSelectedYear(Number(val))}
+                                                        placeholder="Ano"
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {campaignPeriodMode === 'year' && (
+                                            <div>
+                                                <label className="block text-xs font-semibold text-neutral-700 mb-1">Ano</label>
+                                                <Select
+                                                    options={[
+                                                        { id: '2024', name: '2024' },
+                                                        { id: '2025', name: '2025' },
+                                                        { id: '2026', name: '2026' },
+                                                        { id: '2027', name: '2027' }
+                                                    ]}
+                                                    value={String(campaignSelectedYear)}
+                                                    valueType="id"
+                                                    onChange={(val) => setCampaignSelectedYear(Number(val))}
+                                                    placeholder="Ano"
+                                                />
+                                            </div>
+                                        )}
+
+                                        <div>
+                                            <label className="block text-xs font-semibold text-neutral-700 mb-1">Campanha Específica (Opcional)</label>
+                                            <Select
+                                                options={[
+                                                    { id: 'all', name: 'Todas as Campanhas do Período' },
+                                                    ...campaignList.map(c => ({ id: String(c.id), name: `🍋 ${c.title}` }))
+                                                ]}
+                                                value={selectedCampaignId}
+                                                valueType="id"
+                                                onChange={(val) => setSelectedCampaignId(val as string)}
+                                                placeholder="Selecione a campanha"
+                                            />
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div>
+                                            <label className="block text-xs font-semibold text-neutral-700 mb-1">Data Inicial (Opcional)</label>
+                                            <input 
+                                                type="date" 
+                                                value={startDate}
+                                                onChange={(e) => setStartDate(e.target.value)}
+                                                className="w-full p-2.5 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-semibold text-neutral-700 mb-1">Data Final (Opcional)</label>
+                                            <input 
+                                                type="date" 
+                                                value={endDate}
+                                                onChange={(e) => setEndDate(e.target.value)}
+                                                className="w-full p-2.5 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                            />
+                                        </div>
+                                    </>
+                                )}
 
                                 {selectedReport && (
                                     <>
