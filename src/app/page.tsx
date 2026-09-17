@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
     ShoppingBag, ArrowRight, Star, Heart, Instagram,
     ShoppingCart, ShieldCheck, Truck, Menu, X, Search, Sparkles, Smile, Baby,
-    MapPin, Clock, MessageCircle
+    MapPin, Clock, MessageCircle, ExternalLink
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import FloatingWhatsApp from '@/components/catalogo/FloatingWhatsApp';
@@ -13,6 +13,7 @@ import FloatingWhatsApp from '@/components/catalogo/FloatingWhatsApp';
 const STORE_WHATSAPP = "https://api.whatsapp.com/message/R2KF3JZGCEPUI1?autoload=1&app_absent=0&utm_source=ig";
 const STORE_ADDRESS = "Av. Brasil, 502, CPA 2 – Cuiabá MT";
 const STORE_FULL_ADDRESS = "Av. Brasil, 502 CPA-II, Cuiabá, MT - CEP 78055-508";
+const STORE_MAPS_URL = "https://www.google.com/maps/search/?api=1&query=Av.+Brasil%2C+502%2C+CPA+2%2C+Cuiab%C3%A1+-+MT%2C+78055-508";
 const STORE_HOURS = "Segunda a Domingo: 09:00 às 18:00";
 const STORE_SLOGAN = "Moda infantil e Juvenil para pequenos cheios de estilo!";
 
@@ -454,13 +455,22 @@ export default function LandingPage() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {/* Endereço */}
-                        <div className="bg-lime-50/50 border border-lime-200/70 rounded-3xl p-6 flex flex-col justify-between">
+                        {/* Endereço com GPS */}
+                        <a 
+                            href={STORE_MAPS_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bg-lime-50/50 border border-lime-200/70 rounded-3xl p-6 flex flex-col justify-between hover:bg-lime-100/70 hover:border-[#65B32E] hover:shadow-lg transition-all duration-300 group cursor-pointer active:scale-98"
+                            title="Clique para abrir localização no GPS / Google Maps"
+                        >
                             <div>
-                                <div className="w-12 h-12 rounded-2xl bg-[#65B32E] text-white flex items-center justify-center mb-4 shadow-md">
+                                <div className="w-12 h-12 rounded-2xl bg-[#65B32E] text-white flex items-center justify-center mb-4 shadow-md group-hover:scale-105 transition-transform">
                                     <MapPin size={24} />
                                 </div>
-                                <h3 className="font-black text-base text-neutral-900 mb-1">Nosso Endereço</h3>
+                                <h3 className="font-black text-base text-neutral-900 mb-1 flex items-center gap-1.5">
+                                    Nosso Endereço
+                                    <ExternalLink size={14} className="text-[#65B32E] opacity-70 group-hover:opacity-100 transition-opacity" />
+                                </h3>
                                 <p className="text-xs font-bold text-neutral-700 leading-relaxed">
                                     Av. Brasil, 502, CPA 2
                                 </p>
@@ -468,12 +478,15 @@ export default function LandingPage() {
                                     Cuiabá - MT • CEP 78055-508
                                 </p>
                             </div>
-                            <div className="mt-4 pt-3 border-t border-lime-200/50">
+                            <div className="mt-4 pt-3 border-t border-lime-200/50 flex items-center justify-between">
                                 <span className="text-[11px] font-black text-[#65B32E] uppercase tracking-wider">
                                     📍 CPA-II Cuiabá
                                 </span>
+                                <span className="text-[11px] font-bold text-[#65B32E] flex items-center gap-1 group-hover:underline">
+                                    Abrir no GPS <ExternalLink size={12} />
+                                </span>
                             </div>
-                        </div>
+                        </a>
 
                         {/* Horário */}
                         <div className="bg-amber-50/50 border border-amber-200/70 rounded-3xl p-6 flex flex-col justify-between">
@@ -575,7 +588,9 @@ export default function LandingPage() {
                         <ul className="space-y-3 text-xs font-medium text-neutral-600">
                             <li className="flex items-start gap-1.5">
                                 <MapPin size={14} className="text-[#65B32E] shrink-0 mt-0.5" />
-                                <span>{theme?.address || STORE_FULL_ADDRESS}</span>
+                                <a href={STORE_MAPS_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#65B32E] hover:underline transition-colors" title="Abrir localização no GPS">
+                                    {theme?.address || STORE_FULL_ADDRESS}
+                                </a>
                             </li>
                             <li className="flex items-center gap-1.5">
                                 <Clock size={14} className="text-[#FACC15] shrink-0" />
