@@ -110,8 +110,8 @@ export function OverviewChart({ selectedYear, selectedMonth, selectedDay }: Over
     }, [selectedYear, selectedMonth, selectedDay]);
 
     return (
-        <div className="h-[350px] w-full">
-            <ResponsiveContainer width="100%" height={350}>
+        <div className="h-[350px] w-full min-w-0">
+            <ResponsiveContainer width="100%" height={350} minWidth={0}>
                 <BarChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
                     <XAxis

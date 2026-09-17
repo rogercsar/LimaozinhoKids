@@ -14,6 +14,8 @@ interface AuthContextType {
     signOut: () => Promise<void>;
     signInWithMock: () => void;
     hasPermission: (module: string, action: 'can_view' | 'can_create' | 'can_edit' | 'can_delete' | 'can_manage') => boolean;
+    refreshProfile: () => Promise<void>;
+    updateProfileLocally: (data: Partial<any>) => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -25,6 +27,8 @@ const AuthContext = createContext<AuthContextType>({
     signOut: async () => { },
     signInWithMock: () => { },
     hasPermission: () => false,
+    refreshProfile: async () => { },
+    updateProfileLocally: () => { },
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -144,10 +148,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         router.push('/dashboard');
     };
 
+    const refreshProfile = async () => {
+        if (user?.id) {
+            await fetchProfileAndPermissions(user.id);
+        }
+    };
+
+    const updateProfileLocally = (data: Partial<any>) => {
+        setProfile((prev: any) => (prev ? { ...prev, ...data } : data));
+    };
+
     return (
         <AuthContext.Provider value={{ 
             user, session, profile, permissions, isLoading, 
-            signOut, signInWithMock, hasPermission 
+            signOut, signInWithMock, hasPermission,
+            refreshProfile, updateProfileLocally
         }}>
             {children}
         </AuthContext.Provider>

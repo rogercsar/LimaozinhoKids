@@ -886,13 +886,13 @@ export default function ReportsPage() {
                                 <BarChart3 size={20} className="text-neutral-400" />
                             </div>
 
-                            <div className="h-64 w-full">
+                            <div className="h-64 w-full min-w-0">
                                 {visualLoading ? (
                                     <div className="flex items-center justify-center h-full text-neutral-400">
                                         <Loader2 className="animate-spin" size={32} />
                                     </div>
                                 ) : (
-                                    <ResponsiveContainer width="100%" height="100%">
+                                    <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                                         <RechartsBarChart data={dailySalesChartData}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F3F4F6" />
                                             <XAxis dataKey="day" fontSize={11} tickLine={false} axisLine={false} stroke="#9CA3AF" />

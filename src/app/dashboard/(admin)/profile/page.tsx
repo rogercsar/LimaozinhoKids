@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { User, Mail, Phone, Shield, Camera, Lock, Loader2 } from 'lucide-react';
 
 export default function ProfilePage() {
-    const { user } = useAuth();
+    const { user, refreshProfile, updateProfileLocally } = useAuth();
     const [isLoading, setIsLoading] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -91,6 +91,14 @@ export default function ProfilePage() {
             if (error) throw error;
             setInitialProfile({ ...profile });
             setIsEditing(false);
+            updateProfileLocally({
+                full_name: profile.name,
+                phone: profile.phone,
+                cpf: profile.document,
+                avatar_url: profile.avatar_url,
+                admission_date: profile.admission_date
+            });
+            await refreshProfile();
             alert('Perfil atualizado com sucesso!');
 
         } catch (error: any) {
@@ -127,12 +135,15 @@ export default function ProfilePage() {
 
 
             setProfile(prev => ({ ...prev, avatar_url: publicUrl }));
+            updateProfileLocally({ avatar_url: publicUrl });
             
             // Auto-save to profile
             await supabase
                 .from('profiles')
                 .update({ avatar_url: publicUrl })
                 .eq('id', user.id);
+
+            await refreshProfile();
 
         } catch (error: any) {
             alert('Erro no upload: ' + error.message);

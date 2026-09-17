@@ -391,18 +391,19 @@ INSERT INTO storage.buckets (id, name, public)
 VALUES 
     ('products', 'products', true),
     ('catalogs', 'catalogs', true),
-    ('themes', 'themes', true)
+    ('themes', 'themes', true),
+    ('avatars', 'avatars', true)
 ON CONFLICT (id) DO UPDATE SET public = true;
 
 -- Políticas de Storage para acesso público das imagens
 DROP POLICY IF EXISTS "Public access to products images" ON storage.objects;
-CREATE POLICY "Public access to products images" ON storage.objects FOR SELECT USING (bucket_id IN ('products', 'catalogs', 'themes'));
+CREATE POLICY "Public access to products images" ON storage.objects FOR SELECT USING (bucket_id IN ('products', 'catalogs', 'themes', 'avatars'));
 
 DROP POLICY IF EXISTS "Authenticated upload to storage" ON storage.objects;
-CREATE POLICY "Authenticated upload to storage" ON storage.objects FOR ALL TO authenticated USING (bucket_id IN ('products', 'catalogs', 'themes')) WITH CHECK (bucket_id IN ('products', 'catalogs', 'themes'));
+CREATE POLICY "Authenticated upload to storage" ON storage.objects FOR ALL TO authenticated USING (bucket_id IN ('products', 'catalogs', 'themes', 'avatars')) WITH CHECK (bucket_id IN ('products', 'catalogs', 'themes', 'avatars'));
 
 DROP POLICY IF EXISTS "Public upload to storage fallback" ON storage.objects;
-CREATE POLICY "Public upload to storage fallback" ON storage.objects FOR INSERT WITH CHECK (bucket_id IN ('products', 'catalogs', 'themes'));
+CREATE POLICY "Public upload to storage fallback" ON storage.objects FOR INSERT WITH CHECK (bucket_id IN ('products', 'catalogs', 'themes', 'avatars'));
 
 -- ====================================================================
 -- CRIAÇÃO DO USUÁRIO ADMINISTRADOR (Sem Erro 500 de Schema)
