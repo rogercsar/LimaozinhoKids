@@ -10,6 +10,8 @@ import {
 import { supabase } from '@/lib/supabase';
 import { fetchCEPData, formatCEP } from '@/utils/documentValidation';
 import { useFeedback } from '@/components/ui/FeedbackModal';
+import Select from '@/components/ui/Select';
+import { QuickCustomerModal } from '@/components/customers/QuickCustomerModal';
 
 type MalinhaType = 'event' | 'quote';
 
@@ -59,15 +61,25 @@ export default function MalinhaItemPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [products, setProducts] = useState<any[]>([]);
 
+    // Customer Selection & Quick Registration
+    const [customers, setCustomers] = useState<any[]>([]);
+    const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
+
     useEffect(() => {
-        const fetchProducts = async () => {
-            const { data } = await supabase
+        const fetchInitialData = async () => {
+            const { data: productsData } = await supabase
                 .from('products')
                 .select('*')
                 .order('name');
-            if (data) setProducts(data);
+            if (productsData) setProducts(productsData);
+
+            const { data: customersData } = await supabase
+                .from('customers')
+                .select('id, name, phone, address, cep')
+                .order('name');
+            if (customersData) setCustomers(customersData);
         };
-        fetchProducts();
+        fetchInitialData();
     }, []);
 
     useEffect(() => {
@@ -654,11 +666,31 @@ export default function MalinhaItemPage() {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-xs font-semibold text-neutral-700 mb-1">Cliente</label>
-                                            <input
-                                                className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-200 rounded-xl text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]"
+                                            <div className="flex items-center justify-between mb-1">
+                                                <label className="block text-xs font-semibold text-neutral-700">Cliente</label>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setIsCustomerModalOpen(true)}
+                                                    className="text-[11px] font-bold text-[#1fad53] hover:text-[#188c42] flex items-center gap-1 transition-colors"
+                                                >
+                                                    <Plus size={13} /> Novo Cliente
+                                                </button>
+                                            </div>
+                                            <Select
+                                                options={customers.map(c => ({ id: c.name, name: c.name }))}
                                                 value={client}
-                                                onChange={e => setClient(e.target.value)}
+                                                valueType="id"
+                                                onChange={(val) => {
+                                                    setClient(val as string);
+                                                    const found = customers.find(c => c.name === val);
+                                                    if (found?.address && !location) {
+                                                        setLocation(found.address);
+                                                        if (found.cep) setCep(found.cep);
+                                                    }
+                                                }}
+                                                onAddNew={() => setIsCustomerModalOpen(true)}
+                                                placeholder="Selecione o cliente..."
+                                                icon={<User size={16} />}
                                             />
                                         </div>
                                     </div>
@@ -868,6 +900,20 @@ export default function MalinhaItemPage() {
                     </div>
                 </div>
             )}
+
+            {/* Quick Customer Registration Modal */}
+            <QuickCustomerModal
+                isOpen={isCustomerModalOpen}
+                onClose={() => setIsCustomerModalOpen(false)}
+                onCustomerCreated={(newCust) => {
+                    setCustomers(prev => [...prev, newCust].sort((a, b) => a.name.localeCompare(b.name)));
+                    setClient(newCust.name);
+                    if (newCust.address && !location) {
+                        setLocation(newCust.address);
+                        if (newCust.cep) setCep(newCust.cep);
+                    }
+                }}
+            />
         </div>
     );
 }
