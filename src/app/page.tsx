@@ -284,15 +284,15 @@ export default function LandingPage() {
 
                             {/* Floating Badges */}
                             <div className="absolute bottom-6 left-6 right-6 p-5 bg-white/95 backdrop-blur-md rounded-3xl border border-white/40 shadow-xl">
-                                <div className="flex items-center justify-between">
+                                <div className="flex items-center justify-between gap-3">
                                     <div>
                                         <p className="text-[#65B32E] text-[10px] font-black uppercase tracking-widest mb-0.5 flex items-center gap-1">
                                             <Sparkles size={12} /> Limãozinho Kids
                                         </p>
-                                        <h3 className="text-neutral-900 text-base font-black">Moda Infantil com Amor</h3>
+                                        <h3 className="text-neutral-900 text-sm sm:text-base font-black">Moda Infantil com Amor</h3>
                                     </div>
-                                    <span className="bg-[#FACC15] text-neutral-900 text-xs font-black px-3 py-1.5 rounded-full shadow-sm">
-                                        100% Algodão
+                                    <span className="bg-[#FACC15] text-neutral-900 text-xs font-black px-3.5 py-1.5 rounded-full shadow-sm shrink-0 whitespace-nowrap">
+                                        100% Limãozinho Kids
                                     </span>
                                 </div>
                             </div>
