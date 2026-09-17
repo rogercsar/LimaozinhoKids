@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { supabase } from '@/lib/supabase';
 import Link from 'next/link';
-import { Eye, Search, Filter, Loader2, Trash2, Receipt as ReceiptIcon, FileText, Tag, DollarSign, Activity } from 'lucide-react';
+import { Eye, Search, Filter, Loader2, Trash2, Receipt as ReceiptIcon, FileText, Tag, DollarSign, Activity, X, RotateCcw } from 'lucide-react';
 import Select from '@/components/ui/Select';
 import FiscalCoupon from '@/components/pos/FiscalCoupon';
 import { Pagination } from '@/components/ui/Pagination';
@@ -12,6 +12,11 @@ import { useFeedback } from '@/components/ui/FeedbackModal';
 export default function SalesPage() {
     const { confirm, toast } = useFeedback();
     const [searchTerm, setSearchTerm] = useState('');
+    const [originFilter, setOriginFilter] = useState('');
+    const [paymentFilter, setPaymentFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState('');
+    const [dateFilter, setDateFilter] = useState('');
+
     const [sales, setSales] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedSale, setSelectedSale] = useState<any>(null);
@@ -22,7 +27,7 @@ export default function SalesPage() {
 
     useEffect(() => {
         fetchSales();
-    }, [currentPage]);
+    }, [currentPage, originFilter, paymentFilter, statusFilter, dateFilter]);
 
     const fetchSales = async () => {
         setLoading(true);
@@ -30,7 +35,7 @@ export default function SalesPage() {
             const from = (currentPage - 1) * itemsPerPage;
             const to = from + itemsPerPage - 1;
 
-            const { data, error, count } = await supabase
+            let query = supabase
                 .from('sales')
                 .select(`
                     *,
@@ -43,8 +48,33 @@ export default function SalesPage() {
                         products (name)
                     )
                 `, { count: 'exact' })
-                .order('created_at', { ascending: false })
-                .range(from, to);
+                .order('created_at', { ascending: false });
+
+            if (statusFilter) {
+                query = query.eq('status', statusFilter);
+            }
+
+            if (paymentFilter) {
+                query = query.ilike('payment_method', `%${paymentFilter}%`);
+            }
+
+            if (dateFilter) {
+                const startOfDay = new Date(`${dateFilter}T00:00:00`).toISOString();
+                const endOfDay = new Date(`${dateFilter}T23:59:59.999`).toISOString();
+                query = query.gte('created_at', startOfDay).lte('created_at', endOfDay);
+            }
+
+            if (originFilter === 'balcao') {
+                query = query.is('customer_id', null);
+            } else if (originFilter === 'cliente') {
+                query = query.not('customer_id', 'is', null);
+            } else if (originFilter === 'delivery') {
+                query = query.gt('delivery_fee', 0);
+            } else if (originFilter === 'malinha') {
+                query = query.ilike('notes', '%malinha%');
+            }
+
+            const { data, error, count } = await query.range(from, to);
 
             if (error) throw error;
             if (data) {
@@ -124,10 +154,24 @@ export default function SalesPage() {
     };
 
     const filteredSales = sales.filter((s: any) => {
+        if (!searchTerm.trim()) return true;
+        const term = searchTerm.toLowerCase();
         const customerName = s.customers?.name || 'Venda Balcão';
-        return customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-               s.id.toString().includes(searchTerm);
+        return customerName.toLowerCase().includes(term) ||
+               s.id.toLowerCase().includes(term) ||
+               (s.notes && s.notes.toLowerCase().includes(term));
     });
+
+    const hasActiveFilters = !!(searchTerm || originFilter || paymentFilter || statusFilter || dateFilter);
+
+    const handleClearFilters = () => {
+        setSearchTerm('');
+        setOriginFilter('');
+        setPaymentFilter('');
+        setStatusFilter('');
+        setDateFilter('');
+        setCurrentPage(1);
+    };
 
     return (
         <div className="space-y-6">
@@ -154,28 +198,29 @@ export default function SalesPage() {
                     <Select
                         options={[
                             { id: '', name: 'Origem (Todas)' },
-                            { id: 'Loja', name: 'Loja' },
-                            { id: 'Evento', name: 'Eventos' },
-                            { id: 'Orçamento', name: 'Orçamentos' }
+                            { id: 'balcao', name: 'Loja / Balcão' },
+                            { id: 'cliente', name: 'Cliente Cadastrado' },
+                            { id: 'delivery', name: 'Com Entrega (Delivery)' },
+                            { id: 'malinha', name: 'Malinha' }
                         ]}
-                        value=""
+                        value={originFilter}
                         valueType="id"
-                        onChange={() => {}}
+                        onChange={(val) => { setOriginFilter(val); setCurrentPage(1); }}
                         placeholder="Origem"
                         icon={<Tag size={18} />}
                     />
                     <Select
                         options={[
                             { id: '', name: 'Pagamento (Todos)' },
-                            { id: 'Pix', name: 'Pix' },
-                            { id: 'Cash', name: 'Dinheiro' },
-                            { id: 'Credit Card', name: 'Crédito' },
-                            { id: 'Debit Card', name: 'Débito' },
-                            { id: 'Nota', name: 'Nota' }
+                            { id: 'pix', name: 'Pix' },
+                            { id: 'dinheiro', name: 'Dinheiro' },
+                            { id: 'credito', name: 'Cartão de Crédito' },
+                            { id: 'debito', name: 'Cartão de Débito' },
+                            { id: 'nota', name: 'Nota / A Prazo' }
                         ]}
-                        value=""
+                        value={paymentFilter}
                         valueType="id"
-                        onChange={() => {}}
+                        onChange={(val) => { setPaymentFilter(val); setCurrentPage(1); }}
                         placeholder="Pagamento"
                         icon={<DollarSign size={18} />}
                     />
@@ -183,21 +228,47 @@ export default function SalesPage() {
                         options={[
                             { id: '', name: 'Status (Todos)' },
                             { id: 'completed', name: 'Concluída' },
-                            { id: 'refunded', name: 'Reembolsada' }
+                            { id: 'pending', name: 'Pendente (Nota)' },
+                            { id: 'cancelled', name: 'Cancelada' }
                         ]}
-                        value=""
+                        value={statusFilter}
                         valueType="id"
-                        onChange={() => {}}
+                        onChange={(val) => { setStatusFilter(val); setCurrentPage(1); }}
                         placeholder="Status"
                         icon={<Activity size={18} />}
                     />
-                    <div className="relative">
+                    <div className="relative flex items-center">
                         <input
                             type="date"
+                            value={dateFilter}
+                            onChange={(e) => { setDateFilter(e.target.value); setCurrentPage(1); }}
                             className="w-full px-3 py-2.5 border border-neutral-300 rounded-lg text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900 bg-white"
                         />
+                        {dateFilter && (
+                            <button
+                                onClick={() => { setDateFilter(''); setCurrentPage(1); }}
+                                className="absolute right-8 text-neutral-400 hover:text-neutral-700 p-1"
+                                title="Limpar data"
+                            >
+                                <X size={14} />
+                            </button>
+                        )}
                     </div>
                 </div>
+
+                {hasActiveFilters && (
+                    <div className="flex items-center justify-between pt-2 border-t border-neutral-100 text-xs">
+                        <span className="text-neutral-500 font-medium">
+                            Filtros ativos ({filteredSales.length} {filteredSales.length === 1 ? 'venda encontrada' : 'vendas encontradas'})
+                        </span>
+                        <button
+                            onClick={handleClearFilters}
+                            className="flex items-center gap-1.5 font-bold text-red-600 hover:text-red-700 px-2 py-1 rounded hover:bg-red-50 transition-colors"
+                        >
+                            <RotateCcw size={13} /> Limpar Todos os Filtros
+                        </button>
+                    </div>
+                )}
             </div>
 
             <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-sm">
@@ -220,12 +291,17 @@ export default function SalesPage() {
                             {filteredSales.map((sale) => (
                                 <tr key={sale.id} className="hover:bg-neutral-50 transition-colors">
                                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900 truncate max-w-[100px]">#{sale.id.slice(0, 8)}</td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">{new Date(sale.created_at).toLocaleString('pt-BR')}</td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-600">
+                                        {new Date(sale.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'medium' })}
+                                    </td>
                                     <td className="px-6 py-4 text-sm text-neutral-900">
                                         <div className="font-medium">{sale.customers?.name || 'Venda Balcão'}</div>
+                                        {sale.notes && <div className="text-[11px] text-neutral-400">{sale.notes}</div>}
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500 uppercase">{sale.payment_method}</td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500 text-center">-</td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-500 text-center font-medium">
+                                        {sale.sale_items?.reduce((acc: number, item: any) => acc + (item.quantity || 1), 0) || '-'}
+                                    </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-neutral-900 font-bold text-right">R$ {sale.total_amount.toFixed(2)}</td>
                                     <td className="px-6 py-4 whitespace-nowrap text-center">
                                         <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
@@ -280,13 +356,18 @@ export default function SalesPage() {
                                 <div>
                                     <div className="flex items-center gap-2">
                                         <span className="font-bold text-neutral-900 text-xs">#{sale.id.slice(0, 8)}</span>
-                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${sale.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                                            }`}>
-                                            {sale.status === 'completed' ? 'Concluída' : 'Pendente'}
+                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                            sale.status === 'completed' ? 'bg-green-100 text-green-800' : 
+                                            sale.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                                            'bg-yellow-100 text-yellow-800'
+                                        }`}>
+                                            {sale.status === 'completed' ? 'Concluída' : sale.status === 'cancelled' ? 'Cancelada' : 'Pendente'}
                                         </span>
                                     </div>
                                     <p className="text-sm font-bold text-neutral-900 mt-1">{sale.customers?.name || 'Venda Balcão'}</p>
-                                    <p className="text-xs text-neutral-400 mt-1">{new Date(sale.created_at).toLocaleString('pt-BR')}</p>
+                                    <p className="text-xs text-neutral-500 mt-1">
+                                        {new Date(sale.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'medium' })}
+                                    </p>
                                 </div>
                                 <div className="text-right flex flex-col items-end gap-2">
                                     <p className="font-bold text-neutral-900">R$ {sale.total_amount.toFixed(2)}</p>

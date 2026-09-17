@@ -347,6 +347,16 @@ export default function POSPage() {
             // 1. Save Sale to Supabase
             const customerId = dbCustomers.find(c => c.name === selectedCustomer)?.id;
             
+            const now = new Date();
+            let saleCreatedAt: string;
+            if (saleDate === getLocalDateString()) {
+                saleCreatedAt = now.toISOString();
+            } else {
+                const [y, m, d] = saleDate.split('-').map(Number);
+                const customDate = new Date(y, m - 1, d, now.getHours(), now.getMinutes(), now.getSeconds());
+                saleCreatedAt = customDate.toISOString();
+            }
+
             const { data: sale, error: saleError } = await supabase
                 .from('sales')
                 .insert([{
@@ -358,10 +368,9 @@ export default function POSPage() {
                     installments: installments,
                     status: (payments.length > 0 ? payments.every(p => p.method !== 'nota') : splitMethod !== 'nota') ? 'completed' : 'pending',
                     user_id: user?.id,
-                    created_at: new Date(saleDate + 'T12:00:00').toISOString()
+                    created_at: saleCreatedAt,
+                    notes: saleSource === 'loja' ? 'Loja (Balcão)' : `Malinha: ${saleSource}`
                 }])
-
-
                 .select()
                 .single();
 
@@ -465,7 +474,7 @@ export default function POSPage() {
                     type: 'income',
                     category: 'Vendas',
                     status: p.method === 'nota' ? 'pending' : 'paid',
-                    date: saleDate,
+                    date: saleCreatedAt,
                     customerName: selectedCustomer,
                     paymentMethod: fullPaymentMethod,
                     sale_id: sale.id
@@ -481,7 +490,7 @@ export default function POSPage() {
                     type: 'expense',
                     category: 'Despesas Operacionais',
                     status: 'paid',
-                    date: saleDate,
+                    date: saleCreatedAt,
                     customerName: deliveryDetails.driverName || 'Entregador Parceiro',
                     paymentMethod: 'pix',
                     sale_id: sale.id
