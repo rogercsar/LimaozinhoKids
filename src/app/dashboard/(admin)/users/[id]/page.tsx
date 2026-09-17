@@ -5,10 +5,12 @@ import { EmployeeForm } from '@/components/users/EmployeeForm';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function EditUserPage() {
     const router = useRouter();
     const params = useParams();
+    const { toast } = useFeedback();
     const id = params?.id as string;
     const [user, setUser] = useState<any>(null);
     const [loading, setLoading] = useState(true);
@@ -27,9 +29,9 @@ export default function EditUserPage() {
                 .single();
             if (error) throw error;
             setUser(data);
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error fetching user:', error);
-            alert('Erro ao carregar dados do usuário.');
+            toast.error('Erro ao carregar dados do funcionário.');
             router.push('/dashboard/users');
         } finally {
             setLoading(false);

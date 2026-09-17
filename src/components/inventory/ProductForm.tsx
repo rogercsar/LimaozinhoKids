@@ -9,6 +9,7 @@ import { QuickAddModal } from './QuickAddModal';
 import Select from '@/components/ui/Select';
 import { Tag, Palette, Maximize2, Truck } from 'lucide-react';
 import { useRef } from 'react';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 interface ProductFormProps {
     initialData?: any;
@@ -16,6 +17,7 @@ interface ProductFormProps {
 
 export function ProductForm({ initialData }: ProductFormProps) {
     const router = useRouter();
+    const { toast } = useFeedback();
     const hasInitialized = useRef(false);
     const [isDirty, setIsDirty] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -218,10 +220,11 @@ export function ProductForm({ initialData }: ProductFormProps) {
 
             if (error) throw error;
 
+            toast.success(initialData?.id ? 'Produto atualizado com sucesso!' : 'Produto cadastrado com sucesso!');
             router.push('/dashboard/inventory');
             router.refresh();
-        } catch (error) {
-            alert('Erro ao salvar produto!');
+        } catch (error: any) {
+            toast.error('Erro ao salvar produto: ' + (error?.message || 'Verifique os dados informados.'));
             console.error(error);
         } finally {
             setLoading(false);

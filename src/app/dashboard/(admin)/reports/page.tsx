@@ -13,6 +13,7 @@ import {
 import Select from '@/components/ui/Select';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 type ReportCategory = 'Vendas' | 'Financeiro' | 'Estoque' | 'Clientes' | 'Operacional';
 
@@ -60,6 +61,7 @@ const ALL_REPORTS: Report[] = [
 const COLORS = ['#171717', '#25D366', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899'];
 
 export default function ReportsPage() {
+    const { toast } = useFeedback();
     const [activeTab, setActiveTab] = useState<'visual' | 'export'>('visual');
     
     // Main Reports Directory State
@@ -357,7 +359,7 @@ export default function ReportsPage() {
             if (error) throw error;
 
             if (!data || data.length === 0) {
-                alert('Nenhum dado encontrado para gerar este relatório no período selecionado.');
+                toast.warning('Nenhum dado encontrado para gerar este relatório no período selecionado.');
                 return;
             }
 
@@ -710,7 +712,7 @@ export default function ReportsPage() {
             setSelectedReport(null);
         } catch (error: any) {
             console.error(error);
-            alert('Erro ao gerar relatório: ' + error.message);
+            toast.error('Erro ao gerar relatório: ' + error.message);
         } finally {
             setIsGenerating(false);
         }

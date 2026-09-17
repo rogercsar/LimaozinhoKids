@@ -2,8 +2,10 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { MessageCircle, Save, RefreshCw, Key, Hash, Phone } from 'lucide-react';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function ZApiSettings({ isEditing }: { isEditing: boolean }) {
+    const { toast, alert: showAlert } = useFeedback();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [config, setConfig] = useState({
@@ -57,9 +59,9 @@ export default function ZApiSettings({ isEditing }: { isEditing: boolean }) {
                 .eq('id', '00000000-0000-0000-0000-000000000001');
 
             if (error) throw error;
-            alert('Configurações do Z-API salvas com sucesso!');
+            toast.success('Configurações do Z-API salvas com sucesso!');
         } catch (error: any) {
-            alert('Erro ao salvar: ' + error.message);
+            toast.error('Erro ao salvar: ' + error.message);
         } finally {
             setSaving(false);
         }
@@ -117,9 +119,13 @@ export default function ZApiSettings({ isEditing }: { isEditing: boolean }) {
                 }
             }
 
-            alert('Configuração finalizada! Webhooks e mensagens automáticas estão ativos. (Nota: A leitura de status pode não estar disponível no seu plano atual, mas o catálogo funcionará normalmente).');
+            await showAlert({
+                title: 'Configuração Concluída',
+                message: 'Configuração finalizada! Webhooks e mensagens automáticas estão ativos.\n\n(Nota: A leitura de status pode não estar disponível no seu plano atual, mas o catálogo funcionará normalmente).',
+                type: 'info'
+            });
         } catch (error: any) {
-            alert('Erro na configuração: ' + error.message);
+            toast.error('Erro na configuração: ' + error.message);
         } finally {
             setSaving(false);
         }
@@ -151,13 +157,13 @@ export default function ZApiSettings({ isEditing }: { isEditing: boolean }) {
 
             const data = await response.json();
             if (response.ok) {
-                alert('Teste enviado com sucesso! Verifique seu WhatsApp.');
+                toast.success('Teste enviado com sucesso! Verifique seu WhatsApp.');
             } else {
                 console.error('Z-API Error:', data);
-                alert(`Erro no Z-API: ${data.message || data.error || 'Erro desconhecido (400)'}`);
+                toast.error(`Erro no Z-API: ${data.message || data.error || 'Erro desconhecido (400)'}`);
             }
         } catch (error: any) {
-            alert('Erro ao testar conexão: ' + error.message);
+            toast.error('Erro ao testar conexão: ' + error.message);
         } finally {
             setSaving(false);
         }

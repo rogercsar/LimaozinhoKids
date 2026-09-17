@@ -9,7 +9,7 @@ import {
 } from '@/utils/documentValidation';
 
 export function SupplierForm({ initialData, onSuccess }: { initialData?: any, onSuccess?: (supplier?: any) => void }) {
-    const { showSuccess, showError, showWarning } = useFeedback();
+    const { showSuccess, showError, showWarning, prompt } = useFeedback();
     const hasInitialized = useRef(false);
     const [isDirty, setIsDirty] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -212,8 +212,12 @@ export function SupplierForm({ initialData, onSuccess }: { initialData?: any, on
     const inputClassName = "mt-1 block w-full rounded-xl border border-neutral-200 bg-neutral-50 p-2.5 text-xs text-neutral-900 outline-none focus:ring-2 focus:ring-[#25D366]";
     const currentSelectedTags = formData.products ? formData.products.split(',').map((s: string) => s.trim()).filter(Boolean) : [];
 
-    const handleAddNew = () => {
-        const newValue = prompt('Digite a nova categoria:');
+    const handleAddNew = async () => {
+        const newValue = await prompt({
+            title: 'Nova Categoria',
+            message: 'Digite o nome da nova categoria para este fornecedor:',
+            placeholder: 'Ex: Calçados, Moda Praia, Acessórios...'
+        });
         if (newValue && newValue.trim() !== '') {
             const trimmed = newValue.trim();
             setCategories(prev => Array.from(new Set([...prev, trimmed])));

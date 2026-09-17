@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Loader2, Lock, Save, AlertTriangle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function ForcePasswordChangePage() {
+    const { toast } = useFeedback();
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
@@ -13,7 +15,7 @@ export default function ForcePasswordChangePage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (password !== confirmPassword) {
-            alert('As senhas não coincidem!');
+            toast.warning('As senhas não coincidem!');
             return;
         }
 
@@ -33,10 +35,10 @@ export default function ForcePasswordChangePage() {
                 if (profileError) throw profileError;
             }
 
-            alert('Senha alterada com sucesso!');
+            toast.success('Senha alterada com sucesso!');
             router.push('/dashboard');
         } catch (error: any) {
-            alert('Erro ao alterar senha: ' + error.message);
+            toast.error('Erro ao alterar senha: ' + error.message);
         } finally {
             setLoading(false);
         }

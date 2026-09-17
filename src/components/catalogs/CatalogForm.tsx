@@ -3,9 +3,11 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { Loader2, Save, ImagePlus, X, Search, Check, ShoppingBag, Star } from 'lucide-react';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export function CatalogForm({ initialData }: { initialData?: any }) {
     const router = useRouter();
+    const { toast } = useFeedback();
     const [loading, setLoading] = useState(false);
     const [products, setProducts] = useState<any[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
@@ -151,10 +153,11 @@ export function CatalogForm({ initialData }: { initialData?: any }) {
                 throw error;
             }
 
+            toast.success(initialData?.id ? 'Catálogo atualizado com sucesso!' : 'Catálogo criado com sucesso!');
             router.push('/dashboard/catalogs');
             router.refresh();
         } catch (error: any) {
-            alert('Erro ao salvar catálogo: ' + (error.message || 'Verifique se criou a tabela no banco.'));
+            toast.error('Erro ao salvar catálogo: ' + (error.message || 'Verifique se criou a tabela no banco.'));
             console.error(error);
         } finally {
             setLoading(false);

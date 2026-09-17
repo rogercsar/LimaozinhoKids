@@ -6,6 +6,7 @@ import {
     Type, Layout, Check, Globe, Gift, Heart, Sun, Leaf, Upload, X as XIcon
 } from 'lucide-react';
 import Select from '@/components/ui/Select';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 const PREDEFINED_TEMPLATES = [
     {
@@ -77,6 +78,7 @@ const PREDEFINED_TEMPLATES = [
 ];
 
 export default function CatalogThemeManager({ isEditing }: { isEditing: boolean }) {
+    const { toast } = useFeedback();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [theme, setTheme] = useState({
@@ -163,9 +165,9 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                 banner_images: uploadedUrls,
                 banner_url: uploadedUrls[0] || theme.banner_url 
             });
-            alert('Imagens carregadas com sucesso!');
+            toast.success('Imagens carregadas com sucesso!');
         } catch (error: any) {
-            alert('Erro ao carregar imagens: ' + error.message);
+            toast.error('Erro ao carregar imagens: ' + error.message);
         } finally {
             setSaving(false);
         }
@@ -201,9 +203,9 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                 .getPublicUrl(filePath);
 
             setTheme({ ...theme, logo_url: publicUrl });
-            alert('Logo carregada com sucesso!');
+            toast.success('Logo carregada com sucesso!');
         } catch (error: any) {
-            alert('Erro ao carregar logo: ' + error.message);
+            toast.error('Erro ao carregar logo: ' + error.message);
         } finally {
             setSaving(false);
         }
@@ -220,9 +222,9 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                 });
 
             if (error) throw error;
-            alert('Tema do catálogo atualizado com sucesso!');
+            toast.success('Tema do catálogo atualizado com sucesso!');
         } catch (error: any) {
-            alert('Erro ao salvar tema: ' + error.message);
+            toast.error('Erro ao salvar tema: ' + error.message);
         } finally {
             setSaving(false);
         }

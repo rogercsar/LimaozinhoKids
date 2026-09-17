@@ -6,8 +6,10 @@ import { WhatsAppActionMenu } from '@/components/whatsapp/WhatsAppActionMenu';
 import { supabase } from '@/lib/supabase';
 import { Pagination } from '@/components/ui/Pagination';
 import Link from 'next/link';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function SuppliersPage() {
+    const { confirm, toast } = useFeedback();
     const [suppliers, setSuppliers] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
@@ -66,14 +68,23 @@ export default function SuppliersPage() {
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('Tem certeza que deseja excluir este fornecedor?')) return;
+        const ok = await confirm({
+            title: 'Excluir Fornecedor',
+            message: 'Tem certeza que deseja excluir este fornecedor? Esta ação é irreversível.',
+            confirmText: 'Sim, excluir',
+            cancelText: 'Cancelar',
+            variant: 'danger'
+        });
+        if (!ok) return;
+
         try {
             const { error } = await supabase.from('suppliers').delete().eq('id', id);
             if (error) throw error;
+            toast.success('Fornecedor excluído com sucesso!');
             fetchSuppliers();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error deleting supplier:', error);
-            alert('Erro ao excluir fornecedor.');
+            toast.error('Erro ao excluir fornecedor: ' + error.message);
         }
     };
 

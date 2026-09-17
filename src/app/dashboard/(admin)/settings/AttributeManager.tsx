@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Plus, Trash2, Edit2, Check, X, Loader2, Tag, Palette, Maximize2, Lock } from 'lucide-react';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function AttributeManager({ isEditing }: { isEditing: boolean }) {
+    const { confirm, toast } = useFeedback();
     const [activeSubTab, setActiveSubTab] = useState<'categories' | 'colors' | 'sizes'>('categories');
     const [items, setItems] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -42,9 +44,10 @@ export default function AttributeManager({ isEditing }: { isEditing: boolean }) 
             .insert([{ name: newValue.trim() }]);
         
         if (error) {
-            alert('Erro ao adicionar: ' + error.message);
+            toast.error('Erro ao adicionar: ' + error.message);
         } else {
             setNewValue('');
+            toast.success('Item adicionado com sucesso!');
             fetchItems();
         }
         setSaving(false);
@@ -59,16 +62,25 @@ export default function AttributeManager({ isEditing }: { isEditing: boolean }) 
             .eq('id', id);
         
         if (error) {
-            alert('Erro ao atualizar: ' + error.message);
+            toast.error('Erro ao atualizar: ' + error.message);
         } else {
             setEditingId(null);
+            toast.success('Item atualizado com sucesso!');
             fetchItems();
         }
         setSaving(false);
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('Tem certeza? Isso pode afetar produtos vinculados.')) return;
+        const ok = await confirm({
+            title: 'Excluir Item',
+            message: 'Tem certeza que deseja excluir este item? Isso pode afetar produtos vinculados a ele.',
+            confirmText: 'Sim, excluir',
+            cancelText: 'Cancelar',
+            variant: 'danger'
+        });
+        if (!ok) return;
+
         setSaving(true);
         const { error } = await supabase
             .from(tables[activeSubTab].name)
@@ -76,8 +88,9 @@ export default function AttributeManager({ isEditing }: { isEditing: boolean }) 
             .eq('id', id);
         
         if (error) {
-            alert('Erro ao excluir: ' + error.message);
+            toast.error('Erro ao excluir: ' + error.message);
         } else {
+            toast.success('Item excluído com sucesso!');
             fetchItems();
         }
         setSaving(false);

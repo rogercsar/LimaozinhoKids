@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { X, Plus, Loader2 } from 'lucide-react';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 interface QuickAddModalProps {
     isOpen: boolean;
@@ -12,6 +13,7 @@ interface QuickAddModalProps {
 }
 
 export function QuickAddModal({ isOpen, onClose, type, onSuccess }: QuickAddModalProps) {
+    const { toast } = useFeedback();
     const [value, setValue] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -44,9 +46,10 @@ export function QuickAddModal({ isOpen, onClose, type, onSuccess }: QuickAddModa
                 onSuccess(data.name);
             }
             setValue('');
+            toast.success('Adicionado com sucesso!');
             onClose();
         } catch (error: any) {
-            alert('Erro ao adicionar: ' + error.message);
+            toast.error('Erro ao adicionar: ' + error.message);
         } finally {
             setLoading(false);
         }

@@ -5,8 +5,10 @@ import {
     CreditCard, Save, Plus, Trash2, 
     RefreshCw, Smartphone, DollarSign, Wallet 
 } from 'lucide-react';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function PaymentMachineManager({ isEditing }: { isEditing: boolean }) {
+    const { confirm, toast } = useFeedback();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [machines, setMachines] = useState<any[]>([]);
@@ -46,16 +48,25 @@ export default function PaymentMachineManager({ isEditing }: { isEditing: boolea
             if (data) {
                 setMachines([...machines, data]);
                 setNewMachine({ name: '', type: 'card' });
+                toast.success('Máquina cadastrada com sucesso!');
             }
         } catch (error: any) {
-            alert('Erro ao adicionar: ' + error.message);
+            toast.error('Erro ao adicionar: ' + error.message);
         } finally {
             setSaving(false);
         }
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('Deseja realmente excluir esta máquina?')) return;
+        const ok = await confirm({
+            title: 'Excluir Máquina',
+            message: 'Deseja realmente excluir esta máquina de cartão?',
+            confirmText: 'Sim, excluir',
+            cancelText: 'Cancelar',
+            variant: 'danger'
+        });
+        if (!ok) return;
+
         try {
             const { error } = await supabase
                 .from('payment_machines')
@@ -64,8 +75,9 @@ export default function PaymentMachineManager({ isEditing }: { isEditing: boolea
 
             if (error) throw error;
             setMachines(machines.filter(m => m.id !== id));
+            toast.success('Máquina excluída com sucesso!');
         } catch (error: any) {
-            alert('Erro ao excluir: ' + error.message);
+            toast.error('Erro ao excluir: ' + error.message);
         }
     };
 

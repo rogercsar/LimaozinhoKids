@@ -4,9 +4,11 @@ import { useEffect, useState, useRef } from 'react';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { supabase } from '@/lib/supabase';
 import { User, Mail, Phone, Shield, Camera, Lock, Loader2 } from 'lucide-react';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function ProfilePage() {
     const { user, refreshProfile, updateProfileLocally } = useAuth();
+    const { toast } = useFeedback();
     const [isLoading, setIsLoading] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -99,10 +101,10 @@ export default function ProfilePage() {
                 admission_date: profile.admission_date
             });
             await refreshProfile();
-            alert('Perfil atualizado com sucesso!');
+            toast.success('Perfil atualizado com sucesso!');
 
         } catch (error: any) {
-            alert('Erro ao atualizar perfil: ' + error.message);
+            toast.error('Erro ao atualizar perfil: ' + error.message);
         } finally {
             setIsLoading(false);
         }
@@ -144,9 +146,10 @@ export default function ProfilePage() {
                 .eq('id', user.id);
 
             await refreshProfile();
+            toast.success('Foto de perfil atualizada com sucesso!');
 
         } catch (error: any) {
-            alert('Erro no upload: ' + error.message);
+            toast.error('Erro no upload: ' + error.message);
         } finally {
             setIsLoading(false);
         }
@@ -155,7 +158,7 @@ export default function ProfilePage() {
     const handleUpdatePassword = async (e: React.FormEvent) => {
         e.preventDefault();
         // Password logic remains similar but using supabase.auth.updateUser
-        alert('Funcionalidade de troca de senha via Supabase Auth.');
+        toast.info('Funcionalidade de troca de senha via Supabase Auth.');
     };
 
 

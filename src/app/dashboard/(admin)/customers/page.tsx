@@ -4,10 +4,12 @@ import { supabase } from '@/lib/supabase';
 import { Search, UserPlus, Phone, MapPin, Mail, MessageCircle, Trash2, Edit, Eye, AlertCircle, X, Loader2, Cake } from 'lucide-react';
 import { WhatsAppActionMenu } from '@/components/whatsapp/WhatsAppActionMenu';
 import { Pagination } from '@/components/ui/Pagination';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 import Link from 'next/link';
 
 export default function CustomersPage() {
+    const { confirm, toast } = useFeedback();
     const [customers, setCustomers] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
@@ -104,14 +106,23 @@ export default function CustomersPage() {
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('Tem certeza que deseja excluir este cliente?')) return;
+        const ok = await confirm({
+            title: 'Excluir Cliente',
+            message: 'Tem certeza que deseja excluir este cliente? Esta ação é permanente.',
+            confirmText: 'Sim, excluir',
+            cancelText: 'Cancelar',
+            variant: 'danger'
+        });
+        if (!ok) return;
+
         try {
             const { error } = await supabase.from('customers').delete().eq('id', id);
             if (error) throw error;
+            toast.success('Cliente excluído com sucesso!');
             fetchCustomers();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error deleting customer:', error);
-            alert('Erro ao excluir cliente. Verifique se ele possui vendas vinculadas.');
+            toast.error('Erro ao excluir cliente. Verifique se ele possui vendas vinculadas.');
         }
     };
 

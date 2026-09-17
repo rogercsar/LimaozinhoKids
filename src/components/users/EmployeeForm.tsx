@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Loader2, Save, Key, User, Calendar, Mail, Phone, Percent, ShieldCheck } from 'lucide-react';
 import { createEmployee, updateEmployee } from '@/app/actions/users';
 import Select from '@/components/ui/Select';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export function EmployeeForm({ initialData, onSuccess, isEditing = false }: { initialData?: any, onSuccess?: () => void, isEditing?: boolean }) {
+    const { toast } = useFeedback();
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState({
         full_name: initialData?.full_name || '',
@@ -30,6 +32,7 @@ export function EmployeeForm({ initialData, onSuccess, isEditing = false }: { in
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
+
         try {
             const { id, ...cleanData } = formData;
             const res = await fetch('/api/employees', {
@@ -49,11 +52,11 @@ export function EmployeeForm({ initialData, onSuccess, isEditing = false }: { in
                 throw new Error(data.error || 'Erro ao processar requisição.');
             }
             
-            alert(`Funcionário ${isEditing ? 'atualizado' : 'cadastrado'} com sucesso!`);
+            toast.success(`Funcionário ${isEditing ? 'atualizado' : 'cadastrado'} com sucesso!`);
             if (onSuccess) onSuccess();
         } catch (error: any) {
             console.error('Error saving employee:', error);
-            alert('Erro ao salvar funcionário: ' + (error.message || 'Verifique as configurações do servidor.'));
+            toast.error('Erro ao salvar funcionário: ' + (error.message || 'Verifique as configurações do servidor.'));
         } finally {
             setLoading(false);
         }

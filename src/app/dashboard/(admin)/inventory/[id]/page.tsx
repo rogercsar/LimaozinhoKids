@@ -11,10 +11,12 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import QRCode from 'react-qr-code';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function ProductDetailsPage() {
     const params = useParams();
     const router = useRouter();
+    const { confirm, toast } = useFeedback();
     const [product, setProduct] = useState<any>(null);
     const [supplier, setSupplier] = useState<any>(null);
     const [loading, setLoading] = useState(true);
@@ -54,14 +56,22 @@ export default function ProductDetailsPage() {
     };
 
     const handleDelete = async () => {
-        if (!confirm('Tem certeza que deseja excluir este produto?')) return;
+        const ok = await confirm({
+            title: 'Excluir Produto',
+            message: 'Tem certeza que deseja excluir este produto? Esta ação não poderá ser desfeita.',
+            confirmText: 'Sim, excluir',
+            cancelText: 'Cancelar',
+            variant: 'danger'
+        });
+        if (!ok) return;
         try {
             const { error } = await supabase.from('products').delete().eq('id', params.id);
             if (error) throw error;
+            toast.success('Produto excluído com sucesso!');
             router.push('/dashboard/inventory');
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error deleting:', error);
-            alert('Erro ao excluir produto.');
+            toast.error('Erro ao excluir produto: ' + error.message);
         }
     };
 

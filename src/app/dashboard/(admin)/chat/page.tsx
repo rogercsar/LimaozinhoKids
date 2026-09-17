@@ -10,6 +10,7 @@ import {
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 interface Chat {
     id: string;
@@ -38,6 +39,7 @@ interface Message {
 }
 
 function ChatContent() {
+    const { toast } = useFeedback();
     const [connectionStatus, setConnectionStatus] = useState<'loading' | 'open' | 'unpaired' | 'disconnected' | 'error'>('loading');
     const [qrCode, setQrCode] = useState<string | null>(null);
     const [showQrModal, setShowQrModal] = useState(false);
@@ -297,7 +299,10 @@ function ChatContent() {
 
     const handleGoToStep2 = () => {
         const selectedProds = products.filter(p => selectedProductIds.includes(p.id));
-        if (selectedProds.length === 0) return alert('Selecione pelo menos um produto para continuar.');
+        if (selectedProds.length === 0) {
+            toast.warning('Selecione pelo menos um produto para continuar.');
+            return;
+        }
         const generated = compileProductMessage(selectedProds, productFields);
         setCustomMessage(generated);
         setProductModalStep(2);
@@ -363,9 +368,10 @@ function ChatContent() {
             setProductModalStep(1);
             setSelectedProductIds([]);
             setCustomMessage('');
+            toast.success('Produtos enviados com sucesso no WhatsApp!');
         } catch (error) {
             console.error('Erro ao enviar produtos:', error);
-            alert('Falha ao enviar produtos via WhatsApp. Verifique a conexão API.');
+            toast.error('Falha ao enviar produtos via WhatsApp. Verifique a conexão API.');
         } finally {
             setIsSendingProducts(false);
         }

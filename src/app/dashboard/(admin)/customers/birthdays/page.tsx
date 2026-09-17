@@ -6,6 +6,7 @@ import {
     Zap, CheckCircle2, Loader2, Sparkles, Filter, X, Eye, Phone 
 } from 'lucide-react';
 import Link from 'next/link';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 const MONTHS = [
     { id: '1', name: 'Janeiro' },
@@ -23,6 +24,7 @@ const MONTHS = [
 ];
 
 export default function CustomerBirthdaysPage() {
+    const { toast } = useFeedback();
     const [customers, setCustomers] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     
@@ -140,7 +142,7 @@ export default function CustomerBirthdaysPage() {
     const handleOpenMessageModal = (customer: any) => {
         setSelectedCustomer(customer);
         const firstName = customer.name.split(' ')[0];
-        const defaultMsg = `Olá *${firstName}*! 🥳\n\nToda a equipe da *RendaCafé* passa por aqui para te desejar um *Feliz Aniversário!* 🎂☕\n\nQue seu dia seja repleto de alegrias, saúde e momentos inesquecíveis! ✨\n\nVenha nos fazer uma visita para comemorarmos juntos! 🎉`;
+        const defaultMsg = `Olá *${firstName}*! 🥳\n\nToda a equipe da *Limãozinho Kids* passa por aqui para te desejar um *Feliz Aniversário!* 🎂🎈\n\nQue seu dia seja repleto de alegrias, saúde e momentos inesquecíveis! ✨\n\nVenha nos fazer uma visita para comemorarmos juntos! 🎉`;
         setCustomMessage(defaultMsg);
     };
 
@@ -148,7 +150,10 @@ export default function CustomerBirthdaysPage() {
     const handleSendViaApi = async () => {
         if (!selectedCustomer || !customMessage.trim()) return;
         const phone = selectedCustomer.whatsapp || selectedCustomer.phone;
-        if (!phone) return alert('Cliente não possui telefone cadastrado.');
+        if (!phone) {
+            toast.warning('Cliente não possui telefone cadastrado.');
+            return;
+        }
 
         let cleanPhone = phone.replace(/\D/g, '');
         if (cleanPhone.length >= 10 && !cleanPhone.startsWith('55')) {
@@ -169,10 +174,10 @@ export default function CustomerBirthdaysPage() {
             const data = await res.json();
             if (!res.ok || !data.success) throw new Error(data.error || 'Falha ao enviar mensagem.');
 
-            alert(`Mensagem de aniversário enviada com sucesso para ${selectedCustomer.name}! 🎉`);
+            toast.success(`Mensagem de aniversário enviada com sucesso para ${selectedCustomer.name}! 🎉`);
             setSelectedCustomer(null);
         } catch (err: any) {
-            alert('Erro ao enviar via API: ' + (err.message || 'Verifique a conexão em Configurações.'));
+            toast.error('Erro ao enviar via API: ' + (err.message || 'Verifique a conexão em Configurações.'));
         } finally {
             setIsSending(false);
         }
@@ -181,7 +186,10 @@ export default function CustomerBirthdaysPage() {
     // Abrir no WhatsApp Web (Manual)
     const handleSendViaWhatsAppWeb = (customer: any, messageToSend?: string) => {
         const phone = customer.whatsapp || customer.phone;
-        if (!phone) return alert('Cliente não possui telefone cadastrado.');
+        if (!phone) {
+            toast.warning('Cliente não possui telefone cadastrado.');
+            return;
+        }
 
         let cleanPhone = phone.replace(/\D/g, '');
         if (cleanPhone.length <= 11) {
@@ -190,7 +198,7 @@ export default function CustomerBirthdaysPage() {
         }
 
         const firstName = customer.name.split(' ')[0];
-        const msg = messageToSend || customMessage || `Olá *${firstName}*! 🥳\n\nToda a equipe da *RendaCafé* passa por aqui para te desejar um *Feliz Aniversário!* 🎂☕\n\nQue seu dia seja repleto de alegrias! ✨`;
+        const msg = messageToSend || customMessage || `Olá *${firstName}*! 🥳\n\nToda a equipe da *Limãozinho Kids* passa por aqui para te desejar um *Feliz Aniversário!* 🎂🎈\n\nQue seu dia seja repleto de alegrias! ✨`;
 
         const url = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(msg)}`;
         window.open(url, '_blank');

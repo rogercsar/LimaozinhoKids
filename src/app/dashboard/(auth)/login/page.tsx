@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function Home() {
+  const { toast, alert: showAlert } = useFeedback();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -26,18 +28,22 @@ export default function Home() {
       if (error) {
         console.error('Supabase auth error:', error);
         if (error.message?.includes('Database error') || error.status === 500) {
-          alert('Erro no banco de autenticação (500). Certifique-se de criar o usuário no painel do Supabase (Authentication > Users > Add User).');
+          await showAlert({
+            title: 'Erro de Autenticação',
+            message: 'Erro no banco de autenticação (500). Certifique-se de que o usuário existe no painel do Supabase.',
+            type: 'error'
+          });
         } else if (error.message?.includes('Invalid login credentials')) {
-          alert('Email ou senha incorretos. Verifique suas credenciais.');
+          toast.error('Email ou senha incorretos. Verifique suas credenciais.');
         } else {
-          alert('Erro ao entrar: ' + error.message);
+          toast.error('Erro ao entrar: ' + error.message);
         }
         setLoading(false);
       } else {
         router.push('/dashboard');
       }
     } catch (err: any) {
-      alert('Erro inesperado: ' + err.message);
+      toast.error('Erro inesperado: ' + err.message);
       setLoading(false);
     }
   };
@@ -52,13 +58,13 @@ export default function Home() {
       });
 
       if (error) {
-        alert('Erro ao enviar link: ' + error.message);
+        toast.error('Erro ao enviar link: ' + error.message);
       } else {
-        alert('Link de recuperação enviado para seu e-mail.');
+        toast.success('Link de recuperação enviado para seu e-mail!');
         setIsForgotPassword(false);
       }
     } catch (err: any) {
-      alert('Erro inesperado: ' + err.message);
+      toast.error('Erro inesperado: ' + err.message);
     } finally {
       setLoading(false);
     }

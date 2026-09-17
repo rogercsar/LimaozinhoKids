@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function ResetPassword() {
+  const { toast } = useFeedback();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -15,12 +17,12 @@ export default function ResetPassword() {
     e.preventDefault();
     
     if (password !== confirmPassword) {
-      alert('As senhas não coincidem.');
+      toast.warning('As senhas não coincidem.');
       return;
     }
 
     if (password.length < 6) {
-      alert('A senha deve ter pelo menos 6 caracteres.');
+      toast.warning('A senha deve ter pelo menos 6 caracteres.');
       return;
     }
 
@@ -32,13 +34,13 @@ export default function ResetPassword() {
       });
 
       if (error) {
-        alert('Erro ao redefinir senha: ' + error.message);
+        toast.error('Erro ao redefinir senha: ' + error.message);
       } else {
-        alert('Senha atualizada com sucesso!');
+        toast.success('Senha atualizada com sucesso!');
         router.push('/dashboard/login');
       }
     } catch (err: any) {
-      alert('Erro inesperado: ' + err.message);
+      toast.error('Erro inesperado: ' + err.message);
     } finally {
       setLoading(false);
     }

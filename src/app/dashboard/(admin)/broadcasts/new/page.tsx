@@ -4,8 +4,10 @@ import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { Upload, Loader2, ArrowLeft, Image as ImageIcon, X, CheckSquare, Square, Search, Zap } from 'lucide-react';
 import Link from 'next/link';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function NewBroadcastPage() {
+    const { toast } = useFeedback();
     const [message, setMessage] = useState('');
     const [link, setLink] = useState('');
     const [file, setFile] = useState<File | null>(null);
@@ -95,11 +97,13 @@ export default function NewBroadcastPage() {
         e.preventDefault();
         
         if (!message.trim() && !file) {
-            return alert('Preencha a mensagem ou adicione uma imagem.');
+            toast.warning('Preencha a mensagem ou adicione uma imagem.');
+            return;
         }
 
         if (selectedCustomers.length === 0) {
-            return alert('Selecione pelo menos um cliente.');
+            toast.warning('Selecione pelo menos um cliente.');
+            return;
         }
 
         setUploading(true);
@@ -177,12 +181,12 @@ export default function NewBroadcastPage() {
 
             if (recipientsError) throw recipientsError;
 
-            alert('Lista de transmissão criada com sucesso! Abrindo tela de disparo via API...');
+            toast.success('Lista de transmissão criada com sucesso! Abrindo tela de disparo via API...');
             router.push(`/dashboard/broadcasts/${broadcastData.id}?autoSend=true`);
 
         } catch (error: any) {
             console.error('Erro ao criar transmissão:', error);
-            alert('Erro: ' + error.message);
+            toast.error('Erro ao criar transmissão: ' + (error.message || 'Erro inesperado'));
         } finally {
             setUploading(false);
         }

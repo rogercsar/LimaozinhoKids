@@ -4,9 +4,11 @@ import { StatCard } from '@/components/dashboard/StatCard';
 import { TrendingUp, TrendingDown, DollarSign, Wallet, Calendar, CreditCard, Plus, Filter, CheckCircle, Clock } from 'lucide-react';
 import { useFinance, Transaction } from '@/components/providers/FinanceProvider';
 import { TransactionModal } from './TransactionModal';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function FinancePage() {
     const { transactions, updateTransactionStatus, deleteTransaction } = useFinance();
+    const { confirm, toast } = useFeedback();
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -47,17 +49,33 @@ export default function FinancePage() {
         setIsModalOpen(true);
     };
 
-    const handleDeleteTransaction = (id: string) => {
-        if (confirm('Tem certeza que deseja excluir esta transação?')) {
+    const handleDeleteTransaction = async (id: string) => {
+        const ok = await confirm({
+            title: 'Excluir Transação',
+            message: 'Tem certeza que deseja excluir esta transação financeira?',
+            confirmText: 'Excluir',
+            cancelText: 'Cancelar',
+            variant: 'danger'
+        });
+        if (ok) {
             deleteTransaction(id);
             setSelectedTransaction(null);
+            toast.success('Transação excluída com sucesso!');
         }
     };
 
-    const handleMarkAsPaid = (id: string) => {
-        if (confirm('Marcar esta transação como paga/recebida?')) {
+    const handleMarkAsPaid = async (id: string) => {
+        const ok = await confirm({
+            title: 'Confirmar Pagamento',
+            message: 'Marcar esta transação como paga/recebida?',
+            confirmText: 'Marcar como paga',
+            cancelText: 'Cancelar',
+            variant: 'default'
+        });
+        if (ok) {
             updateTransactionStatus(id, 'paid');
             setSelectedTransaction(null);
+            toast.success('Transação marcada como paga!');
         }
     };
 

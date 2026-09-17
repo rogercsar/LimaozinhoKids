@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { Edit, Trash2, Eye, Loader2, Copy, Search, X } from 'lucide-react';
 import { Pagination } from '@/components/ui/Pagination';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -11,6 +12,7 @@ import QRCode from 'react-qr-code';
 
 export function ProductList() {
     const { hasPermission } = useAuth();
+    const { confirm, toast } = useFeedback();
     const [products, setProducts] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
@@ -73,9 +75,21 @@ export function ProductList() {
 
     /* Mock Delete for now in UI */
     const handleDelete = async (id: string) => {
-        if (!confirm('Tem certeza que deseja excluir?')) return;
+        const ok = await confirm({
+            title: 'Excluir Produto',
+            message: 'Tem certeza que deseja excluir este produto do estoque? Esta ação é irreversível.',
+            confirmText: 'Sim, excluir',
+            cancelText: 'Cancelar',
+            variant: 'danger'
+        });
+        if (!ok) return;
         const { error } = await supabase.from('products').delete().eq('id', id);
-        if (!error) fetchProducts();
+        if (!error) {
+            toast.success('Produto excluído com sucesso!');
+            fetchProducts();
+        } else {
+            toast.error('Erro ao excluir produto: ' + error.message);
+        }
     };
 
     return (

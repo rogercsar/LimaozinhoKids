@@ -9,10 +9,12 @@ import {
     Trash2, ShoppingBag, ArrowRight, Notebook, AlertCircle
 } from 'lucide-react';
 import Link from 'next/link';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function CustomerDetailsPage() {
     const params = useParams();
     const router = useRouter();
+    const { confirm, toast } = useFeedback();
     const [customer, setCustomer] = useState<any>(null);
     const [sales, setSales] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -54,14 +56,23 @@ export default function CustomerDetailsPage() {
     };
 
     const handleDelete = async () => {
-        if (!confirm('Tem certeza que deseja excluir este cliente?')) return;
+        const ok = await confirm({
+            title: 'Excluir Cliente',
+            message: 'Tem certeza que deseja excluir este cliente? Esta ação é irreversível.',
+            confirmText: 'Sim, excluir',
+            cancelText: 'Cancelar',
+            variant: 'danger'
+        });
+        if (!ok) return;
+
         try {
             const { error } = await supabase.from('customers').delete().eq('id', params.id);
             if (error) throw error;
+            toast.success('Cliente excluído com sucesso!');
             router.push('/dashboard/customers');
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error deleting:', error);
-            alert('Erro ao excluir cliente. Verifique se ele possui vendas vinculadas.');
+            toast.error('Erro ao excluir cliente. Verifique se ele possui vendas vinculadas.');
         }
     };
 

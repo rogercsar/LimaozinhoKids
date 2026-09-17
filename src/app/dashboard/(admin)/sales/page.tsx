@@ -7,8 +7,10 @@ import { Eye, Search, Filter, Loader2, Trash2, Receipt as ReceiptIcon, FileText,
 import Select from '@/components/ui/Select';
 import FiscalCoupon from '@/components/pos/FiscalCoupon';
 import { Pagination } from '@/components/ui/Pagination';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function SalesPage() {
+    const { confirm, toast } = useFeedback();
     const [searchTerm, setSearchTerm] = useState('');
     const [sales, setSales] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -58,7 +60,14 @@ export default function SalesPage() {
 
     const handleCancelSale = async (sale: any) => {
         if (sale.status === 'cancelled') return;
-        if (!confirm(`Deseja realmente CANCELAR a venda #${sale.id.slice(0,8)}? \n\nIsso irá:\n1. Devolver os itens ao estoque\n2. Estornar lançamentos financeiros\n3. Marcar a venda como cancelada.`)) return;
+        const ok = await confirm({
+            title: 'Cancelar Venda',
+            message: `Deseja realmente cancelar a venda #${sale.id.slice(0,8)}?\n\nIsso irá:\n1. Devolver os itens ao estoque\n2. Estornar lançamentos financeiros\n3. Marcar a venda como cancelada.`,
+            confirmText: 'Sim, cancelar venda',
+            cancelText: 'Voltar',
+            variant: 'danger'
+        });
+        if (!ok) return;
 
         try {
             setLoading(true);
@@ -105,10 +114,10 @@ export default function SalesPage() {
             
             // Update local state
             setSales(sales.map((s: any) => s.id === sale.id ? { ...s, status: 'cancelled' } : s));
-            alert('Venda cancelada com sucesso. Estoque e financeiro atualizados.');
+            toast.success('Venda cancelada com sucesso. Estoque e financeiro atualizados.');
         } catch (error: any) {
             console.error('Error cancelling sale:', error);
-            alert('Erro ao cancelar venda: ' + error.message);
+            toast.error('Erro ao cancelar venda: ' + error.message);
         } finally {
             setLoading(false);
         }

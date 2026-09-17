@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export interface Installment {
     id?: string;
@@ -36,6 +37,7 @@ interface FinanceContextType {
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
 
 export function FinanceProvider({ children }: { children: ReactNode }) {
+    const { toast } = useFeedback();
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -82,7 +84,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
             if (newTransaction) setTransactions(prev => [newTransaction, ...prev]);
         } catch (error) {
             console.error('Error adding transaction:', error);
-            alert('Erro ao salvar transação financeira. Verifique o console para mais detalhes.');
+            toast.error('Erro ao salvar transação financeira.');
         }
     };
 
@@ -132,7 +134,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
             setTransactions(prev => prev.map(t => t.id === id ? { ...t, ...data } : t));
         } catch (error) {
             console.error('Error updating transaction:', error);
-            alert('Erro ao atualizar transação: ' + (error as any).message);
+            toast.error('Erro ao atualizar transação: ' + (error as any).message);
         }
     };
 

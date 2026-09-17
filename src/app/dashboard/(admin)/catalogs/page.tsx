@@ -3,8 +3,10 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Plus, Edit, Trash2, ExternalLink, Image as ImageIcon, ShoppingBag, Link as LinkIcon, Calendar, Check, Copy } from 'lucide-react';
 import Link from 'next/link';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function CatalogsPage() {
+    const { confirm, toast } = useFeedback();
     const [catalogs, setCatalogs] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -24,24 +26,29 @@ export default function CatalogsPage() {
             if (data) setCatalogs(data);
         } catch (error: any) {
             console.error('Error fetching catalogs:', error);
-            if (error.code === '42P01') {
-                // Table doesn't exist yet
-                console.error('Table custom_catalogs not found. Did you run the SQL script?');
-            }
         } finally {
             setLoading(false);
         }
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('Tem certeza que deseja excluir este catálogo? O link público deixará de funcionar.')) return;
+        const ok = await confirm({
+            title: 'Excluir Catálogo',
+            message: 'Tem certeza que deseja excluir este catálogo? O link público deixará de funcionar imediatamente.',
+            confirmText: 'Sim, excluir',
+            cancelText: 'Cancelar',
+            variant: 'danger'
+        });
+        if (!ok) return;
+
         try {
             const { error } = await supabase.from('custom_catalogs').delete().eq('id', id);
             if (error) throw error;
+            toast.success('Catálogo excluído com sucesso!');
             fetchCatalogs();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error deleting catalog:', error);
-            alert('Erro ao excluir catálogo.');
+            toast.error('Erro ao excluir catálogo: ' + error.message);
         }
     };
 

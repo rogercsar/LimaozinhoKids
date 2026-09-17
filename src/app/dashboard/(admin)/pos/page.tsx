@@ -9,6 +9,7 @@ import FiscalCoupon, { TransactionReceiptData } from '@/components/pos/FiscalCou
 import { DeliveryFormModal, DeliveryFormData } from '@/components/delivery/DeliveryFormModal';
 import Select from '@/components/ui/Select';
 import { Tag, User, CreditCard, Laptop, Layers } from 'lucide-react';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 interface Product {
     id: string;
@@ -33,6 +34,7 @@ interface CartItem extends Product {
 }
 
 export default function POSPage() {
+    const { toast } = useFeedback();
     const [products, setProducts] = useState<Product[]>([]);
     const [cart, setCart] = useState<CartItem[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -530,7 +532,7 @@ export default function POSPage() {
 
         } catch (error) {
             console.error('Error processing sale:', error);
-            alert('Erro ao processar venda no banco de dados.');
+            toast.error('Erro ao processar venda no banco de dados.');
         } finally {
             setLoading(false);
         }
@@ -543,7 +545,7 @@ export default function POSPage() {
         // Validar se o valor total foi atingido APENAS se o usuário começou a usar multi-pagamento
         const paidAmount = payments.reduce((acc, p) => acc + p.amount, 0);
         if (payments.length > 0 && total > 0 && paidAmount < (total - 0.01)) {
-            alert(`O valor total dos pagamentos (R$ ${paidAmount.toFixed(2)}) é inferior ao total da venda (R$ ${total.toFixed(2)}). Faltam R$ ${(total - paidAmount).toFixed(2)}.`);
+            toast.warning(`O valor total dos pagamentos (R$ ${paidAmount.toFixed(2)}) é inferior ao total da venda (R$ ${total.toFixed(2)}). Faltam R$ ${(total - paidAmount).toFixed(2)}.`);
             return;
         }
 

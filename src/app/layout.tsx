@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { CartProvider } from "@/components/providers/CartProvider";
+import { FeedbackProvider } from "@/components/ui/FeedbackModal";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -25,9 +26,11 @@ export default function RootLayout({
       <head />
       <body className={inter.className}>
         <AuthProvider>
-          <CartProvider>
-            {children}
-          </CartProvider>
+          <FeedbackProvider>
+            <CartProvider>
+              {children}
+            </CartProvider>
+          </FeedbackProvider>
         </AuthProvider>
       </body>
     </html>

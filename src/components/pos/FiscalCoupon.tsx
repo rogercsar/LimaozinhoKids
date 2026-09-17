@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Printer, X, Receipt, FileText, MessageCircle, Mail } from 'lucide-react';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 interface ReceiptItem {
     name: string;
@@ -31,6 +32,7 @@ interface FiscalCouponProps {
 }
 
 export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProps) {
+    const { prompt, toast } = useFeedback();
     const [mode, setMode] = useState<'coupon' | 'invoice'>('coupon');
     const [isSending, setIsSending] = useState(false);
 
@@ -41,7 +43,13 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
     };
 
     const handleSendWhatsApp = async () => {
-        const phone = prompt('Digite o número do WhatsApp do cliente com DDD (apenas números):', data.customerPhone || '');
+        const phone = await prompt({
+            title: 'Enviar Comprovante por WhatsApp',
+            message: 'Digite o número do WhatsApp com DDD (apenas números):',
+            defaultValue: data.customerPhone || '',
+            inputType: 'tel',
+            placeholder: 'Ex: 11999999999'
+        });
         if (!phone) return;
 
         setIsSending(true);
@@ -59,20 +67,26 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
             });
 
             if (res.ok) {
-                alert('Comprovante enviado com sucesso pelo WhatsApp!');
+                toast.success('Comprovante enviado com sucesso pelo WhatsApp!');
             } else {
                 const result = await res.json().catch(() => ({}));
-                alert('Erro ao enviar: ' + (result.error || 'Verifique a conexão.'));
+                toast.error('Erro ao enviar: ' + (result.error || 'Verifique a conexão.'));
             }
         } catch (error: any) {
-            alert('Erro de conexão: ' + error.message);
+            toast.error('Erro de conexão: ' + error.message);
         } finally {
             setIsSending(false);
         }
     };
 
     const handleSendImageWhatsApp = async () => {
-        const phone = prompt('Digite o número do WhatsApp do cliente com DDD (apenas números):', data.customerPhone || '');
+        const phone = await prompt({
+            title: 'Enviar Imagem por WhatsApp',
+            message: 'Digite o número do WhatsApp com DDD (apenas números):',
+            defaultValue: data.customerPhone || '',
+            inputType: 'tel',
+            placeholder: 'Ex: 11999999999'
+        });
         if (!phone) return;
 
         setIsSending(true);
@@ -107,21 +121,26 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
             });
 
             if (res.ok) {
-                alert('Imagem do comprovante enviada com sucesso!');
+                toast.success('Imagem do comprovante enviada com sucesso!');
             } else {
                 const result = await res.json().catch(() => ({}));
-                alert('Erro ao enviar imagem: ' + (result.error || 'Erro desconhecido.'));
+                toast.error('Erro ao enviar imagem: ' + (result.error || 'Erro desconhecido.'));
             }
         } catch (error: any) {
             console.error('Erro ao capturar imagem:', error);
-            alert('Erro ao gerar imagem do cupom: ' + error.message);
+            toast.error('Erro ao gerar imagem do cupom: ' + error.message);
         } finally {
             setIsSending(false);
         }
     };
 
-    const handleSendEmail = () => {
-        const email = prompt('Digite o e-mail do cliente:', '');
+    const handleSendEmail = async () => {
+        const email = await prompt({
+            title: 'Enviar Comprovante por E-mail',
+            message: 'Digite o e-mail do cliente:',
+            placeholder: 'cliente@exemplo.com',
+            inputType: 'email'
+        });
         if (!email) return;
 
         const subject = encodeURIComponent(`Comprovante de Venda - Limãozinho Kids (#${data.id.slice(0, 8)})`);

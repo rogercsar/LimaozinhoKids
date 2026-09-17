@@ -4,8 +4,10 @@ import { useSearchParams, useParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { ArrowLeft, Megaphone, Send, CheckCircle2, AlertCircle, Zap, Loader2, Pause, ExternalLink, RefreshCw, Smartphone, Search, X } from 'lucide-react';
 import Link from 'next/link';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function BroadcastDetailsPage() {
+    const { confirm, toast } = useFeedback();
     const routeParams = useParams();
     const broadcastId = typeof routeParams?.id === 'string' ? routeParams.id : Array.isArray(routeParams?.id) ? routeParams.id[0] : '';
     const searchParams = useSearchParams();
@@ -77,7 +79,10 @@ export default function BroadcastDetailsPage() {
     // Envio individual via Evolution API
     const handleSendSingleViaApi = async (recipient: any) => {
         const phone = recipient.customer?.whatsapp || recipient.customer?.phone;
-        if (!phone) return alert('Cliente sem número de telefone cadastrado.');
+        if (!phone) {
+            toast.warning('Cliente sem número de telefone cadastrado.');
+            return;
+        }
 
         let cleanPhone = phone.replace(/\D/g, '');
         if (cleanPhone.length >= 10 && !cleanPhone.startsWith('55')) {
@@ -130,7 +135,7 @@ export default function BroadcastDetailsPage() {
 
         } catch (error: any) {
             console.error('Erro ao enviar mensagem via API:', error);
-            alert('Falha ao enviar via Evolution API: ' + (error.message || 'Verifique a conexão em Configurações.'));
+            toast.error('Falha ao enviar via Evolution API: ' + (error.message || 'Verifique a conexão em Configurações.'));
         } finally {
             setSendingRecipientId(null);
         }
@@ -146,7 +151,7 @@ export default function BroadcastDetailsPage() {
 
         for (let i = 0; i < pending.length; i++) {
             if (stopRequestedRef.current) {
-                alert('Disparo pausado pelo usuário.');
+                toast.info('Disparo pausado pelo usuário.');
                 break;
             }
 
@@ -214,18 +219,33 @@ export default function BroadcastDetailsPage() {
     const handleSendAllViaApi = async () => {
         const pending = recipients.filter(r => r.status === 'pending');
         if (pending.length === 0) {
-            return alert('Todos os destinatários desta lista já receberam a transmissão!');
+            toast.info('Todos os destinatários desta lista já receberam a transmissão!');
+            return;
         }
 
-        const confirmMsg = `Deseja iniciar o disparo automático para os ${pending.length} clientes pendentes via Evolution API?\n\n(Haverá uma pausa de 1.5s entre cada envio para segurança do WhatsApp).`;
-        if (!confirm(confirmMsg)) return;
+        const ok = await confirm({
+            title: 'Disparo em Lote',
+            message: `Deseja iniciar o disparo automático para os ${pending.length} clientes pendentes via Evolution API?\n\n(Haverá uma pausa de 1.5s entre cada envio para segurança do WhatsApp).`,
+            confirmText: 'Iniciar Disparo',
+            cancelText: 'Cancelar',
+            variant: 'info'
+        });
+        if (!ok) return;
 
         handleSendAllViaApiCustom(recipients, broadcast);
     };
 
     // Reiniciar status para reenviar
     const handleResetAllStatus = async () => {
-        if (!confirm('Deseja marcar todos os destinatários novamente como PENDENTES para reenviar a transmissão via API?')) return;
+        const ok = await confirm({
+            title: 'Reiniciar Status',
+            message: 'Deseja marcar todos os destinatários novamente como PENDENTES para reenviar a transmissão via API?',
+            confirmText: 'Sim, reiniciar',
+            cancelText: 'Cancelar',
+            variant: 'warning'
+        });
+        if (!ok) return;
+
         try {
             const { error } = await supabase
                 .from('broadcast_recipients')
@@ -235,9 +255,9 @@ export default function BroadcastDetailsPage() {
             if (error) throw error;
 
             setRecipients(prev => prev.map(r => ({ ...r, status: 'pending', sent_at: null })));
-            alert('Status dos destinatários reiniciado com sucesso! Agora você pode disparar novamente via API.');
+            toast.success('Status dos destinatários reiniciado com sucesso! Agora você pode disparar novamente via API.');
         } catch (err: any) {
-            alert('Erro ao reiniciar status: ' + err.message);
+            toast.error('Erro ao reiniciar status: ' + err.message);
         }
     };
 

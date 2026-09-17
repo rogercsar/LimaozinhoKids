@@ -9,10 +9,12 @@ import {
     Calendar, Tag, Globe, User
 } from 'lucide-react';
 import Link from 'next/link';
+import { useFeedback } from '@/components/ui/FeedbackModal';
 
 export default function SupplierDetailsPage() {
     const params = useParams();
     const router = useRouter();
+    const { confirm, toast } = useFeedback();
     const [supplier, setSupplier] = useState<any>(null);
     const [products, setProducts] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
@@ -53,14 +55,23 @@ export default function SupplierDetailsPage() {
     };
 
     const handleDelete = async () => {
-        if (!confirm('Tem certeza que deseja excluir este fornecedor?')) return;
+        const ok = await confirm({
+            title: 'Excluir Fornecedor',
+            message: 'Tem certeza que deseja excluir este fornecedor? Esta ação não pode ser desfeita.',
+            confirmText: 'Sim, excluir',
+            cancelText: 'Cancelar',
+            variant: 'danger'
+        });
+        if (!ok) return;
+
         try {
             const { error } = await supabase.from('suppliers').delete().eq('id', params.id);
             if (error) throw error;
+            toast.success('Fornecedor excluído com sucesso!');
             router.push('/dashboard/suppliers');
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error deleting:', error);
-            alert('Erro ao excluir fornecedor.');
+            toast.error('Erro ao excluir fornecedor: ' + error.message);
         }
     };
 

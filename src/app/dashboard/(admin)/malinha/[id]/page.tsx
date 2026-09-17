@@ -145,7 +145,7 @@ export default function MalinhaItemPage() {
     };
 
     const handleSave = async () => {
-        if (!title.trim()) return alert('Informe o título do evento/orçamento.');
+        if (!title.trim()) return showWarning('Informe o título do evento/orçamento.', 'Atenção');
         setSaving(true);
 
         const totalAmount = selectedProducts.reduce((acc, p) => acc + (p.price * p.quantity), 0);
