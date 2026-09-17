@@ -152,7 +152,7 @@ export default function ProductDetailsPage({ params, searchParams }: { params: P
 
                         <div className="flex items-center gap-4">
                             <a 
-                                href="https://www.instagram.com/rendacafe/" 
+                                href={theme?.instagram_url || "https://www.instagram.com/limaozinhokids/"} 
                                 target="_blank"
                                 className="p-2.5 rounded-full bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all border border-white/10"
                             >
@@ -417,7 +417,7 @@ export default function ProductDetailsPage({ params, searchParams }: { params: P
                                             `✅ *${p.cartQuantity}x* ${p.name}\n   🎨 Cor: ${p.colors?.name || p.color || 'Padrão'}\n   📏 Tam: ${p.sizes?.name || p.size || 'UN'}\n   💰 Subtotal: R$ ${(p.cartQuantity * Number(p.sale_price)).toFixed(2)}`
                                         ).join('%0A%0A');
                                         
-                                        const text = `✨ *NOVO PEDIDO - RENDA CAFÉ* ✨%0A%0A${itemsList}%0A%0A━━━━━━━━━━━━━━%0A💵 *TOTAL: R$ ${cartTotal.toFixed(2)}*%0A━━━━━━━━━━━━━━%0A%0AOlá! Gostaria de verificar a disponibilidade destas peças! 😊`;
+                                        const text = `✨ *NOVO PEDIDO - ${theme?.company_name?.toUpperCase() || 'LIMÃOZINHO KIDS'}* ✨%0A%0A${itemsList}%0A%0A━━━━━━━━━━━━━━%0A💵 *TOTAL: R$ ${cartTotal.toFixed(2)}*%0A━━━━━━━━━━━━━━%0A%0AOlá! Gostaria de verificar a disponibilidade destas peças! 😊`;
                                         
                                         // Send Z-API notification in background
                                         import('@/lib/zapi').then(m => m.sendZApiMessage(text.replace(/%0A/g, '\n')));

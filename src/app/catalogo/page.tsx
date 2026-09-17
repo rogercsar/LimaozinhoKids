@@ -168,7 +168,7 @@ export default function CatalogPage() {
                                 <div className="w-12 h-12 bg-white rounded-2xl p-1.5 shadow-xl transition-transform group-hover:scale-110">
                                     <img src={theme.logo_url} alt="Logo" className="w-full h-full object-contain" />
                                 </div>
-                                <span className="font-black text-white uppercase tracking-tighter text-xl hidden sm:block">Renda Café</span>
+                                <span className="font-black text-white uppercase tracking-tighter text-xl hidden sm:block">{theme?.company_name || 'Limãozinho Kids'}</span>
                             </Link>
                         ) : (
                             <div />
@@ -176,7 +176,7 @@ export default function CatalogPage() {
 
                         <div className="flex items-center gap-4">
                             <a 
-                                href="https://www.instagram.com/rendacafe/" 
+                                href={theme?.instagram_url || "https://www.instagram.com/limaozinhokids/"} 
                                 target="_blank"
                                 className="p-2.5 rounded-full bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all border border-white/10"
                             >

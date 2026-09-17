@@ -226,7 +226,7 @@ export function CatalogForm({ initialData }: { initialData?: any }) {
                         <label className="block text-[10px] font-black uppercase tracking-widest text-neutral-400 ml-1">Link da Vitrine</label>
                         <div className="flex bg-neutral-50 rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-neutral-900 transition-all">
                             <span className="flex items-center px-6 bg-neutral-100 text-neutral-400 font-bold text-sm">
-                                rendacafe.com.br/c/
+                                limaozinhokids.com.br/c/
                             </span>
                             <input 
                                 required 

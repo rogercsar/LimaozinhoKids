@@ -272,7 +272,7 @@ export default function MalinhaItemPage() {
                     </div>
 
                     <div class="footer">
-                        Documento gerado por Renda Café POS - Sistema de Gestão Inteligente
+                        Documento gerado por Limãozinho Kids POS - Sistema de Gestão Inteligente
                     </div>
 
                     <script>window.print();</script>

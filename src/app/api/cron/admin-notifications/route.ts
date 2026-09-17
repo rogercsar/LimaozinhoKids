@@ -67,7 +67,7 @@ export async function GET(request: Request) {
         ) || [];
 
         // 5. Montar a Mensagem
-        let message = `📊 *RESUMO DIÁRIO - RENDA CAFÉ* ☕\n\n`;
+        let message = `📊 *RESUMO DIÁRIO - LIMÃOZINHO KIDS* 🍋\n\n`;
 
         // Seção Aniversários
         message += `🥳 *Aniversariantes de Hoje:*\n`;

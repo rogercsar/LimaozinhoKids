@@ -81,7 +81,7 @@ export default function ReportsPage() {
     const [selectedReportSize, setSelectedReportSize] = useState('Todos');
     const [reportEmployees, setReportEmployees] = useState<any[]>([]);
     const [selectedReportEmployee, setSelectedReportEmployee] = useState('Todos');
-    const [companyName, setCompanyName] = useState('Renda Café');
+    const [companyName, setCompanyName] = useState('Limãozinho Kids');
 
     // Visual Dashboard State
     const [visualPeriodPreset, setVisualPeriodPreset] = useState<'month' | '30days' | 'year' | 'all'>('month');

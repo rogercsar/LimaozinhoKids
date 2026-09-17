@@ -236,7 +236,7 @@ function ChatContent() {
     const compileProductMessage = (selectedProds: any[], fields: typeof productFields) => {
         if (selectedProds.length === 0) return '';
 
-        const rawDomain = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://rendacafe.com.br');
+        const rawDomain = process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://limaozinhokids.com.br');
         const baseUrl = rawDomain.endsWith('/') ? rawDomain.slice(0, -1) : rawDomain;
         const lines: string[] = [];
 

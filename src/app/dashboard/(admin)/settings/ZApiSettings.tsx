@@ -68,7 +68,9 @@ export default function ZApiSettings({ isEditing }: { isEditing: boolean }) {
     const handleUpdateSettings = async () => {
         try {
             setSaving(true);
-            const webhookUrl = "https://rendacafe.com.br/api/whatsapp/webhook";
+            const webhookUrl = typeof window !== 'undefined' 
+                ? `${window.location.origin}/api/whatsapp/webhook` 
+                : "https://limaozinhokids.com.br/api/whatsapp/webhook";
             
             const headers: any = { 'Content-Type': 'application/json' };
             if (config.zapi_client_token) {
@@ -143,7 +145,7 @@ export default function ZApiSettings({ isEditing }: { isEditing: boolean }) {
                 headers,
                 body: JSON.stringify({
                     phone: recipient,
-                    message: "🚀 Teste de Conexão Renda Café! Se você recebeu isso, sua integração Z-API está funcionando perfeitamente."
+                    message: "🚀 Teste de Conexão Limãozinho Kids! Se você recebeu isso, sua integração Z-API está funcionando perfeitamente."
                 })
             });
 

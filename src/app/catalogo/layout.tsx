@@ -41,8 +41,8 @@ function CatalogLayoutContent({ children }: { children: React.ReactNode }) {
             <footer className="bg-neutral-900 text-white mt-16">
                 <div className="max-w-5xl mx-auto px-4 py-10 grid md:grid-cols-3 gap-8">
                     <div>
-                        <img src={theme?.logo_url || "/logo.png"} alt="Renda Café" className="h-12 object-contain mb-4 opacity-90" />
-                        <p className="text-neutral-400 text-sm leading-relaxed">Lingerie e feminices com elegância, delicadeza e muito estilo.</p>
+                        <img src={theme?.logo_url || "/logo.png"} alt={theme?.company_name || "Limãozinho Kids"} className="h-12 object-contain mb-4 opacity-90" />
+                        <p className="text-neutral-400 text-sm leading-relaxed">Moda infantil com conforto, qualidade e muito estilo para quem você mais ama.</p>
                     </div>
                     <div>
                         <h4 className="font-bold text-sm uppercase tracking-wider text-neutral-300 mb-3">Navegação</h4>
@@ -59,7 +59,7 @@ function CatalogLayoutContent({ children }: { children: React.ReactNode }) {
                     </div>
                 </div>
                 <div className="border-t border-neutral-800 py-4 text-center text-xs text-neutral-500">
-                    © {new Date().getFullYear()} Renda Café. Todos os direitos reservados.
+                    © {new Date().getFullYear()} {theme?.company_name || "Limãozinho Kids"}. Todos os direitos reservados.
                 </div>
             </footer>
 

@@ -48,7 +48,7 @@ export async function GET(request: Request) {
       if (!person.whatsapp) continue;
 
       const firstName = person.name.split(' ')[0];
-      const message = `Olá *${firstName}*! 🥳\n\nToda a equipe da *Renda Café* passa por aqui para te desejar um *Feliz Aniversário!* 🎂☕\n\nQue seu dia seja repleto de alegrias e momentos especiais. Como presente, você ganhou um café por nossa conta na sua próxima visita! 🎁\n\nTenha um dia maravilhoso! ✨`;
+      const message = `Olá *${firstName}*! 🥳\n\nToda a equipe da *Limãozinho Kids* passa por aqui para te desejar um *Feliz Aniversário!* 🎂🎉\n\nQue seu dia seja repleto de brincadeiras, alegrias e momentos especiais! Como presente especial, preparamos um desconto exclusivo para você na sua próxima comprinha! 🎁🍋\n\nTenha um dia maravilhoso! ✨`;
 
       try {
         await whatsappService.sendMessage(person.whatsapp, message);

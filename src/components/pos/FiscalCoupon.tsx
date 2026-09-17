@@ -50,7 +50,7 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
             const discountText = data.discount && data.discount > 0 ? `\n*Desconto:* R$ ${data.discount.toFixed(2)}` : '';
             const subtotalText = data.subtotal ? `*Subtotal:* R$ ${data.subtotal.toFixed(2)}\n` : '';
             
-            const textMessage = `*Comprovante de Venda - Renda Café*\nData: ${new Date(data.date).toLocaleDateString()}\n\n*Itens:*\n${data.items.map(i => `${i.quantity}x ${i.name} - R$ ${(i.price * i.quantity).toFixed(2)}`).join('\n')}\n\n${subtotalText}${discountText}\n*Total:* R$ ${data.total.toFixed(2)}\n*Pagamento:* ${data.paymentMethod.toUpperCase()}\n\nObrigado pela preferência!`;
+            const textMessage = `*Comprovante de Venda - Limãozinho Kids*\nData: ${new Date(data.date).toLocaleDateString()}\n\n*Itens:*\n${data.items.map(i => `${i.quantity}x ${i.name} - R$ ${(i.price * i.quantity).toFixed(2)}`).join('\n')}\n\n${subtotalText}${discountText}\n*Total:* R$ ${data.total.toFixed(2)}\n*Pagamento:* ${data.paymentMethod.toUpperCase()}\n\nObrigado pela preferência!`;
 
             const res = await fetch('/api/whatsapp/send', {
                 method: 'POST',
@@ -102,7 +102,7 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
                 body: JSON.stringify({ 
                     to: phone, 
                     image: dataUrl,
-                    caption: `Comprovante Renda Café - ${data.id.slice(0, 8)}`
+                    caption: `Comprovante Limãozinho Kids - ${data.id.slice(0, 8)}`
                 })
             });
 
@@ -124,12 +124,12 @@ export default function FiscalCoupon({ isOpen, onClose, data }: FiscalCouponProp
         const email = prompt('Digite o e-mail do cliente:', '');
         if (!email) return;
 
-        const subject = encodeURIComponent(`Comprovante de Venda - Renda Café (#${data.id.slice(0, 8)})`);
+        const subject = encodeURIComponent(`Comprovante de Venda - Limãozinho Kids (#${data.id.slice(0, 8)})`);
         const itemsList = data.items.map(i => `${i.quantity}x ${i.name} - R$ ${(i.price * i.quantity).toFixed(2)}`).join('%0A');
         const discountText = data.discount && data.discount > 0 ? `%0A*Desconto:* R$ ${data.discount.toFixed(2)}` : '';
         const subtotalText = data.subtotal ? `*Subtotal:* R$ ${data.subtotal.toFixed(2)}%0A` : '';
         
-        const body = encodeURIComponent(`Olá, segue o seu comprovante de venda da Renda Café:\n\n`) + 
+        const body = encodeURIComponent(`Olá, segue o seu comprovante de venda da Limãozinho Kids:\n\n`) + 
                      `*ID:* ${data.id.slice(0, 8)}%0A` +
                      `*Data:* ${new Date(data.date).toLocaleDateString()}%0A%0A` +
                      `*Itens:*%0A${itemsList}%0A%0A` +

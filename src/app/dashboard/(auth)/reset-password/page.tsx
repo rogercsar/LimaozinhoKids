@@ -48,7 +48,7 @@ export default function ResetPassword() {
     <main className="flex min-h-screen flex-col items-center justify-center p-6 bg-neutral-50">
       <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-lg border border-neutral-100">
         <div className="text-center mb-8 flex flex-col items-center">
-          <img src="/logo.png" alt="Renda Café Logo" className="w-64 h-auto object-contain mb-4" />
+          <img src="/logo.png" alt="Limãozinho Kids Logo" className="w-64 h-auto object-contain mb-4" />
           <h2 className="text-xl font-bold text-neutral-800">Redefinir Senha</h2>
           <p className="text-neutral-500 text-sm mt-2">Digite sua nova senha abaixo.</p>
         </div>

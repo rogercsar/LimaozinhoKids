@@ -158,7 +158,7 @@ export default function CatalogsPage() {
                                 <h3 className="font-black text-xl text-neutral-900 line-clamp-1 mb-2 group-hover:text-pink-900 transition-colors">{catalog.name}</h3>
                                 <div className="flex items-center gap-1.5 text-[11px] font-bold text-pink-800 bg-pink-50 px-2.5 py-1 rounded-lg w-max mb-4">
                                     <LinkIcon size={12} />
-                                    rendacafe.com.br/c/{catalog.slug}
+                                    limaozinhokids.com.br/c/{catalog.slug}
                                 </div>
                                 <p className="text-sm text-neutral-500 line-clamp-2 mb-6 flex-1 leading-relaxed">
                                     {catalog.description || 'Nenhuma descrição informada para esta vitrine.'}

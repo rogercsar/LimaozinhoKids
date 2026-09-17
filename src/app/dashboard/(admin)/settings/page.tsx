@@ -84,7 +84,7 @@ function SettingsContent() {
             printWindow.document.write(`
                 <html>
                     <head>
-                        <title>Teste de Impressão - Renda Café</title>
+                        <title>Teste de Impressão - Limãozinho Kids</title>
                         <style>
                             @page { margin: 0; }
                             body { 
@@ -102,24 +102,24 @@ function SettingsContent() {
                     </head>
                     <body>
                         <div class="header">
-                            <h1 style="margin:0; font-size: 20px;">RENDA CAFÉ</h1>
-                            <p style="margin:5px 0; font-size: 12px;">SISTEMA DE GESTÃO</p>
+                            <h1 style="margin:0; font-size: 20px;">LIMÃOZINHO KIDS</h1>
+                            <p style="margin:5px 0; font-size: 12px;">MODA INFANTIL</p>
                         </div>
                         <div class="content">
                             <p>Data: ${new Date().toLocaleDateString('pt-BR')}</p>
                             <p>Hora: ${new Date().toLocaleTimeString('pt-BR')}</p>
                             <p>--------------------------------</p>
                             <div class="item">
-                                <span>PRODUTO DE TESTE (UN)</span>
-                                <span>R$ 10,00</span>
+                                <span>PEÇA INFANTIL (TESTE)</span>
+                                <span>R$ 49,90</span>
                             </div>
                             <div class="total">
                                 <span>TOTAL DO TESTE</span>
-                                <span>R$ 10,00</span>
+                                <span>R$ 49,90</span>
                             </div>
                         </div>
                         <div class="footer">
-                            <p>Impressão realizada via Renda Café</p>
+                            <p>Impressão realizada via Limãozinho Kids</p>
                             <p>Suporte: (65) 99269-3812</p>
                         </div>
                         <script>
@@ -507,7 +507,7 @@ function SettingsContent() {
                                     <div className="p-2 bg-blue-100 rounded-lg text-blue-700"><HelpCircle /></div>
                                     <div>
                                         <h2 className="text-lg font-bold text-neutral-900">Central de Ajuda</h2>
-                                        <p className="text-xs text-neutral-500">Tudo o que você precisa para dominar o Renda Café.</p>
+                                        <p className="text-xs text-neutral-500">Tudo o que você precisa para dominar o Limãozinho Kids.</p>
                                     </div>
                                 </div>
 
@@ -585,8 +585,8 @@ function SettingsContent() {
                                     <div className="flex items-center gap-3">
                                         <ShieldCheck className="text-blue-400" />
                                         <div>
-                                            <p className="text-sm font-bold">Renda Café</p>
-                                            <p className="text-xs text-neutral-400">© 2024 Renda Café - Todos os direitos reservados.</p>
+                                            <p className="text-sm font-bold">Limãozinho Kids</p>
+                                            <p className="text-xs text-neutral-400">© 2026 Limãozinho Kids - Todos os direitos reservados.</p>
                                         </div>
                                     </div>
                                     <span className="text-[10px] font-bold bg-white/10 px-2 py-1 rounded">V 1.0.0</span>

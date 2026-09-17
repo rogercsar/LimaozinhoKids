@@ -170,6 +170,7 @@ CREATE TABLE IF NOT EXISTS public.sales (
     delivery_fee NUMERIC(10,2) DEFAULT 0,
     payment_method TEXT, -- 'pix', 'credit', 'debit', 'cash', 'pagbank_online'
     payment_details JSONB,
+    installments INTEGER DEFAULT 1,
     status TEXT DEFAULT 'completed', -- 'pending', 'completed', 'cancelled'
     notes TEXT,
     created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
@@ -191,6 +192,7 @@ CREATE TABLE IF NOT EXISTS public.financial_transactions (
     amount NUMERIC(10,2) NOT NULL,
     description TEXT,
     category TEXT,
+    status TEXT DEFAULT 'paid', -- 'paid' ou 'pending'
     payment_method TEXT,
     customer_name TEXT,
     sale_id UUID,
