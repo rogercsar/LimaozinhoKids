@@ -1,5 +1,6 @@
 'use client';
 import { Menu } from 'lucide-react';
+import { NotificationCenter } from '@/components/notifications/NotificationCenter';
 
 interface MobileHeaderProps {
     onMenuClick: () => void;
@@ -12,12 +13,15 @@ export function MobileHeader({ onMenuClick }: MobileHeaderProps) {
                 <img src="/logo.png" alt="Limãozinho Kids" className="w-8 h-8 object-contain rounded-lg" />
                 <span className="font-black text-base text-neutral-900">Limãozinho Kids</span>
             </div>
-            <button
-                onClick={onMenuClick}
-                className="p-2 text-neutral-600 hover:bg-neutral-100 rounded-md"
-            >
-                <Menu size={24} />
-            </button>
+            <div className="flex items-center gap-1">
+                <NotificationCenter />
+                <button
+                    onClick={onMenuClick}
+                    className="p-2 text-neutral-600 hover:bg-neutral-100 rounded-md"
+                >
+                    <Menu size={24} />
+                </button>
+            </div>
         </header>
     );
 }

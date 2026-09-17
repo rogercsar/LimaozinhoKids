@@ -227,7 +227,10 @@ export default function LandingPage() {
             <header className="sticky top-0 left-0 right-0 z-50 w-full shadow-sm bg-white/95 backdrop-blur-md">
                 {/* Top Announcement Bar */}
                 {announcement.enabled && (
-                    <div className="bg-[#65B32E] text-white text-[11px] font-black uppercase tracking-widest py-2 px-4 text-center flex items-center justify-center gap-2 shadow-inner">
+                    <div 
+                        style={{ backgroundColor: theme?.primary_color || '#65B32E' }}
+                        className="text-white text-[11px] font-black uppercase tracking-widest py-2 px-4 text-center flex items-center justify-center gap-2 shadow-inner"
+                    >
                         <Sparkles size={14} className="animate-spin" />
                         <span>{announcement.text}</span>
                     </div>
@@ -326,7 +329,8 @@ export default function LandingPage() {
                                 />
                                 <button
                                     type="submit"
-                                    className="bg-[#65B32E] hover:bg-[#529324] text-white px-6 py-3 rounded-full font-black text-xs uppercase tracking-wider transition-all shrink-0 active:scale-95"
+                                    style={{ backgroundColor: theme?.primary_color || '#65B32E' }}
+                                    className="hover:opacity-90 text-white px-6 py-3 rounded-full font-black text-xs uppercase tracking-wider transition-all shrink-0 active:scale-95"
                                 >
                                     Buscar
                                 </button>
@@ -337,7 +341,8 @@ export default function LandingPage() {
                         <div className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start">
                             <Link
                                 href="/catalogo"
-                                className="w-full sm:w-auto px-8 py-4 bg-[#65B32E] hover:bg-[#529324] text-white rounded-full font-black text-xs uppercase tracking-widest flex items-center justify-center gap-3 shadow-xl shadow-lime-200 transition-all active:scale-95 group"
+                                style={{ backgroundColor: theme?.primary_color || '#65B32E' }}
+                                className="w-full sm:w-auto px-8 py-4 text-white rounded-full font-black text-xs uppercase tracking-widest flex items-center justify-center gap-3 shadow-xl transition-all active:scale-95 group hover:opacity-90"
                             >
                                 Ver Todas as Peças <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
                             </Link>
@@ -398,7 +403,10 @@ export default function LandingPage() {
                                         </p>
                                         <h3 className="text-neutral-900 text-sm sm:text-base font-black">{heroConfig.badge_subtitle}</h3>
                                     </div>
-                                    <span className="bg-[#FACC15] text-neutral-900 text-xs font-black px-3.5 py-1.5 rounded-full shadow-sm shrink-0 whitespace-nowrap">
+                                    <span 
+                                        style={{ backgroundColor: theme?.secondary_color || '#FACC15' }}
+                                        className="text-neutral-900 text-xs font-black px-3.5 py-1.5 rounded-full shadow-sm shrink-0 whitespace-nowrap"
+                                    >
                                         {heroConfig.badge_pill}
                                     </span>
                                 </div>
@@ -528,7 +536,12 @@ export default function LandingPage() {
 
             {/* Banner Chamada WhatsApp / Promoção */}
             {promo.enabled && (
-                <section className="py-16 px-6 bg-gradient-to-r from-[#65B32E] to-[#88D43B] text-white">
+                <section 
+                    style={{ 
+                        background: `linear-gradient(135deg, ${theme?.primary_color || '#65B32E'}, ${theme?.secondary_color || '#88D43B'})` 
+                    }}
+                    className="py-16 px-6 text-white"
+                >
                     <div className="max-w-5xl mx-auto rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
                         <div className="space-y-3">
                             <span className="text-xs font-black uppercase tracking-widest bg-white/20 px-3 py-1 rounded-full">

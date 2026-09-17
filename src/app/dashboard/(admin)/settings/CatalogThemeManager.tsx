@@ -23,6 +23,17 @@ const PREDEFINED_TEMPLATES = [
         }
     },
     {
+        id: 'premium',
+        name: 'Padrão Vinho Premium',
+        icon: <Palette size={18} />,
+        colors: {
+            primary_color: '#4a152b',
+            secondary_color: '#701c42',
+            text_color: '#ffffff',
+            background_color: '#fafafa',
+        }
+    },
+    {
         id: 'world_cup',
         name: 'Copa do Mundo',
         icon: <Globe size={18} />,
@@ -472,73 +483,175 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                 )}
             </div>
 
+            {/* SEÇÃO FIXA SUPERIOR: TEMPLATES TEMÁTICOS & CORES DA IDENTIDADE */}
+            <div className="p-6 bg-white rounded-3xl border border-neutral-200 shadow-sm space-y-6">
+                {/* Templates Grid */}
+                <div>
+                    <h3 className="text-[11px] font-black text-neutral-500 uppercase tracking-widest mb-3 flex items-center gap-2">
+                        <Check size={14} className="text-[#65B32E]" /> Templates Temáticos
+                    </h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+                        {PREDEFINED_TEMPLATES.map((t) => (
+                            <button
+                                key={t.id}
+                                disabled={!isEditing}
+                                onClick={() => handleApplyTemplate(t)}
+                                className={`flex flex-col items-center gap-2.5 p-3 rounded-2xl border-2 transition-all active:scale-95 ${
+                                    theme.template_name === t.id 
+                                    ? 'border-neutral-900 bg-neutral-50 shadow-md ring-2 ring-neutral-900/10' 
+                                    : 'border-neutral-100 bg-white hover:border-neutral-300 opacity-90 hover:opacity-100'
+                                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                            >
+                                <div className="w-9 h-9 rounded-full flex items-center justify-center shadow-sm" style={{ backgroundColor: t.colors.primary_color, color: t.colors.text_color }}>
+                                    {t.icon}
+                                </div>
+                                <span className="text-[9px] font-black uppercase text-center tracking-tight leading-tight text-neutral-900">
+                                    {t.name}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Cores da Identidade */}
+                <div className="pt-5 border-t border-neutral-100">
+                    <h3 className="text-[11px] font-black text-neutral-500 uppercase tracking-widest mb-3 flex items-center gap-2">
+                        <Palette size={14} className="text-[#65B32E]" /> Cores da Identidade Visual
+                    </h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-neutral-600">Cor Primária</label>
+                            <div className="flex items-center gap-2 p-2 bg-neutral-50 border border-neutral-200 rounded-xl">
+                                <input 
+                                    type="color" 
+                                    disabled={!isEditing}
+                                    value={theme.primary_color}
+                                    onChange={(e) => setTheme({...theme, primary_color: e.target.value, template_name: 'custom'})}
+                                    className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-none"
+                                />
+                                <span className="text-xs font-mono font-bold text-neutral-500 uppercase">{theme.primary_color}</span>
+                            </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-neutral-600">Cor Secundária</label>
+                            <div className="flex items-center gap-2 p-2 bg-neutral-50 border border-neutral-200 rounded-xl">
+                                <input 
+                                    type="color" 
+                                    disabled={!isEditing}
+                                    value={theme.secondary_color}
+                                    onChange={(e) => setTheme({...theme, secondary_color: e.target.value, template_name: 'custom'})}
+                                    className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-none"
+                                />
+                                <span className="text-xs font-mono font-bold text-neutral-500 uppercase">{theme.secondary_color}</span>
+                            </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-neutral-600">Cor do Texto (Botões)</label>
+                            <div className="flex items-center gap-2 p-2 bg-neutral-50 border border-neutral-200 rounded-xl">
+                                <input 
+                                    type="color" 
+                                    disabled={!isEditing}
+                                    value={theme.text_color}
+                                    onChange={(e) => setTheme({...theme, text_color: e.target.value, template_name: 'custom'})}
+                                    className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-none"
+                                />
+                                <span className="text-xs font-mono font-bold text-neutral-500 uppercase">{theme.text_color}</span>
+                            </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-neutral-600">Cor de Fundo</label>
+                            <div className="flex items-center gap-2 p-2 bg-neutral-50 border border-neutral-200 rounded-xl">
+                                <input 
+                                    type="color" 
+                                    disabled={!isEditing}
+                                    value={theme.background_color}
+                                    onChange={(e) => setTheme({...theme, background_color: e.target.value, template_name: 'custom'})}
+                                    className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border-none"
+                                />
+                                <span className="text-xs font-mono font-bold text-neutral-500 uppercase">{theme.background_color}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             {/* Navigation Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-neutral-100">
-                <button
-                    onClick={() => setActiveTab('hero')}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
-                        activeTab === 'hero'
-                        ? 'bg-[#65B32E] text-white shadow-md shadow-lime-200'
-                        : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70'
-                    }`}
-                >
-                    <Home size={16} /> Início & Hero
-                </button>
+            <div className="space-y-4">
+                <div>
+                    <h3 className="text-sm font-black text-neutral-900 uppercase tracking-tight">Conteúdo & Seções da Loja</h3>
+                    <p className="text-[11px] text-neutral-400">Edite as seções, fotos e informações da landing page</p>
+                </div>
 
-                <button
-                    onClick={() => setActiveTab('categories')}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
-                        activeTab === 'categories'
-                        ? 'bg-[#65B32E] text-white shadow-md shadow-lime-200'
-                        : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70'
-                    }`}
-                >
-                    <Tag size={16} /> Categorias
-                </button>
+                <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-neutral-100">
+                    <button
+                        onClick={() => setActiveTab('hero')}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
+                            activeTab === 'hero'
+                            ? 'bg-[#65B32E] text-white shadow-md shadow-lime-200'
+                            : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70'
+                        }`}
+                    >
+                        <Home size={16} /> Início & Hero
+                    </button>
 
-                <button
-                    onClick={() => setActiveTab('highlights')}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
-                        activeTab === 'highlights'
-                        ? 'bg-[#65B32E] text-white shadow-md shadow-lime-200'
-                        : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70'
-                    }`}
-                >
-                    <Star size={16} /> Destaques & Diferenciais
-                </button>
+                    <button
+                        onClick={() => setActiveTab('categories')}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
+                            activeTab === 'categories'
+                            ? 'bg-[#65B32E] text-white shadow-md shadow-lime-200'
+                            : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70'
+                        }`}
+                    >
+                        <Tag size={16} /> Categorias
+                    </button>
 
-                <button
-                    onClick={() => setActiveTab('promo')}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
-                        activeTab === 'promo'
-                        ? 'bg-[#65B32E] text-white shadow-md shadow-lime-200'
-                        : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70'
-                    }`}
-                >
-                    <Megaphone size={16} /> Promoção & WhatsApp
-                </button>
+                    <button
+                        onClick={() => setActiveTab('highlights')}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
+                            activeTab === 'highlights'
+                            ? 'bg-[#65B32E] text-white shadow-md shadow-lime-200'
+                            : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70'
+                        }`}
+                    >
+                        <Star size={16} /> Destaques & Diferenciais
+                    </button>
 
-                <button
-                    onClick={() => setActiveTab('store')}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
-                        activeTab === 'store'
-                        ? 'bg-[#65B32E] text-white shadow-md shadow-lime-200'
-                        : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70'
-                    }`}
-                >
-                    <MapPin size={16} /> Loja Física & GPS
-                </button>
+                    <button
+                        onClick={() => setActiveTab('promo')}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
+                            activeTab === 'promo'
+                            ? 'bg-[#65B32E] text-white shadow-md shadow-lime-200'
+                            : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70'
+                        }`}
+                    >
+                        <Megaphone size={16} /> Promoção & WhatsApp
+                    </button>
 
-                <button
-                    onClick={() => setActiveTab('identity')}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
-                        activeTab === 'identity'
-                        ? 'bg-[#65B32E] text-white shadow-md shadow-lime-200'
-                        : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70'
-                    }`}
-                >
-                    <Palette size={16} /> Cores & Identidade
-                </button>
+                    <button
+                        onClick={() => setActiveTab('store')}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
+                            activeTab === 'store'
+                            ? 'bg-[#65B32E] text-white shadow-md shadow-lime-200'
+                            : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70'
+                        }`}
+                    >
+                        <MapPin size={16} /> Loja Física & GPS
+                    </button>
+
+                    <button
+                        onClick={() => setActiveTab('identity')}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all shrink-0 ${
+                            activeTab === 'identity'
+                            ? 'bg-[#65B32E] text-white shadow-md shadow-lime-200'
+                            : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70'
+                        }`}
+                    >
+                        <ImageIcon size={16} /> Logo, Banners & Fonte
+                    </button>
+                </div>
             </div>
 
             {/* TAB 1: HERO & TOPO */}
@@ -1266,108 +1379,16 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                 </div>
             )}
 
-            {/* TAB 6: IDENTIDADE & CORES */}
+            {/* TAB 6: LOGO, BANNERS & TIPOGRAFIA */}
             {activeTab === 'identity' && (
-                <div className="space-y-10 animate-in fade-in duration-300">
-                    {/* Templates Grid */}
-                    <section>
-                        <h3 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-4 ml-1 flex items-center gap-2">
-                            <Check size={14} className="text-green-500" /> Templates Temáticos
-                        </h3>
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                            {PREDEFINED_TEMPLATES.map((t) => (
-                                <button
-                                    key={t.id}
-                                    disabled={!isEditing}
-                                    onClick={() => handleApplyTemplate(t)}
-                                    className={`flex flex-col items-center gap-3 p-4 rounded-2xl border-2 transition-all active:scale-95 ${
-                                        theme.template_name === t.id 
-                                        ? 'border-neutral-900 bg-neutral-50 shadow-md' 
-                                        : 'border-neutral-100 bg-white hover:border-neutral-300 opacity-90 hover:opacity-100'
-                                    } disabled:opacity-50 disabled:cursor-not-allowed`}
-                                >
-                                    <div className="w-10 h-10 rounded-full flex items-center justify-center shadow-sm" style={{ backgroundColor: t.colors.primary_color, color: t.colors.text_color }}>
-                                        {t.icon}
-                                    </div>
-                                    <span className="text-[10px] font-black uppercase text-center tracking-tight leading-tight text-neutral-900">
-                                        {t.name}
-                                    </span>
-                                </button>
-                            ))}
-                        </div>
-                    </section>
-
-                    {/* Manual Customization */}
-                    <div className="grid md:grid-cols-2 gap-8">
-                        {/* Colors Section */}
-                        <div className="space-y-6">
-                            <h3 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1 flex items-center gap-2">
-                                <Palette size={14} /> Cores da Identidade
-                            </h3>
-                            
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold text-neutral-600 ml-1">Cor Primária</label>
-                                    <div className="flex items-center gap-2 p-2 bg-neutral-50 border border-neutral-100 rounded-xl">
-                                        <input 
-                                            type="color" 
-                                            disabled={!isEditing}
-                                            value={theme.primary_color}
-                                            onChange={(e) => setTheme({...theme, primary_color: e.target.value, template_name: 'custom'})}
-                                            className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-none"
-                                        />
-                                        <span className="text-xs font-mono font-bold text-neutral-400 uppercase">{theme.primary_color}</span>
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold text-neutral-600 ml-1">Cor Secundária</label>
-                                    <div className="flex items-center gap-2 p-2 bg-neutral-50 border border-neutral-100 rounded-xl">
-                                        <input 
-                                            type="color" 
-                                            disabled={!isEditing}
-                                            value={theme.secondary_color}
-                                            onChange={(e) => setTheme({...theme, secondary_color: e.target.value, template_name: 'custom'})}
-                                            className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-none"
-                                        />
-                                        <span className="text-xs font-mono font-bold text-neutral-400 uppercase">{theme.secondary_color}</span>
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold text-neutral-600 ml-1">Cor do Texto (Botões)</label>
-                                    <div className="flex items-center gap-2 p-2 bg-neutral-50 border border-neutral-100 rounded-xl">
-                                        <input 
-                                            type="color" 
-                                            disabled={!isEditing}
-                                            value={theme.text_color}
-                                            onChange={(e) => setTheme({...theme, text_color: e.target.value, template_name: 'custom'})}
-                                            className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-none"
-                                        />
-                                        <span className="text-xs font-mono font-bold text-neutral-400 uppercase">{theme.text_color}</span>
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-xs font-bold text-neutral-600 ml-1">Cor de Fundo</label>
-                                    <div className="flex items-center gap-2 p-2 bg-neutral-50 border border-neutral-100 rounded-xl">
-                                        <input 
-                                            type="color" 
-                                            disabled={!isEditing}
-                                            value={theme.background_color}
-                                            onChange={(e) => setTheme({...theme, background_color: e.target.value, template_name: 'custom'})}
-                                            className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-none"
-                                        />
-                                        <span className="text-xs font-mono font-bold text-neutral-400 uppercase">{theme.background_color}</span>
-                                    </div>
-                                </div>
-                            </div>
+                <div className="space-y-8 animate-in fade-in duration-300">
+                    <div className="p-6 bg-white rounded-3xl border border-neutral-200 shadow-sm space-y-6">
+                        <div className="flex items-center gap-2 pb-3 border-b border-neutral-100">
+                            <ImageIcon size={18} className="text-[#65B32E]" />
+                            <h3 className="text-xs font-black text-neutral-900 uppercase tracking-tight">Logo, Tipografia & Banners Gerais</h3>
                         </div>
 
-                        {/* Imagery Section */}
-                        <div className="space-y-6">
-                            <h3 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest ml-1 flex items-center gap-2">
-                                <ImageIcon size={14} /> Imagens e Tipografia
-                            </h3>
-
-                            <div className="grid md:grid-cols-2 gap-8">
+                        <div className="grid md:grid-cols-2 gap-8">
                                 <div className="space-y-2">
                                     <label className="text-xs font-bold text-neutral-600 ml-1">Logo da Loja</label>
                                     
@@ -1456,7 +1477,6 @@ export default function CatalogThemeManager({ isEditing }: { isEditing: boolean 
                                         )}
                                     </div>
                                 </div>
-                            </div>
                         </div>
                     </div>
                 </div>

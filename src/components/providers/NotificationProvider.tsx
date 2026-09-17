@@ -50,14 +50,20 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
                 if (dbNotifications) {
                     dbNotifications.forEach((n: any) => {
+                        const msg = n.message || n.content || '';
                         newNotifications.push({
                             id: n.id,
                             title: n.title,
-                            message: n.content,
-                            type: n.type === 'cash_closure' ? 'success' : 'info',
+                            message: msg,
+                            type: (n.type === 'cash_closure' || n.type === 'success') ? 'success' : 
+                                  (n.type === 'inventory_alert' || n.type === 'alert') ? 'alert' : 
+                                  n.type === 'warning' ? 'warning' : 'info',
                             date: n.created_at,
-                            read: n.is_read,
-                            actionUrl: n.type === 'cash_closure' ? '/dashboard/sales' : undefined
+                            read: Boolean(n.is_read ?? n.read),
+                            actionUrl: n.type === 'cash_closure' ? '/dashboard/sales' : 
+                                       (n.type === 'inventory_alert' || n.type === 'alert') ? '/dashboard/inventory' :
+                                       n.type === 'birthday' ? '/dashboard/customers' :
+                                       (n.title?.includes('Conta') || n.type === 'warning') ? '/dashboard/finance' : undefined
                         });
                     });
                 }
@@ -86,7 +92,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
                     
                     if (!exists) {
                         const title = isPayable ? 'Conta a Pagar' : 'Conta a Receber';
-                        let content = diffDays < 0 
+                        const content = diffDays < 0 
                             ? `Atenção: A conta "${trans.description}" (R$ ${trans.amount}) está VENCIDA há ${Math.abs(diffDays)} dias.`
                             : diffDays === 0 
                                 ? `Vence hoje: "${trans.description}" no valor de R$ ${trans.amount}.`
@@ -94,83 +100,173 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
                         toInsert.push({
                             title,
-                            content,
+                            message: content,
                             type: isPayable ? 'warning' : 'info',
-                            data: { transaction_id: trans.id, external_id: externalId, category: isPayable ? 'payable' : 'receivable' }
+                            is_read: false
+                        });
+
+                        newNotifications.push({
+                            id: externalId,
+                            title,
+                            message: content,
+                            type: isPayable ? 'warning' : 'info',
+                            date: new Date().toISOString(),
+                            read: false,
+                            actionUrl: '/dashboard/finance'
                         });
                     }
                 }
             }
 
-            // 3. Check Low Stock
+            // 3. Check Low Stock (0 ou menor que o estoque mínimo)
             try {
-                const { data: lowStock } = await supabase.from('products').select('id, name, quantity').eq('quantity', 0);
+                const { data: lowStock } = await supabase
+                    .from('products')
+                    .select('id, name, quantity, stock_quantity, min_stock, min_stock_alert');
+
                 if (lowStock) {
                     for (const p of lowStock) {
-                        const externalId = `stock-${p.id}`;
-                        if (!newNotifications.some(n => n.id === externalId || n.message.includes(p.name))) {
-                            toInsert.push({
-                                title: 'Estoque Crítico',
-                                content: `O produto "${p.name}" está com estoque zerado.`,
-                                type: 'inventory_alert',
-                                data: { product_id: p.id, external_id: externalId }
-                            });
-                        }
-                    }
-                }
-            } catch (err) { console.error(err); }
+                        const qty = (typeof p.stock_quantity === 'number') ? p.stock_quantity : (p.quantity ?? 0);
+                        const minThreshold = p.min_stock_alert ?? p.min_stock ?? 0;
+                        const isZero = qty <= 0;
+                        const isLow = qty <= minThreshold && !isZero;
 
-            // 4. Check Birthdays
-            try {
-                const today = new Date();
-                const { data: birthdays } = await supabase.from('customers').select('id, name, birth_date').not('birth_date', 'is', null);
-                if (birthdays) {
-                    for (const c of birthdays) {
-                        const bDate = new Date(c.birth_date);
-                        if (bDate.getUTCDate() === today.getDate() && bDate.getUTCMonth() === today.getMonth()) {
-                            const externalId = `birthday-${c.id}-${today.toISOString().split('T')[0]}`;
-                            if (!newNotifications.some(n => n.id === externalId || n.message.includes(c.name))) {
+                        if (isZero || isLow) {
+                            const externalId = `stock-${p.id}`;
+                            const exists = newNotifications.some(n => n.id === externalId || n.message.includes(p.name));
+                            if (!exists) {
+                                const title = isZero ? 'Estoque Zerado' : 'Estoque Baixo';
+                                const content = isZero 
+                                    ? `O produto "${p.name}" está com estoque zerado (0 un).`
+                                    : `O produto "${p.name}" atingiu o estoque mínimo (${qty} un restantes).`;
+
                                 toInsert.push({
-                                    title: 'Aniversário do Dia! 🎂',
-                                    content: `Hoje é aniversário de "${c.name}". Que tal enviar uma mensagem especial?`,
-                                    type: 'birthday',
-                                    data: { customer_id: c.id, external_id: externalId }
+                                    title,
+                                    message: content,
+                                    type: 'inventory_alert',
+                                    is_read: false
+                                });
+
+                                newNotifications.push({
+                                    id: externalId,
+                                    title,
+                                    message: content,
+                                    type: 'alert',
+                                    date: new Date().toISOString(),
+                                    read: false,
+                                    actionUrl: '/dashboard/inventory'
                                 });
                             }
                         }
                     }
                 }
-            } catch (err) { console.error(err); }
+            } catch (err) { console.error('Error checking stock:', err); }
 
-            // 5. Bulk Insert
+            // 4. Check Birthdays
+            try {
+                const today = new Date();
+                const todayDay = today.getDate();
+                const todayMonth = today.getMonth();
+
+                const { data: birthdays } = await supabase
+                    .from('customers')
+                    .select('id, name, birth_date')
+                    .not('birth_date', 'is', null);
+
+                if (birthdays) {
+                    for (const c of birthdays) {
+                        if (!c.birth_date) continue;
+                        const parts = c.birth_date.split('-');
+                        let isBirthday = false;
+                        if (parts.length >= 3) {
+                            const bMonth = parseInt(parts[1], 10) - 1;
+                            const bDay = parseInt(parts[2].slice(0, 2), 10);
+                            isBirthday = bDay === todayDay && bMonth === todayMonth;
+                        } else {
+                            const bDate = new Date(c.birth_date);
+                            isBirthday = bDate.getDate() === todayDay && bDate.getMonth() === todayMonth;
+                        }
+
+                        if (isBirthday) {
+                            const externalId = `birthday-${c.id}-${today.toISOString().split('T')[0]}`;
+                            const exists = newNotifications.some(n => n.id === externalId || n.message.includes(c.name));
+                            if (!exists) {
+                                const title = 'Aniversário do Dia! 🎂';
+                                const content = `Hoje é aniversário de "${c.name}". Que tal enviar uma mensagem especial?`;
+                                
+                                toInsert.push({
+                                    title,
+                                    message: content,
+                                    type: 'birthday',
+                                    is_read: false
+                                });
+
+                                newNotifications.push({
+                                    id: externalId,
+                                    title,
+                                    message: content,
+                                    type: 'info',
+                                    date: new Date().toISOString(),
+                                    read: false,
+                                    actionUrl: '/dashboard/customers'
+                                });
+                            }
+                        }
+                    }
+                }
+            } catch (err) { console.error('Error checking birthdays:', err); }
+
+            // 5. Bulk Insert no Banco
             if (toInsert.length > 0) {
                 try {
                     await supabase.from('notifications').insert(toInsert);
                 } catch (err) { console.error('Bulk insert failed:', err); }
             }
 
-            // 6. FINAL FETCH
-            const { data: finalDb } = await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(50);
-            if (finalDb) {
-                const processed = finalDb.map((n: any) => ({
-                    id: n.id,
-                    title: n.title,
-                    message: n.content,
-                    type: (n.type === 'cash_closure' || n.type === 'success') ? 'success' : 
-                          n.type === 'inventory_alert' ? 'alert' : 
-                          n.type === 'warning' ? 'warning' : 'info',
-                    date: n.created_at,
-                    read: n.is_read,
-                    actionUrl: n.type === 'cash_closure' ? '/dashboard/sales' : 
-                               n.type === 'inventory_alert' ? `/dashboard/inventory/${n.data?.product_id || ''}` :
-                               n.type === 'birthday' ? `/dashboard/customers/${n.data?.customer_id || ''}` :
-                               (n.title.includes('Conta') || n.type === 'warning') ? '/dashboard/finance' : undefined
-                }));
+            // 6. Sincronização final
+            try {
+                const { data: finalDb } = await supabase
+                    .from('notifications')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(50);
 
-                setNotifications(prev => processed.map((newN: Notification) => {
-                    const localN = prev.find(p => p.id === newN.id);
-                    return (localN && localN.read && !newN.read) ? { ...newN, read: true } : newN;
-                }));
+                if (finalDb && finalDb.length > 0) {
+                    const processed = finalDb.map((n: any) => ({
+                        id: n.id,
+                        title: n.title,
+                        message: n.message || n.content || '',
+                        type: (n.type === 'cash_closure' || n.type === 'success') ? 'success' : 
+                              (n.type === 'inventory_alert' || n.type === 'alert') ? 'alert' : 
+                              n.type === 'warning' ? 'warning' : 'info',
+                        date: n.created_at,
+                        read: Boolean(n.is_read ?? n.read),
+                        actionUrl: n.type === 'cash_closure' ? '/dashboard/sales' : 
+                                   (n.type === 'inventory_alert' || n.type === 'alert') ? '/dashboard/inventory' :
+                                   n.type === 'birthday' ? '/dashboard/customers' :
+                                   (n.title?.includes('Conta') || n.type === 'warning') ? '/dashboard/finance' : undefined
+                    }));
+
+                    // Preserva estado de lidas localmente
+                    setNotifications(prev => {
+                        return processed.map((newN: Notification) => {
+                            const localN = prev.find(p => p.id === newN.id);
+                            return (localN && localN.read && !newN.read) ? { ...newN, read: true } : newN;
+                        });
+                    });
+                } else if (newNotifications.length > 0) {
+                    // Fallback imediato para garantir exibição visual
+                    setNotifications(prev => {
+                        return newNotifications.map(newN => {
+                            const localN = prev.find(p => p.id === newN.id || p.message === newN.message);
+                            return localN && localN.read ? { ...newN, read: true } : newN;
+                        });
+                    });
+                }
+            } catch (err) {
+                if (newNotifications.length > 0) {
+                    setNotifications(newNotifications);
+                }
             }
         };
 
@@ -185,22 +281,23 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const markAsRead = async (id: string) => {
         // If it's a UUID (from DB), update DB
         if (id.length > 20) {
-            await supabase.from('notifications').update({ is_read: true }).eq('id', id);
+            try {
+                await supabase.from('notifications').update({ is_read: true, read: true }).eq('id', id);
+            } catch (err) {
+                console.error('Error marking notification as read in DB:', err);
+            }
         }
         setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
     };
 
     const markAllAsRead = async () => {
-        // Pega apenas as que não foram lidas e têm ID do banco (UUID)
         const unreadIds = notifications.filter(n => !n.read && n.id.length > 20).map(n => n.id);
         
         if (unreadIds.length > 0) {
             try {
-                // Executa a atualização individual para cada uma em paralelo
-                // Já que o comando individual é o que está persistindo corretamente
                 await Promise.all(
                     unreadIds.map(id => 
-                        supabase.from('notifications').update({ is_read: true }).eq('id', id)
+                        supabase.from('notifications').update({ is_read: true, read: true }).eq('id', id)
                     )
                 );
             } catch (err) {
