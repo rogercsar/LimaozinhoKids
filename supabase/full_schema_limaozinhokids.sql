@@ -55,6 +55,18 @@ CREATE TABLE IF NOT EXISTS public.company_themes (
     updated_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
+-- Garante que colunas adicionadas posteriormente existam caso a tabela já tenha sido criada antes
+ALTER TABLE public.company_themes ADD COLUMN IF NOT EXISTS address TEXT DEFAULT 'Av. Brasil, 502 CPA-II, Cuiabá, MT - CEP 78055-508';
+ALTER TABLE public.company_themes ADD COLUMN IF NOT EXISTS business_hours TEXT DEFAULT 'Segunda a Domingo: 09:00 às 18:00';
+ALTER TABLE public.company_themes ADD COLUMN IF NOT EXISTS whatsapp_url TEXT DEFAULT 'https://api.whatsapp.com/message/R2KF3JZGCEPUI1?autoload=1&app_absent=0&utm_source=ig';
+ALTER TABLE public.company_themes ADD COLUMN IF NOT EXISTS phone TEXT DEFAULT '(65) 99999-9999';
+ALTER TABLE public.company_themes ADD COLUMN IF NOT EXISTS email TEXT DEFAULT 'contato@limaozinhokids.com.br';
+ALTER TABLE public.company_themes ADD COLUMN IF NOT EXISTS instagram TEXT DEFAULT 'https://www.instagram.com/limaozinhokids';
+ALTER TABLE public.company_themes ADD COLUMN IF NOT EXISTS hero_text TEXT DEFAULT 'Roupas fofas, confortáveis e cheias de <span style="color: #65B32E">alegria</span>!';
+ALTER TABLE public.company_themes ADD COLUMN IF NOT EXISTS hero_description TEXT DEFAULT 'Peças infantis e juvenis selecionadas com todo o carinho para vestir sorrisos.';
+ALTER TABLE public.company_themes ADD COLUMN IF NOT EXISTS banner_images TEXT[] DEFAULT '{}';
+ALTER TABLE public.company_themes ADD COLUMN IF NOT EXISTS landing_config JSONB DEFAULT '{}'::jsonb;
+
 -- 5. TABELAS DE APOIO (Categorias, Tamanhos, Cores)
 CREATE TABLE IF NOT EXISTS public.categories (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -185,10 +197,48 @@ CREATE TABLE IF NOT EXISTS public.sale_items (
     created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- 12. TRANSAÇÕES FINANCEIRAS
+-- 12. CONTAS BANCÁRIAS E CAIXAS
+CREATE TABLE IF NOT EXISTS public.bank_accounts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL,
+    type TEXT NOT NULL DEFAULT 'checking', -- 'checking', 'cash', 'digital_wallet', 'savings'
+    bank_name TEXT,
+    agency TEXT,
+    account_number TEXT,
+    initial_balance NUMERIC(10,2) NOT NULL DEFAULT 0.00,
+    color TEXT DEFAULT '#65B32E',
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- 12.1 CENTROS DE CUSTO
+CREATE TABLE IF NOT EXISTS public.cost_centers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code TEXT,
+    name TEXT NOT NULL,
+    description TEXT,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- 12.2 PLANO DE CONTAS
+CREATE TABLE IF NOT EXISTS public.chart_of_accounts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code TEXT,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL DEFAULT 'expense', -- 'income', 'expense', 'cost'
+    category_group TEXT,
+    cost_center_id UUID REFERENCES public.cost_centers(id) ON DELETE SET NULL,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+ALTER TABLE public.chart_of_accounts ADD COLUMN IF NOT EXISTS cost_center_id UUID REFERENCES public.cost_centers(id) ON DELETE SET NULL;
+
+-- 12.3 TRANSAÇÕES FINANCEIRAS
 CREATE TABLE IF NOT EXISTS public.financial_transactions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    type TEXT NOT NULL, -- 'income' ou 'expense'
+    type TEXT NOT NULL, -- 'income', 'expense' ou 'transfer'
     amount NUMERIC(10,2) NOT NULL,
     description TEXT,
     category TEXT,
@@ -196,9 +246,27 @@ CREATE TABLE IF NOT EXISTS public.financial_transactions (
     payment_method TEXT,
     customer_name TEXT,
     sale_id UUID,
+    account_id UUID REFERENCES public.bank_accounts(id) ON DELETE SET NULL,
+    destination_account_id UUID REFERENCES public.bank_accounts(id) ON DELETE SET NULL,
+    chart_account_id UUID REFERENCES public.chart_of_accounts(id) ON DELETE SET NULL,
+    cost_center_id UUID REFERENCES public.cost_centers(id) ON DELETE SET NULL,
+    document_number TEXT,
+    due_date DATE,
     date TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL,
     created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
 );
+
+-- Garante colunas adicionais de transações caso a tabela já tenha sido criada anteriormente
+ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'paid';
+ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS payment_method TEXT;
+ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS customer_name TEXT;
+ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS sale_id UUID;
+ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS account_id UUID REFERENCES public.bank_accounts(id) ON DELETE SET NULL;
+ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS destination_account_id UUID REFERENCES public.bank_accounts(id) ON DELETE SET NULL;
+ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS chart_account_id UUID REFERENCES public.chart_of_accounts(id) ON DELETE SET NULL;
+ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS cost_center_id UUID REFERENCES public.cost_centers(id) ON DELETE SET NULL;
+ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS document_number TEXT;
+ALTER TABLE public.financial_transactions ADD COLUMN IF NOT EXISTS due_date DATE;
 
 -- 13. ENTREGAS / DELIVERY
 CREATE TABLE IF NOT EXISTS public.deliveries (
@@ -317,26 +385,31 @@ CREATE POLICY "Allow setup company_themes" ON public.company_themes FOR ALL USIN
 -- ====================================================================
 
 -- Tema Padrão do Limãozinho Kids
-INSERT INTO public.company_themes (
-    company_name, title, description, hero_text, hero_description,
-    logo_url, primary_color, secondary_color, text_color, background_color, font_family,
-    address, business_hours, whatsapp_url
-) VALUES (
-    'Limãozinho Kids',
-    'Limãozinho Kids - Moda Infantil e Juvenil',
-    'Moda infantil e Juvenil para pequenos cheios de estilo!',
-    'Roupas fofas, confortáveis e cheias de <span style="color: #65B32E">alegria</span>!',
-    'Peças infantis e juvenis selecionadas com todo o carinho para vestir sorrisos.',
-    '/logo.png',
-    '#65B32E',
-    '#FACC15',
-    '#171717',
-    '#FAFAFA',
-    'Outfit',
-    'Av. Brasil, 502 CPA-II, Cuiabá, MT - CEP 78055-508',
-    'Segunda a Domingo: 09:00 às 18:00',
-    'https://api.whatsapp.com/message/R2KF3JZGCEPUI1?autoload=1&app_absent=0&utm_source=ig'
-) ON CONFLICT DO NOTHING;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.company_themes LIMIT 1) THEN
+        INSERT INTO public.company_themes (
+            company_name, title, description, hero_text, hero_description,
+            logo_url, primary_color, secondary_color, text_color, background_color, font_family,
+            address, business_hours, whatsapp_url
+        ) VALUES (
+            'Limãozinho Kids',
+            'Limãozinho Kids - Moda Infantil e Juvenil',
+            'Moda infantil e Juvenil para pequenos cheios de estilo!',
+            'Roupas fofas, confortáveis e cheias de <span style="color: #65B32E">alegria</span>!',
+            'Peças infantis e juvenis selecionadas com todo o carinho para vestir sorrisos.',
+            '/logo.png',
+            '#65B32E',
+            '#FACC15',
+            '#171717',
+            '#FAFAFA',
+            'Outfit',
+            'Av. Brasil, 502 CPA-II, Cuiabá, MT - CEP 78055-508',
+            'Segunda a Domingo: 09:00 às 18:00',
+            'https://api.whatsapp.com/message/R2KF3JZGCEPUI1?autoload=1&app_absent=0&utm_source=ig'
+        );
+    END IF;
+END $$;
 
 -- Categorias Infantis Iniciais
 INSERT INTO public.categories (name) VALUES
